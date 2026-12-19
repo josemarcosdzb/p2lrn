@@ -644,8 +644,8 @@ try{
   await wait(()=>q('[data-tree]').textContent.includes('Unidad'),'npm unit');
   click('.tree-actions button:nth-child(2)');
   await wait(()=>q('.surface[contenteditable="true"]'),'npm lesson');
-  q('.title').textContent='Lección creada con Studio npm';
-  q('.title').dispatchEvent(new Event('input',{bubbles:true}));
+  q('[data-stage] .title-input[contenteditable="true"]').textContent='Lección creada con Studio npm';
+  q('[data-stage] .title-input[contenteditable="true"]').dispatchEvent(new Event('input',{bubbles:true}));
   q('.surface').textContent='Este contenido fue editado a través del editor instalado con npm.';
   q('.surface').dispatchEvent(new Event('input',{bubbles:true}));
   const studioVersion=(await window.P2LRNStudioReady)?.P2LRN_STUDIO_VERSION||'unknown';
@@ -669,9 +669,9 @@ try{
   // The tree is fully recreated on every selection. Identify a newly added
   // activity from the real outline children, not from stale DOM node identity
   // (which would mistakenly match action buttons such as "+ Unidad").
-  const treeButtons=()=>[...q('[data-tree]').querySelectorAll(':scope > button')];
-  const selectedTreeNode=()=>q('[data-tree] > button[aria-current="true"]');
-  const treeLabel=(button)=>String(button?.querySelector('span')?.textContent??button?.textContent??'').trim();
+  const treeButtons=()=>[...q('[data-tree]').querySelectorAll('button[data-entity-id]')];
+  const selectedTreeNode=()=>q('[data-tree] button[data-entity-id][aria-current="true"]');
+  const treeLabel=(button)=>String(button?.querySelector(':scope > span:not(.p2lrn-studio-icon)')?.textContent??button?.textContent??'').trim();
   const added=[];
   const visualDefects=[];
   for(const kind of ['questionnaire','memory','matching','ordering','classification','true-false','fill-blanks','word-search','crossword','rosco','3d','3d-matching','3d-classification','component','composite']){
@@ -844,10 +844,10 @@ try{
     byteDigest:file.byteDigest,
     contentDigest:file.contentDigest,
   }));
-  const lesson=[...q('[data-tree]').querySelectorAll('button')].find(b=>b.querySelector('span')?.textContent==='Lección creada con Studio npm');
+  const lesson=treeButtons().find(button=>button.dataset.entityId===authoredLesson.id);
   if(!lesson)throw new Error('npm Studio lesson title lost before preview');
   lesson.click();
-  await wait(()=>q('.title')?.textContent==='Lección creada con Studio npm','select lesson');
+  await wait(()=>q('[data-stage] .title-input[contenteditable="true"]')?.textContent==='Lección creada con Studio npm','select lesson');
   click('[data-preview]');
   const frame=await wait(()=>q('p2lrn-player.preview')?.shadowRoot?.querySelector('.p2lrn-stage'),'npm Player preview',15000);
   if(!frame)throw new Error('Player did not render the exported package');
@@ -873,7 +873,7 @@ try{
     // the test looks for an editor surface while Studio is still rendering Player.
     click('[data-edit]');
     await wait(()=>q('[data-edit]').classList.contains('primary'),'return to edit mode after reopen');
-    const lessonAfterReopen=[...q('[data-tree]').querySelectorAll('button')].find(b=>b.querySelector('span')?.textContent==='Lección creada con Studio npm');
+    const lessonAfterReopen=treeButtons().find(button=>button.dataset.entityId===authoredLesson.id);
     if(!lessonAfterReopen)throw new Error('Reopened lesson is missing from Studio tree');
     lessonAfterReopen.click();
     const restored=await wait(()=>q('.surface img[data-p2lrn-lesson-image]'),'reopened embedded lesson image',5000);
