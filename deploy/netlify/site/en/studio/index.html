@@ -21,7 +21,7 @@
     <div>
       <p class="eyebrow">AUTHORSHIP / VISUAL EDITOR</p>
       <h1>Studio — Course Editor</h1>
-      <p>Start with a lesson ready to edit. Recover a local draft or open an existing <code>.p2lrn</code> course. Check Learner preview before exporting your work.</p>
+      <p>Start with the first lesson. Save keeps a draft in this browser on this device. Export downloads a <code>.p2lrn</code> file. Use Learner preview to check your work, or prepare an offline delivery to send it to a learner.</p>
     </div>
     <div class="studio-open">
       <button class="button primary" type="button" data-create-course="">New course</button>
@@ -97,7 +97,7 @@
     <header class="studio-offline-head"><div><p class="eyebrow">DELIVERY WITHOUT LMS</p><h2 id="studio-offline-title">Self-running offline delivery</h2><p>Includes this course and the Player. The learner opens it in his browser and returns a file <code>.p2lrn-result</code>. <a href="/en/docs/offline-delivery/" target="_blank" rel="noopener">See how it works</a>.</p></div><button type="button" class="button" data-offline-cancel="">Close</button></header>
     <div class="studio-offline-fields">
       <label>Who delivers this course<input name="issuerName" type="text" maxlength="300" required="" placeholder="Teacher, center or organization"></label>
-      <label>Delivery format<select name="deliveryFormat" required=""><option value="windows-exe">Windows 64 bit · executable .exe (one file)</option><option value="portable-zip">ZIP portable · extract and open</option><option value="windows-single">Windows · CMD (alternative)</option></select></label>
+      <label>Delivery format<select name="deliveryFormat" required=""><option value="windows-exe">Windows 64 bit · executable .exe (one file)</option><option value="portable-zip">Windows ZIP · extract and open</option><option value="windows-single">Windows · CMD (alternative)</option></select></label>
       <label>learner ID (optional)<input name="participantLabel" type="text" maxlength="160" placeholder="It can be indicated when opening the delivery"></label>
       <label>Available from (optional)<input name="availableFrom" type="datetime-local"></label>
       <label>Deadline (optional)<input name="dueAt" type="datetime-local"></label>
@@ -110,7 +110,7 @@
     </div>
     <p class="studio-offline-note"><strong>Authorship and provenance.</strong> Delivery is only generated if the course has <strong>Author</strong> and <strong>Rights holder</strong> informed in their authorship data. These data and “Who delivers this course” are shown to the learner before starting.<br><br><strong>Delivery security.</strong> The learner should open the file only if they know the teacher, center or organization that sent it to them and expected to receive that course. If Windows displays a source warning, you should not ignore it when faced with a file of unknown origin. Delivery can register openings and apply a local expiration from the first opening. In completely offline mode these measures reduce casual reuse, but cannot absolutely prevent someone from keeping or copying the file before opening it for the first time.</p>
     <div class="studio-offline-note" data-offline-receipt-prompt="" hidden="" role="status">
-      <strong>Signed delivery generated.</strong> Save the teacher's receipt before sending the file to the learner. Without it you will not be able to match his signature.
+      <strong>Signed delivery generated.</strong> Save the teacher's receipt before sending the file to the learner. You will need the receipt to verify the signature later.
       <button class="button" type="button" data-offline-receipt-download="">Download teacher's receipt</button>
     </div>
     <p class="studio-offline-error" data-offline-error="" role="alert" hidden=""></p>

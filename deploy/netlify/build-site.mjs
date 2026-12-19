@@ -10,6 +10,7 @@ import {renderSiteFooter,getSiteFooterLinks} from './site-footer.mjs';
 import {verifyPackageCorrespondingSource} from './corresponding-source.mjs';
 import {normalizeSeoAndAccessibility} from './site-seo-a11y.mjs';
 import {buildSocialImage} from './build-social-image.mjs';
+import {renderPinnedPlayerSnippet} from './player-cdn-snippet.mjs';
 import {ENGLISH_ROUTES, LEGACY_ENGLISH_ROUTES, SPANISH_ROUTES, ENGLISH_ANCHORS, englishRouteFor, spanishRouteFor, canonicalRoute} from './site-routes.mjs';
 
 const root = resolve(process.cwd());
@@ -271,6 +272,19 @@ for(const item of nativeQuestionnaireSpecs){
 // Keep source-backed questionnaire demonstrations in the public catalog.
 const documentationExamples = await buildDocExamples({outputRoot:examplesOutput});
 const generatedEntries = documentationExamples.filter((entry)=>entry.category==='generated-external');
+const beginnerEntries = documentationExamples.filter((entry)=>entry.category==='beginner-questionnaire');
+const expectedBeginnerExamples = new Map([
+  ['es','/examples/generated/quick-practice-es.p2lrn'],
+  ['en','/examples/generated/quick-practice-en.p2lrn'],
+]);
+if(beginnerEntries.length!==expectedBeginnerExamples.size ||
+   new Set(beginnerEntries.map(entry=>entry.contentLanguage)).size!==expectedBeginnerExamples.size ||
+   beginnerEntries.some(entry=>expectedBeginnerExamples.get(entry.contentLanguage)!==entry.url)){
+  throw new Error('Exactly two language-matched beginner practice packages must be published');
+}
+for(const url of expectedBeginnerExamples.values()){
+  await inspectPackage(join(examplesOutput,...url.slice('/examples/'.length).split('/')));
+}
 const questionnaireTitlesEn=Object.freeze({"standard":"Standard questionnaire","memory":"Memory","matching":"Matching","ordering":"Ordering","classification":"Classification","true-false":"True or false","word-search":"Word search","crossword":"Crossword","rosco":"Word wheel","3d":"3D activities"});
 const generatedQuestionnaireEntries=documentationExamples
   .filter(entry=>entry.category==='generated-questionnaire')
@@ -296,7 +310,7 @@ const catalog = {
   defaultExample:verifiedDefaultViewerExample.url,
   schema:'https://p2lrn.org/schema/docs-example-catalog/1',
   version:'1',
-  examples:[...showcaseEntries,...nativeQuestionnaireEntries,...generatedQuestionnaireEntries,...canonicalEntries,...generatedEntries],
+  examples:[...beginnerEntries,...showcaseEntries,...nativeQuestionnaireEntries,...generatedQuestionnaireEntries,...canonicalEntries,...generatedEntries],
 };
 await writeFile(join(examplesOutput,'catalog.json'),JSON.stringify(catalog,null,2)+'\n');
 
@@ -453,7 +467,7 @@ for(const publicJs of ['p2lrn.js','en/p2lrn.js']){
 
 
 const productionPublicVersion = JSON.parse(await readFile(join(root,'packages','player','package.json'),'utf8')).version;
-// The two public homepages show a copyable, immutable Player CDN snippet.
+// Public homepages and installation docs show an immutable Player CDN snippet.
 // Resolve the URL and SRI from the exact same artifacts that build-cdn.mjs
 // has just generated. Source templates deliberately contain placeholders.
 const pinnedCdnIndex=JSON.parse(await readFile(join(outputRoot,'index.json'),'utf8'));
@@ -469,13 +483,11 @@ if(pinnedPlayerVersion!==productionPublicVersion||
   typeof pinnedPlayerIntegrity!=='string'||
   pinnedCdnSri?.version!==productionPublicVersion||
   pinnedCdnSri?.resources?.[pinnedPlayerPath]!==pinnedPlayerIntegrity)
-  throw new Error('Homepage CDN example cannot resolve an immutable Player URL/SRI from the release manifest');
+  throw new Error('Player CDN example cannot resolve an immutable URL/SRI from the release manifest');
 const pinnedPlayerBytes=await readFile(join(outputRoot,...pinnedPlayerPath.slice(1).split('/')));
 if('sha384-'+createHash('sha384').update(pinnedPlayerBytes).digest('base64')!==pinnedPlayerIntegrity)
-  throw new Error('Homepage Player CDN SRI does not match its immutable script bytes');
+  throw new Error('Player CDN example SRI does not match the immutable script bytes');
 const pinnedPlayerUrl='https://p2lrn.org'+pinnedPlayerPath;
-const playerUrlMarker='__P2LRN_PINNED_PLAYER_URL__';
-const playerSriMarker='__P2LRN_PINNED_PLAYER_SRI__';
 const brandHeadFor=(locale='es')=>[
   '<link rel="icon" type="image/png" sizes="96x96" href="/favicon.png">',
   '<link rel="shortcut icon" type="image/png" href="/favicon.png">',
@@ -538,15 +550,7 @@ for (const htmlPath of htmlFiles) {
     html=html.replace(siteHeader,header);
   }
 
-  if(pageRelative==='index.html'||pageRelative==='en/index.html'){
-    for(const marker of [playerUrlMarker,playerSriMarker]){
-      if(html.split(marker).length!==2)
-        throw new Error('Missing or duplicated homepage Player CDN placeholder: '+pageRelative+' '+marker);
-    }
-    html=html.replace(playerUrlMarker,pinnedPlayerUrl).replace(playerSriMarker,pinnedPlayerIntegrity);
-    if(html.includes(playerUrlMarker)||html.includes(playerSriMarker))
-      throw new Error('Unresolved homepage Player CDN placeholder: '+pageRelative);
-  }
+  html=renderPinnedPlayerSnippet(html,{pageRelative,url:pinnedPlayerUrl,integrity:pinnedPlayerIntegrity});
 
   html = html.replace(/href=["']\/p2lrn\.css(?:\?[^"']*)?["']/gi,'href="/p2lrn.css?v=p2lrn-brand-20261027-v3"');
   // Decorative release badges may be removed, but live application status controls must remain.
@@ -1130,18 +1134,19 @@ async function exists(path) {
   try { return (await stat(path)).isFile(); }
   catch { return false; }
 }
-// QA fixtures are used to verify questionnaire and multipart functionality during the build,
-// but only imported SCORM and QTI packages are distributed on the public site.
+// Keep public samples without distributing internal QA fixtures.
 for(const example of documentationExamples){
-  if(example.category==='generated-external'||example.category==='generated-questionnaire')continue;
+  if(example.category==='generated-external'||example.category==='generated-questionnaire'||
+     expectedBeginnerExamples.get(example.contentLanguage)===example.url)continue;
   if(!example.url.startsWith('/examples/'))throw new Error('Invalid QA example path');
   const parts=example.url.slice('/examples/'.length).split('/');
   if(parts.some((part)=>!part||part==='.'||part==='..'))throw new Error('Unsafe QA example path');
   await rm(join(examplesOutput,...parts),{force:true});
 }
 await rm(join(examplesOutput,'multipart-demo'),{recursive:true,force:true});
-// Release gate: refuse to publish any native course or previously removed test course.
+// Release gate: publish only the exact, approved set of public examples.
 const expectedPublicCoursePaths = new Set([
+  ...expectedBeginnerExamples.values(),
   ...canonicalEntries.map((entry)=>entry.url),
   ...generatedEntries.map((entry)=>entry.url),
   ...showcaseEntries.map((entry)=>entry.url),
@@ -1188,6 +1193,7 @@ console.log(JSON.stringify({
   linksValidated:true,
   canonicalExamples:canonicalEntries.length,
   generatedExamples:generatedEntries.length,
+  beginnerExamples:beginnerEntries.length,
   exampleCatalog:'/examples/catalog.json',
   questionnaireDocs:questionnaireSlugs.length,
   contactFormsCentralized:true,

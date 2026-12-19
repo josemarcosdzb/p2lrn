@@ -183,6 +183,18 @@ const specs = [
   {slug:'3d', title:'3D ordenar/relacionar/clasificar', renderer:THREE_D_RENDERER, payload:payloads.threeD},
 ];
 
+// Short localized practice for visitors; leave the technical samples untouched.
+const beginnerSpecs = [
+  {lang:'es', title:'El ciclo del agua', titleEn:'The water cycle (Spanish)', prompt:'Ordena tres pasos del ciclo del agua', stages:['Evaporación','Condensación','Precipitación']},
+  {lang:'en', title:'The water cycle', titleEn:'The water cycle', prompt:'Put three steps of the water cycle in order', stages:['Evaporation','Condensation','Precipitation']},
+].map(({lang,title,titleEn,prompt,stages})=>({
+  slug:'quick-practice-'+lang, file:'quick-practice-'+lang+'.p2lrn', title, titleEn,
+  category:'beginner-questionnaire', language:lang, renderer:ORDERING_RENDERER,
+  payload:questionnaire(title,[q('water-cycle','ordering',prompt,3,{
+    items:stages.map((text,index)=>({id:String(index+1),text})),
+    solution:{order:['1','2','3']},
+  })],{language:lang}),
+}));
 async function verifyOuter(bytes) {
   return openP2LRNPackageBytes(toArrayBuffer(bytes));
 }
@@ -199,13 +211,15 @@ async function buildQuestionnairePackage(dir, spec) {
   const activity = 'urn:p2lrn:docs:' + spec.slug + ':activity';
   const resource = 'urn:p2lrn:docs:' + spec.slug + ':resource';
   const representation = 'urn:p2lrn:docs:' + spec.slug + ':representation';
+  const language = spec.language ?? 'es';
+  const localizedTitle = {[language]:spec.title};
   const graph = {
     graphVersion: FORMAT_VERSION,
     entities: [
-      {id:course,type:'course',revision:1,title:{es:spec.title},languages:['es'],children:[activity]},
-      {id:activity,type:'activity',activityType:'https://p2lrn.org/type/questionnaire',title:{es:spec.title},resource,
+      {id:course,type:'course',revision:1,title:localizedTitle,languages:[language],children:[activity]},
+      {id:activity,type:'activity',activityType:'https://p2lrn.org/type/questionnaire',title:localizedTitle,resource,
         extensions:{[RENDERER_HINT_EXTENSION]:{preferred:spec.renderer,version:'1',required:true}}},
-      {id:resource,type:'resource',title:{es:spec.title},representations:[
+      {id:resource,type:'resource',title:localizedTitle,representations:[
         {id:representation,role:'primary',profile:NATIVE_QUESTIONNAIRE_PROFILE,mediaType:NATIVE_QUESTIONNAIRE_MEDIA_TYPE,
           location:{type:'embedded',path:payloadPath}},
       ]},
@@ -240,11 +254,16 @@ async function buildQuestionnairePackage(dir, spec) {
     {path:payloadPath,data:payloadBytes,mediaType:NATIVE_QUESTIONNAIRE_MEDIA_TYPE,method:8},
   ]);
   await verifyOuter(bytes);
-  const file = 'questionnaire-' + spec.slug + '.p2lrn';
+  const file = spec.file ?? ('questionnaire-' + spec.slug + '.p2lrn');
   await writeFile(join(dir,file),bytes);
   return {
     title:spec.title,
-    category:'generated-questionnaire',
+    category:spec.category ?? 'generated-questionnaire',
+    ...(spec.category==='beginner-questionnaire' ? {
+      titleEn:spec.titleEn,contentLanguage:language,
+      descriptionEs:'Una práctica introductoria para ordenar tres pasos.',
+      descriptionEn:'An introductory practice activity with three steps to order.',
+    } : {}),
     url:'/examples/generated/' + file,
     source:'deploy/netlify/build-doc-examples.mjs',
     rendererId:spec.renderer,
@@ -403,7 +422,7 @@ export async function buildDocExamples({outputRoot}) {
   await rm(generated,{recursive:true,force:true});
   await mkdir(generated,{recursive:true});
   const entries = [];
-  for (const spec of specs) entries.push(await buildQuestionnairePackage(generated,spec));
+  for (const spec of [...beginnerSpecs,...specs]) entries.push(await buildQuestionnairePackage(generated,spec));
   entries.push(...await buildExternalRuntimeDemos(generated));
   entries.push(await buildMultipartExample(outputRoot));
   return entries;

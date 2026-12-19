@@ -2375,3 +2375,21 @@ body.landing-page .landing-doc-shell .landing-hero h1{max-width:100%;font-size:c
 .home-text-panel ul{margin:0;padding-left:1.1em}
 .home-text-panel li+li{margin-top:5px}
 @media(max-width:720px){.home-showcase{grid-template-columns:minmax(0,1fr);border-radius:18px}.home-route a{min-height:61px}}
+
+/* The first useful content belongs above the fold on mobile. Keep both
+   navigation controls operable and leave the desktop grids unchanged. */
+@media(max-width:600px){
+  .doc-main,.landing-doc-shell.doc-main{grid-template-columns:minmax(0,1fr);gap:8px;padding-top:10px}
+  .doc-main>.doc-content,.doc-page-toc,.docs-sidebar-toggle,.doc-page-toc-toggle{min-width:0}
+  .docs-sidebar-toggle,.doc-page-toc .doc-page-toc-toggle{box-sizing:border-box;min-height:44px;padding:8px 11px;gap:8px;font-size:.88rem}
+  .docs-sidebar-toggle strong{display:block;min-width:0;max-width:42%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .doc-page-toc-toggle strong{min-width:0;max-width:54%}
+  .doc-content .doc-breadcrumbs{padding-block:0 2px;margin-bottom:5px}
+  .doc-content .doc-breadcrumbs ol{row-gap:0}
+  .doc-content .doc-hero{padding-top:8px}
+  .doc-content .doc-hero .npm-version-note{padding:10px 12px;font-size:.86rem}
+  .studio-page .studio-main{padding-top:12px}
+  .studio-page .studio-workspace-actions{gap:8px}
+  .studio-page .p2lrn-studio-stage{padding:8px}
+  .studio-page .p2lrn-studio-sheet{padding:12px}
+}

@@ -26,6 +26,8 @@
   // from a Studio guide; all runtime and package validation remains unchanged.
   if(params.get('embed')==='1')document.documentElement.dataset.p2lrnEmbedded='true';
   const initialSrc=params.get('src');
+  const beginnerSource=sample.querySelector('option').value;
+  const startHint=document.querySelector('[data-start-hint]');
   const initialRenderer=params.get('renderer')||'';
   // The Player already isolates executable content in an opaque sandbox by default.
   // External runtime hosts are optional and explicitly requested, never a prerequisite for the viewer.
@@ -90,12 +92,13 @@
   const setState=(value,text)=>{const label=stateLabels[value]||value;state.textContent=label;state.dataset.state=value.toLowerCase();if(status)status.textContent=text||label;};
   const renderLog=()=>{log.textContent=records.map((item)=>'['+item.time+'] '+item.name+item.suffix).join('\n')||"[viewer] no events";log.scrollTop=log.scrollHeight;};
   const write=(name,detail)=>{if(paused)return;let suffix='';if(detail!==undefined){try{suffix=' '+JSON.stringify(detail,null,2);}catch{suffix=' '+String(detail);}}records.push({time:new Date().toLocaleTimeString(),name,suffix});if(records.length>MAX_EVENTS)records=records.slice(-MAX_EVENTS);renderLog();};
-  const categoryLabel=(value)=>value==='creator-course'?"Creator courses":value==='canonical-questionnaire'?"Native quiz examples":value==='generated-questionnaire'?"Quizzes and games":value==='generated-multipart'?'Multipart':value==='generated-external'?"External formats":value==='canonical-external'?"External formats":value==='canonical-reader'?"Reader examples":"P2LRN examples";
+  const categoryLabel=(value)=>value==='beginner-questionnaire'?'Quick practice':value==='creator-course'?"Creator courses":value==='canonical-questionnaire'?"Native quiz examples":value==='generated-questionnaire'?"Quizzes and games":value==='generated-multipart'?'Multipart':value==='generated-external'?"External formats":value==='canonical-external'?"External formats":value==='canonical-reader'?"Reader examples":"P2LRN examples";
 
   function refreshCatalog(){
     sample.replaceChildren();
     const groups=new Map();
     for(const item of catalog){
+      if(item.category==='beginner-questionnaire'&&item.contentLanguage!==document.documentElement.lang)continue;
       const key=item.sampleRole==='technical-fixture'?"Technical testing of formats (not full courses)":categoryLabel(item.category);
       if(!groups.has(key)){
         const group=document.createElement('optgroup');
@@ -106,12 +109,13 @@
       const option=document.createElement('option');
       option.value=item.url;
       option.textContent=(document.documentElement.lang.startsWith('en')?(item.titleEn||item.title):item.title)||item.url;
+      if(item.category==='generated-questionnaire'||/\/scorm12-browser-demo\.p2lrn$/.test(item.url))option.textContent+=' (Spanish content)';
       option.dataset.renderer=item.rendererId||'';
       groups.get(key).append(option);
     }
     if(localPackages.size){
       const group=document.createElement('optgroup');
-      group.label="Equipment packages";
+      group.label="Files from this device";
       for(const [url,file] of localPackages){
         const option=document.createElement('option');
         option.value=url;
@@ -199,6 +203,7 @@
     catch(error){setState('ERROR',error.message);write('source-error',{message:error.message});return;}
     const generation=++loadSequence;
     currentSource=src;
+    startHint.hidden=src!==new URL(beginnerSource,location.href).href;
     const local=localPackages.get(src);
     const renderer=rendererSelect.value.trim();
     // Renderer and source are applied atomically by the Player below.
@@ -280,7 +285,7 @@
 
   for(const name of ['p2lrn:ready','p2lrn:rendered','p2lrn:activityready','p2lrn:xapi','p2lrn:score','p2lrn:statechange','p2lrn:complete','p2lrn:progressionchange','p2lrn:error']){player.addEventListener(name,(event)=>{write(name,event.detail);if(name==='p2lrn:ready')setState('READY',"Checked package; checking content");if(name==='p2lrn:rendered'){globalThis.P2LRNRecordConversion?.('player_course_rendered');setState('RENDERED',"Content rendered");setField('renderer',event.detail?.rendererId);setField('entity',event.detail?.entityId||event.detail?.context?.entityId);setField('representation',event.detail?.representationId);}if(name==='p2lrn:activityready')setState('RENDERED',"External activity prepared");if(name==='p2lrn:error')setState('ERROR',"Playback error");});}
 
-  async function boot(){try{const api=await window.P2LRNReady;write('runtime',{status:'registered',version:api?.version||globalThis.P2LRN?.version});if(!automaticRuntime)await configureIsolatedRuntime(api);else write('runtime-host',{status:'automatic-opaque',applicationOrigin:location.origin});try{const response=await fetch('/examples/catalog.json',{cache:'no-store'});if(response.ok)populateCatalog(await response.json());}catch(error){write('catalog-error',{message:error?.message||String(error)});}if(globalThis.P2LRN?.installServiceWorker){setState('BRIDGE',"Preparing verified resources");const pageBridge=await globalThis.P2LRN.installServiceWorker({url:'/p2lrn-sw.js',scope:"/en/"});const bridge=await globalThis.P2LRN.installServiceWorker({url:'/p2lrn-sw.js',scope:'/__p2lrn__/'});write('virtual-resource-bridge',{status:'ready',pageScope:pageBridge?.scope??"/en/",resourceScope:bridge?.scope??'/__p2lrn__/',controlled:Boolean(navigator.serviceWorker.controller)});}rendererSelect.value=[...rendererSelect.options].some((option)=>option.value===initialRenderer)?initialRenderer:'';const start=initialSrc||catalogDefault||catalog[0]?.url||'/examples/generated/scorm12-browser-demo.p2lrn';const item=selectCatalogEntry(start);if(!initialRenderer&&item?.rendererId)rendererSelect.value=item.rendererId;await load(start);}catch(error){write('boot-error',{message:error?.message||String(error)});setState('ERROR',"Error preparing the viewer");}}
+  async function boot(){try{const api=await window.P2LRNReady;write('runtime',{status:'registered',version:api?.version||globalThis.P2LRN?.version});if(!automaticRuntime)await configureIsolatedRuntime(api);else write('runtime-host',{status:'automatic-opaque',applicationOrigin:location.origin});try{const response=await fetch('/examples/catalog.json',{cache:'no-store'});if(response.ok)populateCatalog(await response.json());}catch(error){write('catalog-error',{message:error?.message||String(error)});}if(globalThis.P2LRN?.installServiceWorker){setState('BRIDGE',"Preparing verified resources");const pageBridge=await globalThis.P2LRN.installServiceWorker({url:'/p2lrn-sw.js',scope:"/en/"});const bridge=await globalThis.P2LRN.installServiceWorker({url:'/p2lrn-sw.js',scope:'/__p2lrn__/'});write('virtual-resource-bridge',{status:'ready',pageScope:pageBridge?.scope??"/en/",resourceScope:bridge?.scope??'/__p2lrn__/',controlled:Boolean(navigator.serviceWorker.controller)});}rendererSelect.value=[...rendererSelect.options].some((option)=>option.value===initialRenderer)?initialRenderer:'';const start=initialSrc||beginnerSource||catalogDefault||catalog[0]?.url;const item=selectCatalogEntry(start);if(!initialRenderer&&item?.rendererId)rendererSelect.value=item.rendererId;await load(start);}catch(error){write('boot-error',{message:error?.message||String(error)});setState('ERROR',"Error preparing the viewer");}}
   void boot();
 
   const closeMenu=()=>{nav?.classList.remove('is-open');menu?.setAttribute('aria-expanded','false');if(menu)menu.textContent="Menu";};

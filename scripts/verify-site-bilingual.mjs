@@ -288,9 +288,9 @@ if(englishMeta.length<100||!englishMeta.includes('portable interactive courses')
    !englishMeta.includes('Studio')||!englishMeta.includes('Player'))
   errors.push('English homepage description no longer explains P2LRN, portable courses, Studio and Player');
 for(const [html,lang] of [[homeEs,'es'],[homeEn,'en']]){
-  const video=html.match(/<video\b[^>]*>/i)?.[0]||'';
-  if(!html.includes('VideoObject')||!video.includes('poster=')||!video.includes('title=')||!video.includes('controls'))
-    errors.push(lang+' homepage lacks accessible video metadata');
+  const $=load(html);
+  if($('main').length!==1||$('main').find('img, picture, video, canvas, iframe, [data-carousel]').length||html.includes('VideoObject'))
+    errors.push(lang+' homepage must remain typographic, without images, videos or carousels');
 }
 for(const [html,lang] of [[coursesEs,'es'],[coursesEn,'en']]){
   const expected=lang==='es'?'/assets/studio-guide/editor-real.webp':

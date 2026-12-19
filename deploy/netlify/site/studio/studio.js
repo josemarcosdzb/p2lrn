@@ -273,7 +273,7 @@ function renderTree(){
     const button=document.createElement('button');button.type='button';
     button.dataset.entityId=entity.id;
     button.innerHTML='<span class="type"></span><span class="title"></span>';
-    button.querySelector('.type').textContent=entity.type;
+    button.querySelector('.type').textContent=({course:'Curso',unit:'Unidad',activity:'Actividad',resource:'Recurso'}[entity.type]??entity.type);
     button.querySelector('.title').textContent=titleOf(entity);
     if(entity.id===selectedId)button.setAttribute('aria-current','true');
     button.addEventListener('click',()=>choose(entity.id));
@@ -323,7 +323,7 @@ async function renderEditor(){
   if(!entity)return;
   const sheet=document.createElement('article');sheet.className='studio-sheet p2lrn-studio-sheet';
   const head=document.createElement('header');head.className='studio-sheet-head p2lrn-studio-sheet-head';
-  const type=document.createElement('span');type.className='studio-entity-type';type.textContent=entity.type;
+  const type=document.createElement('span');type.className='studio-entity-type';type.textContent=({course:'Curso',unit:'Unidad',activity:'Actividad',resource:'Recurso'}[entity.type]??entity.type);
   // Preserve a real level-one heading while exposing an independently labelled editable field.
   const titleHeading=document.createElement('h1');titleHeading.className='studio-title';
   const title=document.createElement('span');title.className='studio-title-field';title.textContent=titleOf(entity);
@@ -949,14 +949,22 @@ player.addEventListener('p2lrn:nodechange',(event)=>{
   selectedId=id;
   renderTree();
 });
-outlineToggle?.addEventListener('click',()=>{
-  const expanded=outlineToggle.getAttribute('aria-expanded')==='true';
-  outlinePanel.hidden=expanded;
-  workspace.dataset.outlineHidden=String(expanded);
-  outlineToggle.setAttribute('aria-expanded',String(!expanded));
+const compactOutline=window.matchMedia('(max-width: 900px)');
+let outlineChosen=false;
+function setOutlineExpanded(expanded){
+  if(!outlineToggle||!outlinePanel||!workspace)return;
+  outlinePanel.hidden=!expanded;
+  workspace.dataset.outlineHidden=String(!expanded);
+  outlineToggle.setAttribute('aria-expanded',String(expanded));
   outlineToggle.textContent=document.documentElement.lang.startsWith('en')
-    ?(expanded?'Show outline':'Hide outline')
-    :(expanded?'Mostrar índice':'Ocultar índice');
+    ?(expanded?'Hide outline':'Show outline')
+    :(expanded?'Ocultar índice':'Mostrar índice');
+}
+setOutlineExpanded(!compactOutline.matches);
+compactOutline.addEventListener('change',()=>{if(!outlineChosen)setOutlineExpanded(!compactOutline.matches);});
+outlineToggle?.addEventListener('click',()=>{
+  outlineChosen=true;
+  setOutlineExpanded(outlineToggle.getAttribute('aria-expanded')!=='true');
 });
 editButton.addEventListener('click',()=>void setMode('edit').catch((error)=>setStatus(error.message)));
 previewButton.addEventListener('click',()=>void setMode('preview').catch((error)=>setStatus(error.message)));

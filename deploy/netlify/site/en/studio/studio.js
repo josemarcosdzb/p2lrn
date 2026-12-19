@@ -949,14 +949,22 @@ player.addEventListener('p2lrn:nodechange',(event)=>{
   selectedId=id;
   renderTree();
 });
-outlineToggle?.addEventListener('click',()=>{
-  const expanded=outlineToggle.getAttribute('aria-expanded')==='true';
-  outlinePanel.hidden=expanded;
-  workspace.dataset.outlineHidden=String(expanded);
-  outlineToggle.setAttribute('aria-expanded',String(!expanded));
+const compactOutline=window.matchMedia('(max-width: 900px)');
+let outlineChosen=false;
+function setOutlineExpanded(expanded){
+  if(!outlineToggle||!outlinePanel||!workspace)return;
+  outlinePanel.hidden=!expanded;
+  workspace.dataset.outlineHidden=String(!expanded);
+  outlineToggle.setAttribute('aria-expanded',String(expanded));
   outlineToggle.textContent=document.documentElement.lang.startsWith('en')
-    ?(expanded?'Show outline':'Hide outline')
-    :(expanded?'Mostrar índice':'Ocultar índice');
+    ?(expanded?'Hide outline':'Show outline')
+    :(expanded?'Ocultar índice':'Mostrar índice');
+}
+setOutlineExpanded(!compactOutline.matches);
+compactOutline.addEventListener('change',()=>{if(!outlineChosen)setOutlineExpanded(!compactOutline.matches);});
+outlineToggle?.addEventListener('click',()=>{
+  outlineChosen=true;
+  setOutlineExpanded(outlineToggle.getAttribute('aria-expanded')!=='true');
 });
 editButton.addEventListener('click',()=>void setMode('edit').catch((error)=>setStatus(error.message)));
 previewButton.addEventListener('click',()=>void setMode('preview').catch((error)=>setStatus(error.message)));

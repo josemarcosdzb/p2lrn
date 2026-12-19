@@ -205,7 +205,8 @@ for(const uri of sitemapAssetCheck){
   if(!media?.isFile()||media.size<1)errors.push('Sitemap asset unavailable: '+uri);
 }
 if(mediaImageCount<80)errors.push('Image sitemap unexpectedly small: '+mediaImageCount);
-if(mediaVideoCount<6)errors.push('Video sitemap lost a verified ES/EN demonstration: '+mediaVideoCount);
+// A video belongs in the sitemap only if the page has verifiable video metadata.
+// A text-only guide and a sitemap with zero video entries are valid.
 
 const englishSourcePages=sourcePages.filter(p=>relative(src,p).replaceAll('\\','/').startsWith('en/'));
 const spanishSourcePages=sourcePages.filter(p=>!relative(src,p).replaceAll('\\','/').startsWith('en/'));
@@ -519,6 +520,6 @@ for(const [file,needle] of [
     errors.push('Examples documentation must disclose test fixtures and link to TOPkit: '+file);
 }
 
-const result={ok:errors.length===0,sourcePages:sourcePages.length,indexable:indexable.length,aliases:aliases.length,sitemapURLs:xmlUrls.length,quickstartVerified:Boolean(quick&&creator&&quick.equals(creator)),errors};
+const result={ok:errors.length===0,sourcePages:sourcePages.length,indexable:indexable.length,aliases:aliases.length,sitemapURLs:xmlUrls.length,retiredLegacyQuickstartsAbsent:!quick&&!creator,scormExamplePresent:Boolean(scorm),videoSitemapEntries:mediaVideoCount,errors};
 console.log(JSON.stringify(result,null,2));
 if(errors.length)process.exitCode=1;

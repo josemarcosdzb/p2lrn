@@ -1,0 +1,11 @@
+.viewer-start-hint{margin:.75rem 0 1rem}
+.viewer-start-hint p{margin:0}
+.viewer-workbench.viewer-learner{grid-template-columns:minmax(0,1fr)}
+.viewer-more{margin:1rem 0 1.5rem;padding:.75rem 1rem;border:1px solid currentColor;border-radius:.6rem}
+.viewer-more summary{cursor:pointer;font-weight:600}
+.viewer-more-content{margin-top:1rem}
+.viewer-more-content .viewer-console{min-width:0}
+.viewer-more-content .viewer-controls.viewer-extra-controls{grid-template-columns:minmax(0,1fr) auto}
+.viewer-more-content .viewer-controls.viewer-extra-controls label{min-width:0}
+@media(max-width:600px){.viewer-more-content .viewer-controls.viewer-extra-controls{grid-template-columns:minmax(0,1fr)}}
+html[data-p2lrn-embedded] .viewer-start-hint,html[data-p2lrn-embedded] .viewer-more{display:none}
