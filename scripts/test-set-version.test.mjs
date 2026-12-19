@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {assertLtiReleaseVersion} from './lti-release-version.mjs';
 import {execFile} from 'node:child_process';
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
@@ -50,4 +51,11 @@ test('version bump refuses stale expected version without changes',async()=>{
   );
   const after=await readFile(resolve(root,'packages/studio/package.json'),'utf8');
   assert.equal(after,before);
+});
+test('standalone LTI releases accept only same-runtime alpha hotfixes',()=>{
+ const base='0.5.0-alpha.15';
+ for(const c of [base,base+'.1',base+'.12'])assert.doesNotThrow(()=>assertLtiReleaseVersion(c,base));
+ for(const c of [base+'.0',base+'.01',base+'.1.2','0.5.0-alpha.150.1','0.5.0-alpha.16','0.5.1'])
+  assert.throws(()=>assertLtiReleaseVersion(c,base),/not an alpha hotfix/u);
+ assert.throws(()=>assertLtiReleaseVersion('0.5.0.1','0.5.0'),/not an alpha hotfix/u);
 });

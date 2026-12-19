@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {assertLtiReleaseVersion} from './lti-release-version.mjs';
 import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -14,7 +15,7 @@ const versions=[...new Set(names.map(name=>pkg[name].version))];
 assert.equal(versions.length,1,'Five npm package versions must match');
 const version=versions[0];
 const lti=JSON.parse(await readFile(resolve(root,'integration/lms/package.json'),'utf8'));
-assert.equal(lti.version,version,'LTI Provider release version differs');
+assertLtiReleaseVersion(lti.version,version);
 assert.equal(lti.dependencies?.['@p2lrn/toolkit'],version,'LTI Provider Toolkit pin differs');
 assert.equal(lti.dependencies?.['@p2lrn/player'],version,'LTI Provider Player pin differs');
 assert.match(version,/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/u);
@@ -33,7 +34,7 @@ const markers=[
   ['packages/h5p-libraries/scripts/build.mjs',"packageVersion:'"+version+"'"],
   ['packages/toolkit/test/toolkit.test.mjs',"assert.equal(capabilities.product.version,'"+version+"')"],
   ['PUBLISHING.md','All five packages currently use the same release version: '+String.fromCharCode(96)+version],
-  ['integration/lms/README.md','@p2lrn/lti-provider@'+version],
+  ['integration/lms/README.md','@p2lrn/lti-provider@'+lti.version],
   ['packages/player/types/index.d.ts','export const version: "'+version+'"'],
 ];
 for(const [relative,expected] of markers){
@@ -60,7 +61,7 @@ for(const relative of installationGuides){
   const content=await readFile(resolve(root,relative),'utf8');
   assert(content.includes(version),relative+' is not updated to the release version');
 }
-const report={ok:true,version,packages:names.map(name=>({name:pkg[name].name,version:pkg[name].version})),
+const report={ok:true,version,ltiVersion:lti.version,packages:names.map(name=>({name:pkg[name].name,version:pkg[name].version})),
   alignedInternalDependencies:['@p2lrn/studio -> @p2lrn/toolkit','@p2lrn/studio -> @p2lrn/player','@p2lrn/player -> @p2lrn/h5p-libraries'],
   sourceMarkersChecked:markers.length,installationGuidesChecked:installationGuides.length,capabilities:version,
   npmPublish:'NOT_PERFORMED'};

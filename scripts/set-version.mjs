@@ -1,4 +1,5 @@
 import {readFile,writeFile} from 'node:fs/promises';
+import {assertLtiReleaseVersion} from './lti-release-version.mjs';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -45,9 +46,11 @@ const manifests=await Promise.all(paths.map(async name=>{
   const relative=name==='lti-provider'?'integration/lms/package.json':'packages/'+name+'/package.json';
   return {name,relative,json:JSON.parse(await contents(relative))};
 }));
-const versions=[...new Set(manifests.map(x=>x.json.version))];
+const versions=[...new Set(manifests.filter(x=>x.name!=='lti-provider').map(x=>x.json.version))];
 if(versions.length!==1)throw Error('Cannot bump mismatched package versions: '+versions.join(','));
 const previous=versions[0];
+const previousLti=manifests.find(x=>x.name==='lti-provider').json.version;
+assertLtiReleaseVersion(previousLti,previous);
 if(expected&&expected!==previous)throw Error('Version changed under us: expected '+expected+' but found '+previous);
 if(previous===version)throw Error('Requested version already installed: '+version);
 const oldOrder=previous.split('-')[0].split('.').map(Number);
@@ -57,7 +60,7 @@ for(let i=0;i<3;i++){
 }
 for(const {name,relative} of manifests){
   await mutateJson(relative,pkg=>{
-    if(pkg.version!==previous)throw Error(relative+': version drift');
+    if(pkg.version!==(name==='lti-provider'?previousLti:previous))throw Error(relative+': version drift');
     pkg.version=version;
     if(name==='player')internalPin(pkg.peerDependencies,'@p2lrn/h5p-libraries');
     if(name==='studio'){
@@ -112,7 +115,8 @@ for(const relative of [
 ]){
   const before=await contents(relative);
   // Versionless package READMEs are valid and must remain unchanged.
-  if(before.includes(previous))pending.set(relative,before.replaceAll(previous,version));
+  const documented=relative==='integration/lms/README.md'?previousLti:previous;
+  if(before.includes(documented))pending.set(relative,before.replaceAll(documented,version));
 }
 // Versioned npm/CDN documentation is part of the release, not a separate
 // hand-edited website. Retain the exact current examples for every channel.
@@ -171,7 +175,7 @@ const ltiEnd=publishingNext.indexOf('Candidate release notes:',ltiStart);
 if(ltiStart<0||ltiEnd<0||ltiEnd<=ltiStart)throw Error('PUBLISHING.md LTI section markers missing');
 const ltiSection=publishingNext.slice(ltiStart,ltiEnd);
 if(!ltiSection.includes(previous))throw Error('LTI Provider version missing in PUBLISHING.md');
-publishingNext=publishingNext.slice(0,ltiStart)+ltiSection.replaceAll(previous,version)+publishingNext.slice(ltiEnd);
+publishingNext=publishingNext.slice(0,ltiStart)+ltiSection.replace(new RegExp([previousLti,previous].map(v=>v.replaceAll('.', '[.]')).join('|')+'(?![0-9]|[.][0-9])','gu'),version)+publishingNext.slice(ltiEnd);
 pending.set(publishing,publishingNext);
 const changes=[...pending.entries()].filter(([path,value])=>value!==originals.get(path));
 if(changes.length!==pending.size)throw Error('Version bump contained unexpected no-op changes');
