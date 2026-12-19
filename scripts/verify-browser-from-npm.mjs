@@ -317,9 +317,7 @@ addEventListener('unhandledrejection',e=>finish('FAIL',{phase:'unhandledrejectio
   const importedScorm=params.get('importedScorm')==='1';
   const importedReader=params.get('importedReader')==='1';
   const nativeGameKind=params.get('nativeGame');
-  const passiveExpectations={
-    'common-cartridge.p2lrn':'Common Cartridge browser OK',
-  };
+  const commonCartridge=course==='common-cartridge.p2lrn';
   const p=document.createElement('p2lrn-player');
   p.id='player';
   p.setAttribute('src','/courses/'+course);
@@ -330,11 +328,11 @@ addEventListener('unhandledrejection',e=>finish('FAIL',{phase:'unhandledrejectio
       try{detail=JSON.parse(JSON.stringify(detail));}catch{detail=String(detail);}
       events.push({name,detail});
       if(name==='p2lrn:error')finish('FAIL',{phase:'p2lrn-error',detail});
-      if(name==='p2lrn:rendered'&&(passiveExpectations[course]||authoredCourse||importedReader)){
+      if(name==='p2lrn:rendered'&&(authoredCourse||importedReader)){
         const frame=p.shadowRoot?.querySelector('iframe.p2lrn-html');
         const srcdoc=frame?.getAttribute('srcdoc')||'';
         const marker=authoredCourse?'Este contenido fue editado a través del editor instalado con npm.':
-          importedReader?'Documento importado desde la interfaz.':passiveExpectations[course];
+          'Documento importado desde la interfaz.';
         if(!frame||!srcdoc.includes(marker)){
           finish('FAIL',{phase:'passive-render-contract',course,renderer:detail?.rendererId,marker,frame:!!frame});
           return;
@@ -342,6 +340,17 @@ addEventListener('unhandledrejection',e=>finish('FAIL',{phase:'unhandledrejectio
         finish('PASS',{course,renderer:detail?.rendererId,passiveContentVerified:true});
       }
       if(name==='p2lrn:activityready'){
+        if(commonCartridge){
+          const frame=p.shadowRoot?.querySelector('iframe.p2lrn-package-runtime');
+          const sandbox=frame?.getAttribute('sandbox');
+          if(!frame||sandbox!=='allow-scripts'){
+            finish('FAIL',{phase:'common-cartridge-isolation-contract',course,sandbox,frame:!!frame});
+            return;
+          }
+          // The driver separately asserts the fixture marker in the actual opaque frame.
+          finish('PASS',{course,activity:detail,opaquePackageFrame:true});
+          return;
+        }
         if(nativeGameKind)return; // Dedicated native game visual inspector makes the pass/fail decision.
         if(importedScorm){
           if(detail?.runtime!=='scorm'||detail?.scormVersion!=='1.2'){
@@ -928,7 +937,7 @@ async function runStudioFromNpm(chrome,appOrigin){
 }
 
 
-async function runChromePageGateOnce(chrome, url, profileHint, {timeoutMs=35000, exerciseExpression=null, screenshotName=null} = {}) {
+async function runChromePageGateOnce(chrome, url, profileHint, {timeoutMs=35000, exerciseExpression=null, screenshotName=null, requireFrameMarker=null} = {}) {
   // Windows Chrome creates deep background-app paths even with extensions disabled.
   // Keep its real profile below Temp, never the deeply nested Actions workspace.
   const runId=String(process.env.GITHUB_RUN_ID??'manual').replace(/[^0-9a-z_-]/giu,'');
@@ -1083,6 +1092,7 @@ async function runChromePageGateOnce(chrome, url, profileHint, {timeoutMs=35000,
       console.log('CHROME_QA_TARGET_RECOVERED='+JSON.stringify({requested:url,initial:initialUrl}));
     }
     if(exerciseExpression) await send('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:false,flatten:true});
+    let verifiedFrameMarker=false;
 
     const deadline=Date.now()+timeoutMs;
     let snapshot={status:'BOOT',detail:'BOOT',readyState:'loading'};
@@ -1092,7 +1102,8 @@ async function runChromePageGateOnce(chrome, url, profileHint, {timeoutMs=35000,
         for(const [key,{contextId,sessionId}] of [...contexts.entries()]) {
           if(Date.now()>=deadline)break;
           try {
-            await send('Runtime.evaluate',{expression:exerciseExpression,contextId,returnByValue:true},sessionId,1200);
+            const frameProbe=await send('Runtime.evaluate',{expression:exerciseExpression,contextId,returnByValue:true},sessionId,1200);
+            if(requireFrameMarker&&frameProbe.result?.value===requireFrameMarker)verifiedFrameMarker=true;
           } catch {
             // The navigated/closed execution context will be re-announced by CDP.
             contexts.delete(key);
@@ -1108,7 +1119,8 @@ async function runChromePageGateOnce(chrome, url, profileHint, {timeoutMs=35000,
         returnByValue:true,
       },null,6000);
       snapshot=evaluated.result?.value??snapshot;
-      if(snapshot.status!=='BOOT'&&snapshot.status!=='MISSING'){
+      if(snapshot.status!=='BOOT'&&snapshot.status!=='MISSING'&&
+         (snapshot.status!=='PASS'||!requireFrameMarker||verifiedFrameMarker)){
         let screenshot=null;
         if(screenshotName){
           // Native/iframe media may finish its paint after the activityready event.
@@ -1191,7 +1203,9 @@ async function runCourse(chrome, appOrigin, course, index, {authored=false,node=
   const url=`${appOrigin}/?course=${encodeURIComponent(course)}${authored?'&authored=1':''}${node?'&node='+encodeURIComponent(node):''}${importedScorm?'&importedScorm=1':''}${importedReader?'&importedReader=1':''}${nativeGame?'&nativeGame='+encodeURIComponent(nativeGame):''}`;
   const shotName='npm-player-'+course.replace(/[^a-z0-9-]+/giu,'-')
     +(node?'-'+(nativeGame|| (importedScorm?'scorm':importedReader?'reader':'lesson'))+'-'+node.slice(-8):'');
-  const result=await runChromePageGate(chrome,url,profile,{timeoutMs:35000,screenshotName:shotName});
+  const frameMarker=course==='common-cartridge.p2lrn'?'Common Cartridge browser OK':null;
+  const frameProbe=frameMarker?`(()=>{const h=document.querySelector('h1#cc-ok');return self!==top&&h?.innerText===${JSON.stringify(frameMarker)}&&h.getBoundingClientRect().width>0?h.innerText:null})()`:null;
+  const result=await runChromePageGate(chrome,url,profile,{timeoutMs:35000,screenshotName:shotName,exerciseExpression:frameProbe,requireFrameMarker:frameMarker});
   const status=result.status??'MISSING';
   const detail=String(result.detail??'').trim();
   if(status!=='PASS'){
