@@ -395,6 +395,13 @@ async function renderEditor(){
     bindEditable(surface,()=>studio.setPayloadText(editable.path,surface.textContent||''));content.append(surface);return;
   }
   const source=sanitizeHtml(editable.text);
+  // The lesson owns its headings. Keep metadata editable outside the outline.
+  if(source.body.querySelector('h1')){
+    const field=document.createElement('div');
+    field.className=titleHeading.className;
+    field.append(title);
+    titleHeading.replaceWith(field);
+  }
   collapseStudioLessonProperties({header:head,title});
   const surface=document.createElement('article');surface.className='studio-wysiwyg';surface.dataset.studioHtmlSurface='true';surface.dataset.studioHtmlKey=editable.path;surface.innerHTML=source.body.innerHTML;
   bindEditable(surface,()=>{
@@ -595,6 +602,7 @@ function chooseComponent(){
 async function addContentKind(kind,{placement='new-page'}={}){
   if(!studio)throw new Error("Create or open a course first.");
   if(!['same-page','new-page'].includes(placement))throw new Error("Unknown insertion destination.");
+  if(kind==='interactive-video'&&placement==='same-page')throw new Error('Insert the interactive video as a new activity.');
   const sourceId=selectedId;
   if(['file','reader','external'].includes(kind)){
     if(kind==='external'&&placement==='same-page')
@@ -622,6 +630,7 @@ async function addContentKind(kind,{placement='new-page'}={}){
   if(!studio)throw new Error("Create or open a course first.");
   if(kind==='lesson'){const a=studio.addLesson(insertionParent(),{title:"New lesson",language:'en'});return selectCreated(a,"Lesson added");}
   if(kind==='url'){const url=prompt("Resource URL");if(!url)return;const title=prompt("Title","Web resource")||"Web resource";const a=studio.addRemoteResource(insertionParent(),{title,url,mediaType:'text/html'});return selectCreated(a,"URL added");}
+  if(kind==='interactive-video')return selectCreated(studio.addInteractiveVideo(insertionParent(),{language:'en'}),'Interactive video added');
   if(kind==='shared-library'){await chooseSharedResource();return;}
   if(kind==='shared-resource'){
     const url=prompt("Logical URL for shared resource");if(!url)return;
@@ -643,7 +652,7 @@ async function addContentKind(kind,{placement='new-page'}={}){
   if(kind==='live-poll'){const a=studio.addCollaborationActivity(insertionParent(),{mode:'poll',language:'en'});return selectCreated(a,"Live poll added");}
   if(kind==='shared-board'){const a=studio.addCollaborationActivity(insertionParent(),{mode:'board',language:'en'});return selectCreated(a,"Shared board added");}
   if(kind==='peer-review'){const a=studio.addCollaborationActivity(insertionParent(),{mode:'peer-review',language:'en'});return selectCreated(a,"Peer review added");}
-  if(['memory','matching','ordering','classification','true-false','fill-blanks','word-search','crossword','rosco','3d','3d-matching','3d-classification','assembly-3d'].includes(kind)){const names={memory:"Memory",matching:"Matching",ordering:"Ordering",classification:"Classification",'true-false':"True / false",'fill-blanks':"Fill in the blanks",'word-search':"Word search",crossword:"Crossword",rosco:"Word wheel",'3d':"3D game",'3d-matching':"3D matching",'3d-classification':"3D classification",'assembly-3d':'Ensamblaje 3D'};const a=studio.addGame(insertionParent(),{kind,title:names[kind],language:'en'});return selectCreated(a,names[kind]+" added");}
+  if(['memory','matching','ordering','classification','true-false','fill-blanks','word-search','crossword','rosco','3d','3d-matching','3d-classification','assembly-3d'].includes(kind)){const names={memory:"Memory",matching:"Matching",ordering:"Ordering",classification:"Classification",'true-false':"True / false",'fill-blanks':"Fill in the blanks",'word-search':"Word search",crossword:"Crossword",rosco:"Word wheel",'3d':"3D game",'3d-matching':"3D matching",'3d-classification':"3D classification",'assembly-3d':'3D assembly'};const a=studio.addGame(insertionParent(),{kind,title:names[kind],language:'en'});return selectCreated(a,names[kind]+" added");}
   if(kind==='component'){chooseComponent();return;}
   if(kind==='composite'){const activity=studio.addComposite(insertionParent(),{title:"Activity group",language:'en',mode:'free',completion:'all'});return selectCreated(activity,"Activity group added");}
   }finally{if(selectedId===target)selectedId=previous;}
@@ -821,38 +830,38 @@ async function reviewOfflineDelivery(file){
     content.append(warning);
   }
   addOfflineReviewRow(content,"File",file.name);
-  addOfflineReviewRow(content,"Result SHA-256",parsed.integrityValid?'Coincide':'NO coincide');
-  addOfflineReviewRow(content,"Original course",parsed.courseMatches?'Coincide':'NO coincide');
+  addOfflineReviewRow(content,"Result SHA-256",parsed.integrityValid?"Match":"Mismatch");
+  addOfflineReviewRow(content,"Original course",parsed.courseMatches?"Match":"Mismatch");
   addOfflineReviewRow(content,"Assignment signature",parsed.signatureValid===true
     ?(parsed.assignmentAuthenticated===true?"Ed25519 signature valid and verified":"Ed25519 signature valid; issuer not yet verified")
     :parsed.signatureValid===false?"INVALID":"Unsigned delivery");
   addOfflineReviewRow(content,"Teacher's receipt",parsed.assignmentAuthenticated===true
-    ?'Coincide: encargo autenticado'
+    ?"Match: assignment authenticated"
     :parsed.assignmentAuthenticated===false?"MISMATCH / invalid signature"
     :"Not selected: verification pending");
   addOfflineReviewRow(content,"Evidence chain",parsed.evidenceValid===true
     ?"Consistent (the learner can recalculate it)"
-    :parsed.evidenceValid===false?'NO coincide':"Cannot be verified in this older delivery");
+    :parsed.evidenceValid===false?"Mismatch":"Cannot be verified in this older delivery");
   addOfflineReviewRow(content,"Summary consistency",parsed.summaryValid
     ?"Answers, events and scores match the records"
     :"MISMATCH: review the reported data");
   addOfflineReviewRow(content,"Learner",parsed.summary.participantLabel||"Unidentified");
   addOfflineReviewRow(content,"Attempt",parsed.summary.attemptNumber);
-  addOfflineReviewRow(content,'Aperturas registradas',parsed.summary.openings);
-  addOfflineReviewRow(content,"First opening",parsed.summary.firstOpenedAt?new Date(parsed.summary.firstOpenedAt).toLocaleString():'No registrada');
-  addOfflineReviewRow(content,"Last opening",parsed.summary.lastOpenedAt?new Date(parsed.summary.lastOpenedAt).toLocaleString():'No registrada');
-  addOfflineReviewRow(content,'Caducidad local',parsed.summary.expiresAt?new Date(parsed.summary.expiresAt).toLocaleString():"No first-open expiration");
-  addOfflineReviewRow(content,'Sesiones registradas',parsed.summary.sessions.length);
+  addOfflineReviewRow(content,"Recorded openings",parsed.summary.openings);
+  addOfflineReviewRow(content,"First opening",parsed.summary.firstOpenedAt?new Date(parsed.summary.firstOpenedAt).toLocaleString():"Not recorded");
+  addOfflineReviewRow(content,"Last opening",parsed.summary.lastOpenedAt?new Date(parsed.summary.lastOpenedAt).toLocaleString():"Not recorded");
+  addOfflineReviewRow(content,"Local expiration",parsed.summary.expiresAt?new Date(parsed.summary.expiresAt).toLocaleString():"No first-open expiration");
+  addOfflineReviewRow(content,"Recorded sessions",parsed.summary.sessions.length);
   addOfflineReviewRow(content,"Local device identifier",parsed.summary.deviceBindingId||"Unavailable");
   const score=parsed.summary.latestScore?.normalized;
   addOfflineReviewRow(content,"Reported score (not official)",score==null
     ?"No score":Math.round(Number(score)*10000)/100+' %');
   addOfflineReviewRow(content,"Answers",parsed.summary.answers.length);
-  addOfflineReviewRow(content,'Evaluaciones',parsed.summary.scores.length);
+  addOfflineReviewRow(content,"Assessments",parsed.summary.scores.length);
   addOfflineReviewRow(content,"Events",parsed.summary.events.length);
-  addOfflineReviewRow(content,'Tiempo activo',Math.round(parsed.summary.activeTimeMs/1000)+' s');
-  addOfflineReviewRow(content,'Incidencias',parsed.summary.anomalies.length
-    ? parsed.summary.anomalies.map(item=>item.code||'Incidencia').join(', ') : "None recorded");
+  addOfflineReviewRow(content,"Active time",Math.round(parsed.summary.activeTimeMs/1000)+' s');
+  addOfflineReviewRow(content,"Issues",parsed.summary.anomalies.length
+    ? parsed.summary.anomalies.map(item=>item.code||"Issue").join(', ') : "None recorded");
   const note=document.createElement('p');note.className='studio-offline-note';
   note.textContent="The signature only authenticates the teacher's assignment when its original receipt is retained and selected. Answers and grades are generated on the learner's device and are not authenticated; offline deadlines depend on that device's clock.";
   content.append(note);
@@ -1024,8 +1033,15 @@ applyUnifiedStudioWorkspace({
 });
 workspace.querySelector('.studio-outline-head')?.classList.add('p2lrn-studio-outline-title');
 document.querySelector('.studio-topbar')?.classList.add('p2lrn-studio-legacy-topbar');
+const startupTitle=document.querySelector('.studio-topbar h1');
+if(startupTitle){
+  const label=document.createElement('p');
+  label.textContent=startupTitle.textContent;
+  startupTitle.replaceWith(label);
+}
 sharedCommandBar=mountStudioCommandBar({
   mount:toolbar,
+  hostOutlineToggle:outlineToggle,
   resolveSurface:()=>editorStage.querySelector('[data-studio-html-surface="true"]'),
   onStatus:setStatus,
   actions:{

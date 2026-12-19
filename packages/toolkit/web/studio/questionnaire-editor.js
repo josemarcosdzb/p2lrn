@@ -39,7 +39,7 @@ const textInput=(value='',placeholder='')=>{const input=document.createElement('
 const textAreaInput=(value='',placeholder='',rows=4)=>{const area=document.createElement('textarea');area.value=value??'';area.placeholder=studioUiText(placeholder);area.rows=rows;return area;};
 const numberInput=(value=1,min=0,step='0.25')=>{const input=document.createElement('input');input.type='number';input.min=String(min);input.step=String(step);input.value=value===null||value===undefined?'':String(value);return input;};
 const selectInput=(value,options)=>{const select=document.createElement('select');for(const [key,label] of options){const option=document.createElement('option');option.value=key;option.textContent=studioUiText(label);if(key===value)option.selected=true;select.append(option);}return select;};
-const save=(model,activityId,payload,onChange)=>{const learner=questionnaireForLearner(payload);model.setQuestionnaire(activityId,learner);onChange?.(learner);};
+const persistQuestionnaire=(model,activityId,payload,onChange)=>{const learner=questionnaireForLearner(payload);model.setQuestionnaire(activityId,learner);onChange?.(learner);return learner;};
 
 function defaultQuestion(type='single-choice'){return studioNewDefaults(createSpanishDefaultQuestion(type));}
 function createSpanishDefaultQuestion(type='single-choice'){
@@ -288,8 +288,15 @@ function renderClassificationEditor(box,question,commit,rerender,manual=false){
   });
   items.append(rowButton('+ Añadir elemento',()=>{question.items.push({id:uid('i'),text:'Nuevo elemento'});ensureSolution(question);commit();rerender();}));box.append(items);
 }
-export function renderQuestionnaireVisualEditor(container,{model,activityId,payload,renderer,onChange,onStatus,createScene=null}={}){
+export function renderQuestionnaireVisualEditor(container,{model,activityId,payload,renderer,onChange,onStatus,createScene=null,singleQuestion=false,allowedTypes=null}={}){
   const report=(message)=>onStatus?.(studioUiText(message));
+  const currentJson=()=>JSON.stringify(questionnaireForLearner(payload),null,2);
+  let advancedView=null,advancedText=null,advancedBase=null,advancedOpen=false;
+  const save=(...args)=>{
+    const learner=persistQuestionnaire(...args);
+    if(advancedText===null&&advancedView)advancedView.value=JSON.stringify(learner,null,2);
+    return learner;
+  };
   // A native assembly is ONE 3D activity. Rendering it inside the generic
   // questionnaire question-card produced a second full editor above the 3D
   // workspace, and pushed the actual mesh out of view. Keep a single editor
@@ -345,7 +352,7 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
     const manual=payload.grading?.mode==='host';
     const hero=node('div','q-editor-head');
     const copy=node('div');copy.append(node('span','q-kicker',GAME_LABELS[renderer]??'Cuestionario / juego'),node('h2',null,payload.title||'Cuestionario'),node('p',null,renderer==='https://p2lrn.org/renderer/questionnaire/3d-order-match'?'Cada pregunta puede ser Ordenar, Relacionar o Clasificar en 3D. Cambia su modalidad desde «Tipo».':'Edita preguntas y respuestas con controles normales. No necesitas tocar JSON.'));
-    hero.append(copy);root.append(hero);
+    hero.append(copy);if(!singleQuestion)root.append(hero);
     const settings=node('div','q-settings');
     const title=textInput(payload.title,'Título');title.addEventListener('input',()=>{payload.title=title.value;save(model,activityId,payload,onChange);hero.querySelector('h2').textContent=title.value||'Cuestionario';});
     const language=textInput(payload.language||studioLanguage(),studioLanguage());language.addEventListener('input',()=>{payload.language=language.value;save(model,activityId,payload,onChange);});
@@ -383,15 +390,15 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
     const saveProgression=()=>{const selected=manual&&continueMode.value==='passed'?'completed':continueMode.value;minScore.disabled=manual||selected!=='passed';model.setActivityProgression?.(activityId,{mode:selected,minScore:Number(minScore.value)||0});onChange?.(questionnaireForLearner(payload));};
     continueMode.addEventListener('change',saveProgression);minScore.addEventListener('input',saveProgression);
     attempts.addEventListener('input',()=>{const value=attempts.value.trim();if(!value){if(payload.attemptPolicy){delete payload.attemptPolicy.maxAttempts;if(Object.keys(payload.attemptPolicy).length===0)delete payload.attemptPolicy;}}else{payload.attemptPolicy??={};payload.attemptPolicy.maxAttempts=Math.max(1,Math.floor(Number(value)||1));}save(model,activityId,payload,onChange);});
-    settings.append(labeled('Título',title),labeled('Idioma',language),labeled('Presentación',mode),labeled('Modo de corrección',grading),labeled('Mostrar resultados al alumno',feedback),labeled('Mezclar preguntas',shuffle),labeled('Para poder seguir',continueMode),labeled('Nota mínima (%)',minScore),labeled('Número de intentos',attempts));root.append(settings);
+    settings.append(labeled('Título',title),labeled('Idioma',language),labeled('Presentación',mode),labeled('Modo de corrección',grading),labeled('Mostrar resultados al alumno',feedback),labeled('Mezclar preguntas',shuffle),labeled('Para poder seguir',continueMode),labeled('Nota mínima (%)',minScore),labeled('Número de intentos',attempts));if(!singleQuestion)root.append(settings);
     if(manual)root.append(node('p','q-help q-grading-notice','Corregir después: el paquete no incluirá las soluciones; los alumnos entregarán respuestas sin nota automática. El profesor las revisará en su plataforma o al importar la entrega.'));
     if(!supportsDeferred)root.append(node('p','q-help','Este juego necesita soluciones durante su ejecución. Para crear preguntas sin solución y corregirlas después, utiliza Cuestionario con el tipo de pregunta correspondiente.'));
     const list=node('div','q-list');
     payload.questions.forEach((question,index)=>{
       ensureSolution(question);
       const card=node('section','q-card');
-      const top=node('div','q-card-head');top.append(node('strong',null,'Pregunta '+(index+1)));const actions=node('div','q-card-actions');actions.append(rowButton('Duplicar',()=>{const copy=structuredClone(question);copy.id=uid('q');payload.questions.splice(index+1,0,copy);save(model,activityId,payload,onChange);render();}),rowButton('Eliminar',()=>{if(payload.questions.length<=1){report('El cuestionario necesita al menos una pregunta');return;}payload.questions.splice(index,1);save(model,activityId,payload,onChange);render();},true));top.append(actions);card.append(top);
-      const basic=node('div','q-basic-grid');const prompt=textAreaInput(question.prompt,'Escribe el enunciado completo de la pregunta',4);prompt.className='q-prompt-input';prompt.addEventListener('input',()=>{question.prompt=prompt.value;save(model,activityId,payload,onChange);});const promptField=labeled('Enunciado',prompt);promptField.classList.add('q-field--prompt');const allowed=RENDERER_TYPES[renderer]??Object.keys(TYPE_LABELS);let typeControl;if(allowed.length===1){typeControl=node('div','q-fixed-type',TYPE_LABELS[allowed[0]]??allowed[0]);if(question.type!==allowed[0]){switchType(question,allowed[0]);save(model,activityId,payload,onChange);}}else{typeControl=selectInput(question.type,allowed.map((key)=>[key,TYPE_LABELS[key]??key]));typeControl.title=studioUiText('Cambiar de modalidad reemplaza los elementos y soluciones de esta pregunta, conservando título, tiempo y puntuación.');typeControl.addEventListener('change',()=>{switchType(question,typeControl.value);save(model,activityId,payload,onChange);render();});}
+      const top=node('div','q-card-head');top.append(node('strong',null,'Pregunta '+(index+1)));const actions=node('div','q-card-actions');actions.append(rowButton('Duplicar',()=>{const copy=structuredClone(question);copy.id=uid('q');payload.questions.splice(index+1,0,copy);save(model,activityId,payload,onChange);render();}),rowButton('Eliminar',()=>{if(payload.questions.length<=1){report('El cuestionario necesita al menos una pregunta');return;}payload.questions.splice(index,1);save(model,activityId,payload,onChange);render();},true));if(!singleQuestion){top.append(actions);card.append(top);}
+      const basic=node('div','q-basic-grid');const prompt=textAreaInput(question.prompt,'Escribe el enunciado completo de la pregunta',4);prompt.className='q-prompt-input';prompt.addEventListener('input',()=>{question.prompt=prompt.value;save(model,activityId,payload,onChange);});const promptField=labeled('Enunciado',prompt);promptField.classList.add('q-field--prompt');const allowed=allowedTypes??RENDERER_TYPES[renderer]??Object.keys(TYPE_LABELS);let typeControl;if(allowed.length===1){typeControl=node('div','q-fixed-type',TYPE_LABELS[allowed[0]]??allowed[0]);if(question.type!==allowed[0]){switchType(question,allowed[0]);save(model,activityId,payload,onChange);}}else{typeControl=selectInput(question.type,allowed.map((key)=>[key,TYPE_LABELS[key]??key]));typeControl.title=studioUiText('Cambiar de modalidad reemplaza los elementos y soluciones de esta pregunta, conservando título, tiempo y puntuación.');typeControl.addEventListener('change',()=>{switchType(question,typeControl.value);save(model,activityId,payload,onChange);render();});}
       const points=numberInput(question.points,0);points.addEventListener('input',()=>{question.points=Math.max(0,Number(points.value)||0);save(model,activityId,payload,onChange);});
       const questionTime=numberInput(question.timeLimitSeconds??null,1,1);questionTime.placeholder=studioUiText('Sin límite');questionTime.addEventListener('input',()=>{const value=questionTime.value.trim();if(!value)delete question.timeLimitSeconds;else question.timeLimitSeconds=Math.max(1,Math.floor(Number(value)||1));save(model,activityId,payload,onChange);});
       const subtract=document.createElement('input');subtract.type='checkbox';subtract.checked=question.scoring==='partial-with-penalty';
@@ -437,8 +444,42 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
       }
       card.append(body);list.append(card);
     });
-    const add=node('div','q-add-row');const allowed=RENDERER_TYPES[renderer]??Object.keys(TYPE_LABELS);const addType=allowed.length===1?null:selectInput(allowed[0],allowed.map((key)=>[key,TYPE_LABELS[key]??key]));const addButton=rowButton('+ Añadir pregunta',()=>{const q=defaultQuestion(addType?.value??allowed[0]);ensureSolution(q);payload.questions.push(q);save(model,activityId,payload,onChange);render();});if(addType)add.append(addType);add.append(addButton);list.append(add);root.append(list);
-    const advanced=document.createElement('details');advanced.className='q-advanced';const summary=document.createElement('summary');summary.textContent=studioUiText('Avanzado: ver JSON');const area=document.createElement('textarea');area.value=JSON.stringify(questionnaireForLearner(payload),null,2);area.spellcheck=false;area.addEventListener('change',()=>{try{const parsed=JSON.parse(area.value);Object.keys(payload).forEach((k)=>delete payload[k]);Object.assign(payload,parsed);save(model,activityId,payload,onChange);report('Modelo avanzado actualizado');render();}catch(error){report('JSON avanzado no válido: '+error.message);}});advanced.append(summary,area);root.append(advanced);
+    const add=node('div','q-add-row');const allowed=RENDERER_TYPES[renderer]??Object.keys(TYPE_LABELS);const addType=allowed.length===1?null:selectInput(allowed[0],allowed.map((key)=>[key,TYPE_LABELS[key]??key]));const addButton=rowButton('+ Añadir pregunta',()=>{const q=defaultQuestion(addType?.value??allowed[0]);ensureSolution(q);payload.questions.push(q);save(model,activityId,payload,onChange);render();});if(addType)add.append(addType);add.append(addButton);if(!singleQuestion)list.append(add);root.append(list);
+    if(!singleQuestion){
+      const advanced=document.createElement('details');advanced.className='q-advanced';advanced.open=advancedOpen;
+      const summary=document.createElement('summary');summary.textContent=studioUiText('Avanzado: ver JSON');
+      const area=document.createElement('textarea');area.value=advancedText??currentJson();area.spellcheck=false;advancedView=area;
+      const isEN=studioLanguage()==='en';
+      const text=(es,en)=>isEN?en:es;
+      advanced.addEventListener('toggle',()=>{
+        advancedOpen=advanced.open;
+        if(advancedOpen&&advancedText===null)area.value=currentJson();
+      });
+      area.addEventListener('input',()=>{
+        if(advancedText===null)advancedBase=currentJson();
+        advancedText=area.value;
+        if(advancedText===currentJson())advancedText=advancedBase=null;
+      });
+      area.addEventListener('change',()=>{
+        try{
+          if(advancedBase!==null&&advancedBase!==currentJson())throw new Error(text(
+            'Hay cambios recientes en el editor. Copia tu borrador antes de cargar el JSON actual.',
+            'The visual editor changed. Copy your draft before loading the current JSON.'));
+          const parsed=JSON.parse(area.value);
+          if(!parsed||typeof parsed!=='object'||!Array.isArray(parsed.questions))throw new Error(text('Falta la lista de preguntas.','The question list is missing.'));
+          const learner=persistQuestionnaire(model,activityId,parsed,onChange);
+          for(const key of Object.keys(payload))Reflect.deleteProperty(payload,key);
+          Object.assign(payload,learner);
+          advancedText=advancedBase=null;
+          report('Modelo avanzado actualizado');render();
+        }catch(error){report('JSON avanzado no válido: '+error.message);}
+      });
+      const reload=rowButton(text('Cargar JSON actual','Load current JSON'),()=>{
+        // Only this explicit action discards an unfinished text draft.
+        advancedText=advancedBase=null;area.value=currentJson();
+      });
+      advanced.append(summary,area,reload);root.append(advanced);
+    }
     container.append(root);
   };
   render();

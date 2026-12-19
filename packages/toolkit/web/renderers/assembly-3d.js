@@ -1,6 +1,6 @@
 // The assembly mode plugs into the existing questionnaire 3D renderer/runtime.
 // Classification answers remain the authoritative, resumable grading contract.
-import {evaluateAssemblyPlacement,inspectAssemblyGLB,validateAssembly,assemblyPlacementTransform,scatterAssemblyStarts,stagedAssemblyVisualTransform} from '../assembly-3d-core.js';
+import {evaluateAssemblyPlacement,inspectAssemblyGLB,validateAssembly,assemblyPlacementTransform,assemblyVisualCenterOffset,scatterAssemblyStarts,stagedAssemblyVisualTransform} from '../assembly-3d-core.js';
 import {playerUiText} from './ui-i18n.js';
 import {el} from './game-common.js';
 
@@ -188,7 +188,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
     setText('Pieza seleccionada. Oriéntala y selecciona su destino.');
     update();return true;
   }
-  function place(id,targetId,{draggedPosition=null}={}){
+  function place(id,targetId,{draggedPosition=null,projectedPosition=null}={}){
     if(runtime.state.completed||!pieceById.has(id)||placements[id])return false;
     const target=targetById.get(targetId);
     if(!target){setText('Selecciona un destino válido.');return false;}
@@ -201,7 +201,12 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
       position:draggedPosition?[...draggedPosition]:[...desired.position],
       rotation:[...current.rotation],scale:[...current.scale],
     };
-    const result=evaluateAssemblyPlacement(config,id,targetId,placement,placements);
+    let result=evaluateAssemblyPlacement(config,id,targetId,placement,placements);
+    // A flat screen cannot supply depth. Only a pointer hit on the correct
+    // cage supplies a second depth, while the actual screen alignment and
+    // all existing orientation, size and prerequisite checks still apply.
+    if(projectedPosition&&['outside','misaligned','outside-volume'].includes(result.reason))
+      result=evaluateAssemblyPlacement(config,id,targetId,{...placement,position:projectedPosition},placements);
     if(!result.ok){setText(reasonText[result.reason]??'La pieza no encaja.');return false;}
     placements[id]=targetId;
     persistFreePose(id,null);
@@ -229,6 +234,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
       const button=el('button',{type:'button',class:'p2lrn-game-button'},label+(turn<0?' −15°':' +15°'));
       button.addEventListener('click',()=>{
         const id=activeId();if(!id||runtime.state.completed||placements[id])return;
+        scene.stopAssemblyPickup?.();
         choosePiece(id);
         const transform=transforms.get(id);
         transform.rotation=quaternionTurn(transform.rotation,axis,turn);
@@ -239,10 +245,18 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
       rotateButtons.append(button);
     }
   }
-  pieceSelect.addEventListener('change',()=>choosePiece(pieceSelect.value));
-  placeButton.addEventListener('click',()=>{const id=activeId();if(id)place(id,targetSelect.value);});
+  pieceSelect.addEventListener('change',()=>{
+    scene.stopAssemblyPickup?.();
+    choosePiece(pieceSelect.value);
+  });
+  placeButton.addEventListener('click',()=>{
+    const id=activeId();
+    scene.stopAssemblyPickup?.();
+    if(id)place(id,targetSelect.value);
+  });
   resetButton.addEventListener('click',()=>{
     const id=activeId(),piece=pieceById.get(id);if(!piece||placements[id])return;
+    scene.stopAssemblyPickup?.();
     const current=transforms.get(id);
     // Reset orientation only. Moving a piece must never be undone by this action.
     const next={...current,rotation:[...startPositions[id].rotation]};
@@ -252,6 +266,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
   });
   restartButton.addEventListener('click',()=>{
     const id=activeId();if(!pieceById.has(id)||placements[id])return;
+    scene.stopAssemblyPickup?.();
     transforms.set(id,fromJson(startPositions[id]));
     scene.setTransform(boxId(id),transforms.get(id));
     persistFreePose(id,null); // The explicit restart discards the free pose.
@@ -263,6 +278,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
     ...(config.referenceAssetId?['assembly-reference']:[]),
   ];
   frameButton.addEventListener('click',()=>{
+    scene.stopAssemblyPickup?.();
     scene.frameObjects?.(assemblyObjects,{padding:1.28});
     setText('Vista del montaje centrada.');
   });
@@ -278,7 +294,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
   return {
     panel,
     summary:sceneLoadWarning||playerUiText('Elige una pieza y colócala dentro de la estructura.'),
-    drag(meta,phase,{position=null,target=null}={}){
+    drag(meta,phase,{position=null,target=null,targetAlternatives=[]}={}){
       if(meta.kind!=='assembly-piece')return false;
       const id=meta.id;
       if(phase==='start'){
@@ -289,10 +305,14 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
         return true;
       }
       if(!dragging||dragging.id!==id)return false;
+      if(phase==='pick'){
+        setText('Pieza en mano. Mueve el cursor y vuelve a pulsar para soltarla.');
+        return true;
+      }
       if(phase==='move'){
         if(position){
           const moving=position.map((n,i)=>n+dragging.offset[i]);
-          if(moving.every(Number.isFinite)){
+          if(moving.every(Number.isFinite)&&moving.some((n,i)=>Math.abs(n-dragging.lastPosition[i])>1e-6)){
             dragging.lastPosition=moving;
             scene.setTranslation(boxId(id),moving);
           }
@@ -308,8 +328,22 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
         transforms.set(id,current);
         scene.setTransform(boxId(id),current);
         persistFreePose(id,current);
-        const overTarget=target?.kind==='assembly-target';
-        const completed=overTarget&&place(id,target.id,{draggedPosition:finalPosition});
+        // The cages can overlap in perspective. A front cage must not
+        // hide the correct cage when the actual pointer ray hits both.
+        const expectedTarget=expected.get(id);
+        const dropTarget=targetAlternatives.find(t=>t.id===expectedTarget)??target;
+        const overTarget=dropTarget?.kind==='assembly-target';
+        let projectedPosition=null;
+        if(overTarget&&dropTarget.id===expectedTarget&&scene.projectAssemblyDepth){
+          const desired=assemblyPlacementTransform(config,id);
+          const currentOffset=assemblyVisualCenterOffset(config,id,current);
+          const desiredOffset=assemblyVisualCenterOffset(config,id,desired);
+          const worldCenter=finalPosition.map((n,i)=>n+currentOffset[i]);
+          const targetCenter=desired.position.map((n,i)=>n+desiredOffset[i]);
+          const centerAtDepth=scene.projectAssemblyDepth(worldCenter,targetCenter);
+          if(finite(centerAtDepth,3))projectedPosition=centerAtDepth.map((n,i)=>n-currentOffset[i]);
+        }
+        const completed=overTarget&&place(id,dropTarget.id,{draggedPosition:finalPosition,projectedPosition});
         scene.highlight(boxId(id),false);
         selected=null;
         if(!completed&&!overTarget)setText('Pieza desplazada. Sigue acercándola a su destino.');
@@ -325,6 +359,8 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
         scene.setTransform(boxId(id),current);
         persistFreePose(id,current);
         scene.highlight(boxId(id),false);selected=null;dragging=null;
+        setText('Pieza soltada donde la has dejado.');
+        update();
         return true;
       }
       return false;

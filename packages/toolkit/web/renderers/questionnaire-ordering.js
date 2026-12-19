@@ -26,7 +26,16 @@ export async function render(options){
   const sequences=game.data.sequences;
   let index=0;
   let mixVariant=0;
-  let current=mixed(sequences[0]?.items??[],0);
+  const restoreOrder=(item)=>{
+    const items=item?.items??[];
+    if(!item)return items;
+    const saved=runtime.answer(item.questionId)?.order;
+    const byId=new Map(items.map(entry=>[entry.id,entry]));
+    const valid=Array.isArray(saved)&&saved.length===items.length&&
+      new Set(saved).size===items.length&&saved.every(id=>byId.has(id));
+    return valid?saved.map(id=>byId.get(id)):mixed(items,0);
+  };
+  let current=restoreOrder(sequences[0]);
   let dragging=null;
   let pointerStart=null;
   const board=el('div',{class:'p2lrn-game-board'});
@@ -36,9 +45,9 @@ export async function render(options){
 
   const sequence=()=>sequences[index];
   const sync=()=>runtime.replaceAnswer(sequence().questionId,{order:current.map((item)=>item.id)});
-  const resetForIndex=()=>{
+  const restoreForIndex=()=>{
     mixVariant=0;
-    current=mixed(sequence().items,0);
+    current=restoreOrder(sequence());
     dragging=null;pointerStart=null;sync();redraw();
     status.textContent=playerUiText('Arrastra y suelta los elementos hasta reconstruir el orden correcto.');
   };
@@ -53,7 +62,7 @@ export async function render(options){
     sequences.forEach((item,itemIndex)=>{
       const button=el('button',{type:'button',class:'p2lrn-game-button',role:'tab','aria-selected':itemIndex===index},playerUiText(`Reto ${itemIndex+1}`));
       if(itemIndex===index)button.classList.add('is-selected');
-      button.addEventListener('click',()=>{index=itemIndex;resetForIndex();redrawTabs();});
+      button.addEventListener('click',()=>{index=itemIndex;restoreForIndex();redrawTabs();});
       tabs.append(button);
     });
   };

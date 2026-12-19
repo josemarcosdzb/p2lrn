@@ -157,14 +157,15 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   renderer.outputColorSpace=THREE.SRGBColorSpace;
 
   const scene=new THREE.Scene();
-  scene.background=new THREE.Color('#050b16');
-  scene.fog=authoring?null:new THREE.Fog('#050b16',24,62);
+  const horizon=authoring?'#050b16':'#102741';
+  scene.background=new THREE.Color(horizon);
+  scene.fog=authoring?null:new THREE.Fog(horizon,24,62);
 
   const camera=new THREE.PerspectiveCamera(48,2,0.1,120);
   camera.position.set(0,8.2,15.5);
   camera.lookAt(0,0.9,0);
 
-  scene.add(new THREE.HemisphereLight('#b9dcff','#08111f',1.5));
+  scene.add(new THREE.HemisphereLight(authoring?'#b9dcff':'#c9e6ff',authoring?'#08111f':'#526886',authoring?1.5:1.62));
   const key=new THREE.DirectionalLight('#ffffff',2.1);
   key.position.set(7,14,9);
   key.castShadow=true;
@@ -173,7 +174,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
 
   const ground=new THREE.Mesh(
     new THREE.BoxGeometry(24,0.3,26),
-    new THREE.MeshStandardMaterial({color:'#111c2f',roughness:0.88,metalness:0.08}),
+    new THREE.MeshStandardMaterial({color:authoring?'#111c2f':'#203c55',roughness:0.88,metalness:0.08}),
   );
   ground.position.set(0,-0.15,0);
   ground.receiveShadow=true;
@@ -206,11 +207,11 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   player.position.set(0,0,6.5);
   player.visible=!authoring;
   scene.add(player);
-  if(authoring){
-    const grid=new THREE.GridHelper(40,40,'#42728c','#1f3447');
-    grid.position.y=0.005;
-    scene.add(grid);
-  }
+  // Decorative only: keep the guide grid out of physics and picking.
+  const grid=authoring?new THREE.GridHelper(40,40,'#42728c','#1f3447'):
+    new THREE.GridHelper(24,12,'#40657a','#33526a');
+  grid.position.y=0.005;
+  scene.add(grid);
 
   const movement={forward:false,back:false,left:false,right:false};
   // Analog movement comes from the touch joystick; keyboard remains available on desktop.
@@ -223,6 +224,8 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   let cameraYaw=authoring?0.55:0;
   let cameraPitch=authoring?0.51:-0.05;
   let cameraDrag=null;
+  let assemblyPickup=null;
+  const pickupForward=new THREE.Vector3();
   const orbitFocus=new THREE.Vector3(0,1,0);
   let orbitDistance=14;
   let assemblyZoom=1;
@@ -351,6 +354,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
 
   function clearStage() {
     sceneEpoch+=1;
+    assemblyPickup=null;
     for (const object of [...stage.children]) {
       stage.remove(object);
       disposeObject(object);
@@ -684,6 +688,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
 
   function setAssemblyMode(enabled=true){
     assemblyMode=Boolean(enabled);
+    assemblyPickup=null;
     // Student avatar stays visible exactly as in ordering/classification.
     player.visible=!authoring;
     assemblyZoom=1;
@@ -834,12 +839,13 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     physicsWorld.step?.(delta);
     syncPhysics();
     syncCarried(delta);
+    if(assemblyPickup?.follow)syncAssemblyPickup();
     syncConnectors(delta);
     renderer.render(scene,camera);
     if(!authoring)requestFrame();
   }
 
-  function raycastInteraction(event,{dispatch=true,exclude=null,targetKind=null}={}) {
+  function raycastInteraction(event,{dispatch=true,exclude=null,targetKind=null,collectTargets=false}={}) {
     const rect=canvas.getBoundingClientRect();
     if(!rect.width||!rect.height)return null;
     pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
@@ -850,6 +856,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     // a model placed INSIDE it. Vertex handles have first priority, the
     // actual piece second, and the zone volume remains selectable last.
     let picked=null,best=-1;
+    const targets=collectTargets?new Map():null;
     for(const hit of hits){
       let node=hit.object;
       while(node&&!node.userData?.p2lrnInteraction)node=node.parent;
@@ -859,6 +866,12 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       // While dragging an assembly piece, identify its destination cage
       // rather than an unrelated piece in front of that cage.
       if(targetKind&&meta.kind!==targetKind)continue;
+      if(targets){
+        // Decorative wire edges have a generous Three.js hit threshold;
+        // require the actual cage volume when deciding the drop depth.
+        if(hit.object===node.userData.p2lrnCage?.box&&!targets.has(meta.id))targets.set(meta.id,meta);
+        continue;
+      }
       const priority=authoring?
         (meta.kind==='assembly-editor-vertex'?30:meta.kind==='assembly-editor-piece'?20:meta.kind==='assembly-editor-target'?10:15):
         assemblyMode?(meta.kind==='assembly-piece'?20:meta.kind==='assembly-target'?10:0):0;
@@ -868,8 +881,19 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       if(priority===30)break;
       if(!authoring&&!assemblyMode)break;
     }
+    if(targets)return [...targets.values()];
     if(picked&&dispatch)onInteraction(picked.meta,picked);
     return picked;
+  }
+  function projectAssemblyDepth(position,destination){
+    // Follow the camera ray through the moved mesh's visual centre; do not
+    // replace its x/y alignment with the authored solution.
+    const toward=camera.getWorldDirection(new THREE.Vector3());
+    const ray=new THREE.Vector3(...position).sub(camera.position);
+    const actualDepth=ray.dot(toward);
+    const targetDepth=new THREE.Vector3(...destination).sub(camera.position).dot(toward);
+    if(!(actualDepth>1e-6&&targetDepth>1e-6))return null;
+    return ray.multiplyScalar(targetDepth/actualDepth).add(camera.position).toArray();
   }
   function pointerWorldPosition(event){
     const rect=canvas.getBoundingClientRect();
@@ -877,9 +901,53 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     pointer.x=((event.clientX-rect.left)/rect.width)*2-1;
     pointer.y=-((event.clientY-rect.top)/rect.height)*2+1;
     raycaster.setFromCamera(pointer,camera);
-    const hit=raycaster.ray.intersectPlane(authoring||assemblyMode?authorDragPlane:dragPlane,dragWorld);
+    const hit=raycaster.ray.intersectPlane(authoring?authorDragPlane:dragPlane,dragWorld);
     if(!hit)return null;
-    return authoring||assemblyMode?[hit.x,hit.y,hit.z]:[clamp(hit.x,-11.2,11.2),0.78,clamp(hit.z,-12,12)];
+    return authoring?[hit.x,hit.y,hit.z]:[clamp(hit.x,-11.2,11.2),0.78,clamp(hit.z,-12,12)];
+  }
+  function updatePickupPointer(pickup,event){
+    const rect=canvas.getBoundingClientRect();
+    if(!rect.width||!rect.height)return;
+    pickup.pointer.set(
+      clamp((event.clientX-rect.left)/rect.width,0,1)*2-1,
+      1-clamp((event.clientY-rect.top)/rect.height,0,1)*2,
+    );
+  }
+  function pickupPosition(pickup){
+    // Use a plane facing the CURRENT camera at the depth of the point
+    // grabbed. Both screen axes track precisely, including while walking.
+    camera.updateMatrixWorld(true);
+    camera.getWorldDirection(pickupForward);
+    raycaster.setFromCamera(pickup.pointer,camera);
+    const along=raycaster.ray.direction.dot(pickupForward);
+    if(!(along>1e-6&&pickup.depth>0))return null;
+    return raycaster.ray.at(pickup.depth/along,dragWorld).toArray();
+  }
+  function syncAssemblyPickup(event){
+    const pickup=assemblyPickup;
+    if(!pickup)return;
+    if(event)updatePickupPointer(pickup,event);
+    onDrag(pickup.source,'move',{position:pickupPosition(pickup),event});
+  }
+  function stopAssemblyPickup(){
+    const pickup=assemblyPickup;
+    if(!pickup)return false;
+    assemblyPickup=null;
+    onDrag(pickup.source,'cancel',{});
+    return true;
+  }
+  function dropAssemblyPickup(event){
+    const pickup=assemblyPickup;
+    if(!pickup)return;
+    updatePickupPointer(pickup,event);
+    const position=pickupPosition(pickup);
+    const rect=canvas.getBoundingClientRect();
+    const inCanvas=event.clientX>=rect.left&&event.clientX<rect.right&&
+      event.clientY>=rect.top&&event.clientY<rect.bottom;
+    const hits=inCanvas?raycastInteraction(event,{dispatch:false,exclude:pickup.source,
+      targetKind:'assembly-target',collectTargets:true}):[];
+    assemblyPickup=null;
+    onDrag(pickup.source,'end',{position,target:hits?.[0]??null,targetAlternatives:hits??[],event});
   }
   function onPointerDown(event){
     if(event.button!==0&&event.pointerType==='mouse')return;
@@ -887,12 +955,31 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     // can still select, drag and connect objects directly.
     canvas.focus({preventScroll:true});
     if(cameraDrag)return;
+    if(assemblyPickup?.follow){
+      // A second click/tap drops the already selected part, even if its own
+      // mesh is now underneath the pointer.
+      cameraDrag={pointerId:event.pointerId,mode:'assembly-drop'};
+      syncAssemblyPickup(event);
+      canvas.setPointerCapture?.(event.pointerId);
+      return;
+    }
     const hit=raycastInteraction(event,{dispatch:false});
     const draggable=hit&&(
-      ['ordering-object','classification-object','matching-left','assembly-piece'].includes(hit.meta.kind)||
+      ['ordering-object','classification-object','matching-left'].includes(hit.meta.kind)||
       (authoring&&['assembly-editor-piece','assembly-editor-target','assembly-editor-vertex'].includes(hit.meta.kind))
     );
-    if((authoring||assemblyMode)&&hit)authorDragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),hit.point);
+    if(!authoring&&assemblyMode&&hit?.meta.kind==='assembly-piece'){
+      const depth=hit.point.clone().sub(camera.position).dot(camera.getWorldDirection(pickupForward));
+      const pickup={source:hit.meta,depth,pointer:new THREE.Vector2(),follow:false};
+      updatePickupPointer(pickup,event);
+      if(onDrag(hit.meta,'start',{position:pickupPosition(pickup),event,hit})){
+        assemblyPickup=pickup;
+        cameraDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,moved:false,mode:'assembly-grab'};
+        canvas.setPointerCapture?.(event.pointerId);
+        return;
+      }
+    }
+    if(authoring&&hit)authorDragPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()),hit.point);
     if(authoring)requestFrame();
     const objectDrag=Boolean(draggable&&onDrag(hit.meta,'start',{position:pointerWorldPosition(event),event,hit}));
     cameraDrag={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,moved:false,
@@ -901,7 +988,22 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   }
   function onPointerMove(event){
     const drag=cameraDrag;
-    if(!drag||drag.pointerId!==event.pointerId)return;
+    if(!drag||drag.pointerId!==event.pointerId){
+      if(!drag&&assemblyPickup?.follow&&event.pointerType!=='touch')syncAssemblyPickup(event);
+      return;
+    }
+    if(drag.mode==='assembly-drop'){
+      syncAssemblyPickup(event);
+      return;
+    }
+    if(drag.mode==='assembly-grab'){
+      if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>4)drag.moved=true;
+      if(drag.moved&&assemblyPickup){
+        assemblyPickup.follow=true;
+        syncAssemblyPickup(event);
+      }
+      return;
+    }
     const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
     if(Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY)>6)drag.moved=true;
     if(drag.mode==='object'){
@@ -916,13 +1018,19 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   function onPointerUp(event){
     const drag=cameraDrag;
     if(!drag||drag.pointerId!==event.pointerId)return;
-    if(drag.mode==='object'){
+    if(drag.mode==='assembly-drop'||(drag.mode==='assembly-grab'&&drag.moved)){
+      dropAssemblyPickup(event);
+    }else if(drag.mode==='assembly-grab'){
+      if(assemblyPickup){
+        assemblyPickup.follow=true;
+        onDrag(assemblyPickup.source,'pick',{event});
+      }
+    }else if(drag.mode==='object'){
       if(drag.moved){
         const destinationKinds={
           'ordering-object':'ordering-slot',
           'classification-object':'classification-category',
           'matching-left':'matching-right',
-          'assembly-piece':'assembly-target',
         };
         // A dragged box can overlap its destination or another box. On drop,
         // raycast only the expected target type, never the obstructing object.
@@ -956,11 +1064,13 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   }
   function onPointerCancel(event){
     if(!cameraDrag||cameraDrag.pointerId!==event.pointerId)return;
-    if(cameraDrag.mode==='object')onDrag(cameraDrag.source,'cancel',{event});
+    if(cameraDrag.mode==='assembly-grab'||cameraDrag.mode==='assembly-drop')stopAssemblyPickup();
+    else if(cameraDrag.mode==='object')onDrag(cameraDrag.source,'cancel',{event});
     cameraDrag=null;
   }
   function onKeyDown(event){
     const code=event.code;
+    if(code==='Escape'&&stopAssemblyPickup()){event.preventDefault();return;}
     if(!['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(code))return;
     event.preventDefault();
     if(code==='KeyW'||code==='ArrowUp')movement.forward=true;
@@ -984,6 +1094,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   canvas.addEventListener('pointermove',onPointerMove);
   canvas.addEventListener('pointerup',onPointerUp);
   canvas.addEventListener('pointercancel',onPointerCancel);
+  canvas.addEventListener('lostpointercapture',onPointerCancel);
   canvas.addEventListener('wheel',onWheel,{passive:false});
   canvas.addEventListener('keydown',onKeyDown);
   canvas.addEventListener('keyup',onKeyUp);
@@ -998,6 +1109,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     scene,
     camera,
     reset:clearStage,
+    stopAssemblyPickup,
     addBox,
     addZone,
     addNode,
@@ -1011,6 +1123,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     focusOn,
     frameObjects,
     setAssemblyMode,
+    projectAssemblyDepth,
     connect,
     connectToPlayer,
     connectToPointer,
@@ -1034,6 +1147,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       canvas.removeEventListener('pointermove',onPointerMove);
       canvas.removeEventListener('pointerup',onPointerUp);
       canvas.removeEventListener('pointercancel',onPointerCancel);
+      canvas.removeEventListener('lostpointercapture',onPointerCancel);
       canvas.removeEventListener('wheel',onWheel);
       canvas.removeEventListener('keydown',onKeyDown);
       canvas.removeEventListener('keyup',onKeyUp);
@@ -1045,6 +1159,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       physicsWorld.destroy?.();
       renderer.dispose();
       disposeObject(ground);
+      disposeObject(grid);
       disposeObject(player);
     },
   };

@@ -11,7 +11,7 @@ const args=process.argv.slice(2);
 const option=(flag,defaultValue)=>{const index=args.indexOf(flag);return index<0?defaultValue:args[index+1]};
 const origin=String(option('--origin','https://p2lrn.org')).replace(/\/$/,'');
 if(!/^https:\/\/[a-z0-9.-]+$/i.test(origin))throw Error('Invalid production origin');
-const baseline={pages:130,imageEntries:140,videoEntries:6};
+const baseline={pages:130,imageEntries:140,videoEntries:0};
 const fetchPage=async(uri,method='GET')=>{
  const response=await fetch(uri,{method,redirect:'manual',signal:AbortSignal.timeout(20000),headers:{
   'User-Agent':'P2LRN-Production-SEO-Audit/1.0'
@@ -51,7 +51,7 @@ try{
  if(new Set(urls).size!==urls.length)fail('duplicate-sitemap-urls','Sitemap has repeated page URLs');
  if(urlEntries.length<baseline.pages)fail('not-deployed','Only '+urlEntries.length+' pages in live sitemap; required '+baseline.pages);
  if(imageEntries.length<baseline.imageEntries)fail('image-sitemap-stale',imageEntries.length+' < '+baseline.imageEntries);
- if(videoEntries.length<baseline.videoEntries)fail('video-sitemap-stale',videoEntries.length+' < '+baseline.videoEntries);
+ if(videoEntries.length!==baseline.videoEntries)fail('video-sitemap-stale',{expected:baseline.videoEntries,actual:videoEntries.length});
  if(!report.multimedia.namespaceImages||!report.multimedia.namespaceVideos)
   fail('missing-media-namespace','Live sitemap is missing image/video namespaces');
  for(const url of [...urls,...imageEntries,...videoEntries])
@@ -92,6 +92,13 @@ try{
     // and a successful WebM HEAD request do not establish accessible playback.
     const videos=[...html.matchAll(/<video\b[^>]*>[\s\S]*?<\/video>/gi)].map(m=>m[0]);
     outcome.videos=videos.length;
+    if(item.url===origin+'/'||item.url===origin+'/en/'){
+      const main=/<main\b[^>]*>[\s\S]*?<\/main>/i.exec(html)?.[0]??'';
+      if(!main||/<(?:video|img|picture|iframe|svg)\b/i.test(main)||/VideoObject/i.test(html))
+        fail('homepage-media-regression',item.url);
+    }
+    if(!videos.length&&/"@type"\s*:\s*"VideoObject"/i.test(html))
+      fail('orphaned-video-schema',item.url);
     if(videos.length&&!/"@type"\s*:\s*"VideoObject"/i.test(html))
       fail('video-structured-data',{url:item.url,count:videos.length});
     for(const video of videos){

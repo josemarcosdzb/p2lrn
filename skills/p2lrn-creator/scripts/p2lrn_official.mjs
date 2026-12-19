@@ -15,7 +15,7 @@ async function capabilities(root=process.cwd()){
  root=path(root);const m=await matrix(),packages={};
  for(const name of ['toolkit','studio','player','analytics']){
   let found=null;for(const base of [join(root,'node_modules','@p2lrn',name),join(root,'packages',name)]){
-   try{const j=JSON.parse(await readFile(join(base,'package.json'),'utf8'));if(j.name==='@p2lrn/'+name){found={installed:true,version:j.version,exact:j.version===m.packages[name],root:base};break}}catch{}
+   try{const j=JSON.parse(await readFile(join(base,'package.json'),'utf8'));if(j.name==='@p2lrn/'+name){found={installed:true,version:j.version,exact:j.version===m.packages[name],compatible:j.version===m.packages[name]||(name==='toolkit'&&(m.previousTestedToolkit??[]).includes(j.version)),root:base};break}}catch{}
   }
   packages[name]=found??{installed:false,exact:false,version:null};
  }
@@ -25,7 +25,7 @@ async function capabilities(root=process.cwd()){
 async function official(root,part){
  const info=await capabilities(root);if(!info.compatibleNode)fail('Toolkit requiere Node 22+');
  const tool=info.packages.toolkit;if(!tool.installed)fail('Toolkit no instalado. La Skill NO instala dependencias automáticamente');
- if(!tool.exact)fail('Versión Toolkit no probada: '+tool.version+'; esperado '+info.expected.toolkit);
+ if(!tool.compatible)fail('Versión Toolkit no probada: '+tool.version+'; esperado '+info.expected.toolkit);
  const target=join(tool.root,'dist',part,'index.js');if(!await exists(target))fail('Toolkit no compilado: '+target);
  return import(pathToFileURL(target).href);
 }

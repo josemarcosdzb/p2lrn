@@ -611,7 +611,15 @@
       try {
         const docs = await ensureIndex();
         if (token !== searchRequestToken) return;
-        const allMatches = docs.filter((item) => item.search.includes(query));
+        const rank=item=>{
+          const name=item.title.toLocaleLowerCase().trim();
+          const slug=item.url.split('/').filter(Boolean).pop()?.replaceAll('-',' ');
+          if(name===query||slug===query)return 0;
+          if(name.startsWith(query))return 1;
+          return name.includes(query)?2:3;
+        };
+        const allMatches = docs.filter(item=>item.search.includes(query)||rank(item)===0)
+          .sort((a,b)=>rank(a)-rank(b));
         const matches = allMatches.slice(0, 8);
         results.replaceChildren(...matches.map((item) => {
           const a = document.createElement('a');
@@ -695,14 +703,18 @@
     const slugify = (value) => String(value || '')
       .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
       .toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
-    const used = new Set();
-    headings.forEach((heading,index) => {
+    const used = new Set([...document.querySelectorAll('[id]')].map(node=>node.id));
+    // Allocate legacy H2 anchors first so nested headings never rename them.
+    const original=new Set(headings);
+    const outline=[...docArticle.querySelectorAll('.doc-section h2, .doc-section h3')];
+    [...headings,...outline.filter(h=>!original.has(h))].forEach((heading,index) => {
       if (heading.id) { used.add(heading.id); return; }
       const base = slugify(heading.textContent) || 'seccion-'+(index+1);
       let id=base,n=2; while(used.has(id))id=base+'-'+n++;
       used.add(id); heading.id=id;
     });
 
+    headings.splice(0,headings.length,...outline);
     const pageTitle = docArticle.querySelector('.doc-hero h1')?.textContent?.trim() || document.title.split('—')[0].trim() || "This page";
     const mobileIndexCurrent=document.querySelector('.docs-sidebar-toggle strong');
     if (mobileIndexCurrent) {
@@ -766,6 +778,7 @@
         a.href='#'+heading.id;
         a.textContent=heading.textContent;
         a.dataset.targetId=heading.id;
+        if(heading.tagName==='H3')li.classList.add('doc-subheading');
         if (index===0) a.setAttribute('aria-current','location');
         li.append(a);
         list.append(li);
@@ -791,6 +804,12 @@
         frame=0;
         const line=Math.max(104,window.innerHeight*(
           currentPath==='/docs/conectores/ia/' ? .58 : .2));
+        const anchor=document.getElementById(location.hash.slice(1));
+        const linked=anchor && (headings.includes(anchor)?anchor:anchor.querySelector('h2,h3'));
+        if(linked && headings.includes(linked)){
+          const top=anchor.getBoundingClientRect().top;
+          if(top>=-8 && top<innerHeight*0.55)return setActive(linked);
+        }
         let active=headings[0];
         for (const heading of headings) {
           if (heading.getBoundingClientRect().top<=line) active=heading;
@@ -803,6 +822,7 @@
         frame=requestAnimationFrame(syncActive);
       };
 
+      window.addEventListener('hashchange',requestSync);
       window.addEventListener('scroll',requestSync,{passive:true});
       window.addEventListener('resize',requestSync,{passive:true});
       links.forEach((link)=>link.addEventListener('click',()=>{
@@ -848,110 +868,6 @@
   }).catch(() => {});
 })();
 
-
-
-// P2LRN homepage media carousel
-(()=>{
-  const root=document.querySelector('[data-hero-carousel-root]');
-  if(!root)return;
-  const slides=[...root.querySelectorAll('[data-hero-slide]')];
-  const viewport=root.querySelector('[data-hero-viewport]');
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let index=Math.min(2,slides.length-1);
-  let locked=false;
-  let unlockTimer=null;
-  let startX=null;
-
-  slides.forEach(slide=>{
-    slide.querySelectorAll('img').forEach(img=>{img.draggable=false});
-  });
-  root.addEventListener('dragstart',event=>event.preventDefault());
-  root.addEventListener('selectstart',event=>event.preventDefault());
-
-  const normalizeDistance=(value)=>{
-    const n=slides.length;
-    let d=value;
-    while(d>n/2)d-=n;
-    while(d<-n/2)d+=n;
-    return d;
-  };
-  const slotFor=(d)=>{
-    if(d===0)return 'center';
-    if(d===-1)return 'left1';
-    if(d===1)return 'right1';
-    if(d===-2)return 'left2';
-    if(d===2)return 'right2';
-    return d<0?'left3':'right3';
-  };
-  const syncVideo=()=>{
-    slides.forEach((slide,i)=>{
-      const video=slide.querySelector('video');
-      if(!video)return;
-      const centered=i===index;
-      video.controls=centered;
-      if(!centered){
-        video.pause();
-        try{video.currentTime=0}catch{}
-      }
-    });
-  };
-  const render=()=>{
-    slides.forEach((slide,i)=>{
-      const slot=slotFor(normalizeDistance(i-index));
-      slide.dataset.slot=slot;
-      slide.classList.toggle('is-active',slot==='center');
-      slide.setAttribute('aria-hidden','false');
-      slide.style.pointerEvents='auto';
-    });
-    syncVideo();
-  };
-  const unlock=()=>{
-    locked=false;
-    root.classList.remove('is-moving');
-    slides.forEach(s=>s.classList.remove('is-moving'));
-  };
-  const goTo=(targetIndex)=>{
-    if(locked||targetIndex===index)return;
-    locked=true;
-    root.classList.add('is-moving');
-    slides.forEach(s=>s.classList.add('is-moving'));
-    index=(targetIndex+slides.length)%slides.length;
-    render();
-    if(unlockTimer)clearTimeout(unlockTimer);
-    unlockTimer=setTimeout(unlock,reduce?40:620);
-  };
-  const move=(direction)=>{
-    if(!direction)return;
-    goTo(index+direction);
-  };
-
-  slides.forEach((slide,i)=>{
-    slide.addEventListener('click',(event)=>{
-      if(locked||i===index)return;
-      goTo(i);
-    });
-  });
-
-  root.addEventListener('keydown',(event)=>{
-    if(event.key==='ArrowLeft'){event.preventDefault();move(-1)}
-    if(event.key==='ArrowRight'){event.preventDefault();move(1)}
-  });
-
-  viewport?.addEventListener('pointerdown',(event)=>{
-    if(locked)return;
-    startX=event.clientX;
-  });
-  viewport?.addEventListener('pointerup',(event)=>{
-    if(startX===null||locked)return;
-    const delta=event.clientX-startX;
-    startX=null;
-    if(Math.abs(delta)>48)move(delta<0?1:-1);
-  });
-  viewport?.addEventListener('pointercancel',()=>{startX=null});
-
-  root.tabIndex=0;
-  render();
-})();
 
 
 // Scroll reveal for the integrated-formats section

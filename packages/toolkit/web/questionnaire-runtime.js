@@ -1,6 +1,7 @@
 import {fillBlankInputMode,fillBlankParts,fillBlankPromptLeaksAnswer,fillBlankWordBank} from './fill-blanks-core.js';
 import {answerIsMeaningful, QuestionnaireSession} from './questionnaire-session.js';
 import {playerUiText} from './renderers/ui-i18n.js';
+import {createMatchingLinks,matchingLinkColor} from './matching-links.js';
 
 function el(tag, attrs = {}, text = null) {
   const node = document.createElement(tag);
@@ -358,24 +359,51 @@ export class QuestionnaireRuntime {
     }
 
     if (question.type === 'matching') {
-      const fields = el('div', {class: 'p2lrn-q-fields'});
-      const pairs = isRecord(answer.pairs) ? answer.pairs : {};
-      question.left.forEach((left) => {
-        const row = el('label', {class: 'p2lrn-q-field'});
-        row.append(el('span', {}, left.text));
-        const select = el('select');
-        select.append(el('option', {value: ''}, playerUiText('Selecciona…')));
-        question.right.forEach((right) => select.append(el('option', {value: right.id}, right.text)));
-        select.value = pairs[left.id] ?? '';
-        select.addEventListener('change', () => {
-          const current = this.getAnswer(question);
-          const currentPairs = isRecord(current.pairs) ? current.pairs : {};
-          this.setAnswer(question, {pairs: {...currentPairs, [left.id]: select.value}});
+      const board=el('div',{class:'p2lrn-q-match-board'});
+      const columns=el('div');
+      const leftColumn=el('div',{class:'p2lrn-q-match-column'});
+      const rightColumn=el('div',{class:'p2lrn-q-match-column','aria-hidden':'true'});
+      const leftNodes=new Map(),rightNodes=new Map();
+      const pairs=new Map(Object.entries(isRecord(answer.pairs)?answer.pairs:{}));
+      const lines=createMatchingLinks({board,columns,left:leftNodes,right:rightNodes,getLinks:()=>pairs});
+      const paint=()=>{
+        for(const [id,node] of rightNodes){node.classList.remove('is-linked');node.style.removeProperty('--p2lrn-link-color');}
+        [...leftNodes].forEach(([id,node],index)=>{
+          const target=rightNodes.get(pairs.get(id));
+          const color=matchingLinkColor(index);
+          node.classList.toggle('is-linked',Boolean(target));
+          node.style.setProperty('--p2lrn-link-color',color);
+          if(target){target.classList.add('is-linked');target.style.setProperty('--p2lrn-link-color',color);}
+        });
+        lines.redraw();
+      };
+      question.left.forEach((left)=>{
+        const row=el('label',{class:'p2lrn-q-field p2lrn-q-match-source'});
+        row.append(el('span',{},left.text));
+        const select=el('select');
+        select.append(el('option',{value:''},playerUiText('Selecciona…')));
+        question.right.forEach(right=>select.append(el('option',{value:right.id},right.text)));
+        select.value=pairs.get(left.id)??'';
+        select.addEventListener('change',()=>{
+          const current=this.getAnswer(question);
+          const currentPairs=isRecord(current.pairs)?current.pairs:{};
+          this.setAnswer(question,{pairs:{...currentPairs,[left.id]:select.value}});
+          pairs.set(left.id,select.value);
+          paint();
         });
         row.append(select);
-        fields.append(row);
+        leftNodes.set(left.id,row);
+        leftColumn.append(row);
       });
-      return fields;
+      question.right.forEach(right=>{
+        const item=el('span',{class:'p2lrn-q-match-target'},right.text);
+        rightNodes.set(right.id,item);
+        rightColumn.append(item);
+      });
+      columns.append(leftColumn,rightColumn);
+      board.append(columns);
+      paint();
+      return board;
     }
 
     return el('p', {}, playerUiText('Tipo de pregunta no soportado.'));

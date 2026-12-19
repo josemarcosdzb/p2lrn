@@ -1,3 +1,4 @@
+import {chromeIcon} from './chrome-icons.js';
 import {VISUAL_LAYOUT_BLOCKS,insertVisualLayoutBlock,STUDIO_SHAPES} from './visual-layout.js';
 import {styleStudioShapeArt} from './studio-shapes.js';
 import {addStudioDropPair,isStudioDropActivity,removeStudioDropPair,setStudioDropBackground,removeStudioDropBackground,mountStudioDropAuthoring,getStudioDropItemText,setStudioDropItemText,setStudioDropItemImage,setStudioDropItemImageAlt,removeStudioDropItemImage} from './studio-drop-activity.js';
@@ -15,6 +16,7 @@ const PALETTE=Object.freeze([
 export const STUDIO_CONTENT_CATALOG=Object.freeze([
   {group:'Contenido',items:[
     ['lesson','Lección','Texto, imágenes, tablas y diseño visual'],
+    ['interactive-video','Vídeo interactivo','Pausa el vídeo y plantea preguntas en una actividad con página propia'],
     ['file','Archivo o multimedia','Inserta imágenes, vídeo, audio y otros archivos'],
     ['url','Recurso web','Añade un enlace a una página o recurso'],
     ['reader','Importar documento','Reader para PDF, DOCX, PPTX y más'],
@@ -206,8 +208,8 @@ const CSS=[
   '@media(max-width:740px){.p2lrn-ribbon-panel[aria-labelledby$="-home"]{gap:5px}.p2lrn-ribbon-context{gap:7px}.p2lrn-ribbon-context-heading{font-size:11px}.p2lrn-ribbon-context button{min-height:32px}}',
   '.p2lrn-ribbon-panel{scrollbar-width:thin;scrollbar-color:#c1cfdd transparent}',
   '@media(max-width:1200px){.p2lrn-ribbon-panel{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;min-height:66px;padding:9px 12px}.p2lrn-ribbon-panel>.p2lrn-ribbon-group,.p2lrn-ribbon-panel>.p2lrn-ribbon-divider,.p2lrn-ribbon-panel>.p2lrn-ribbon-caption{flex-shrink:0}.p2lrn-ribbon-panel .p2lrn-ribbon-group{flex-wrap:nowrap}.p2lrn-ribbon-panel::-webkit-scrollbar{height:6px}.p2lrn-ribbon-panel::-webkit-scrollbar-thumb{border-radius:6px;background:#c1cfdd}}',
-  '@media(max-width:860px){.p2lrn-outline-toggle{display:inline-flex!important;margin-left:auto}.p2lrn-studio-workspace:not([data-outline-open=true]) .p2lrn-studio-outline{display:none!important}.p2lrn-ribbon-identity{width:100%}}',
-  '@media(max-width:740px){.p2lrn-ribbon-top{padding:10px 11px;gap:8px}.p2lrn-ribbon-name small{max-width:min(180px,46vw)}.p2lrn-ribbon-identity{flex-basis:100%;width:100%}.p2lrn-ribbon-actions{display:flex;flex-wrap:nowrap;justify-content:space-between!important;gap:5px;width:100%}.p2lrn-ribbon-actions>button[data-ui-action=create],.p2lrn-ribbon-actions>button[data-ui-action=open],.p2lrn-ribbon-actions>button[data-ui-action=export]{display:none!important}.p2lrn-ribbon-actions .p2lrn-ribbon-modes{margin-left:auto}.p2lrn-ribbon-actions>button,.p2lrn-ribbon-actions>details>summary,.p2lrn-ribbon-actions .p2lrn-ribbon-modes button{padding:7px 8px;font-size:12px}.p2lrn-ribbon-tabs{padding:0 8px;gap:1px}.p2lrn-studio-ribbon .p2lrn-ribbon-tab{padding:8px 10px;min-height:36px}.p2lrn-ribbon-panel{gap:8px;padding:8px 10px;min-height:62px}.p2lrn-ribbon-group{gap:5px}.p2lrn-ribbon-feedback{padding:5px 11px;min-height:23px}.p2lrn-studio-stage{padding:10px}.p2lrn-studio-sheet{padding:16px}}',
+  '@media(max-width:860px){.p2lrn-outline-toggle{display:inline-flex!important;margin-left:auto}.p2lrn-studio-workspace:not([data-p2lrn-host-outline=true],[data-outline-open=true]) .p2lrn-studio-outline{display:none!important}.p2lrn-ribbon-identity{width:100%}}',
+  '@media(max-width:740px){.p2lrn-ribbon-top{padding:10px 11px;gap:8px}.p2lrn-ribbon-name small{max-width:min(180px,46vw)}.p2lrn-ribbon-identity{flex-basis:100%;width:100%}.p2lrn-ribbon-actions{display:flex;flex-wrap:wrap;justify-content:space-between!important;gap:5px;width:100%}.p2lrn-ribbon-actions>button[data-ui-action=create],.p2lrn-ribbon-actions>button[data-ui-action=open]{display:none!important}.p2lrn-ribbon-actions .p2lrn-ribbon-modes{margin-left:auto}.p2lrn-ribbon-actions>button,.p2lrn-ribbon-actions>details>summary,.p2lrn-ribbon-actions .p2lrn-ribbon-modes button{padding:7px 8px;font-size:12px}.p2lrn-ribbon-tabs{padding:0 8px;gap:1px}.p2lrn-studio-ribbon .p2lrn-ribbon-tab{padding:8px 10px;min-height:36px}.p2lrn-ribbon-panel{gap:8px;padding:8px 10px;min-height:62px}.p2lrn-ribbon-group{gap:5px}.p2lrn-ribbon-feedback{padding:5px 11px;min-height:23px}.p2lrn-studio-stage{padding:10px}.p2lrn-studio-sheet{padding:16px}}',
   // At 320 px the File/Save actions and both editor/learner buttons cannot fit
   // on a single row. Wrap the *actual controls* instead of clipping them.
   '@media(max-width:360px){.p2lrn-ribbon-actions{flex-wrap:wrap!important;justify-content:flex-start!important;min-width:0}.p2lrn-ribbon-actions .p2lrn-ribbon-modes{margin-left:0;max-width:100%;flex-shrink:1}.p2lrn-ribbon-actions .p2lrn-ribbon-modes button{min-height:34px}}',
@@ -234,16 +236,115 @@ const CSS=[
   '@media(max-width:520px){.p2lrn-ribbon-top{padding:10px}.p2lrn-ribbon-panel{padding:10px}.p2lrn-ribbon-name small{max-width:180px}.p2lrn-ribbon-group{gap:4px}.p2lrn-ribbon-divider{display:none}}'
 ].join('\n');
 
+const WORKSPACE_CHROME=String.raw`
+/* Shared visual workspace in the real hosted and installed editors. */
+.p2lrn-ribbon-top{background:#0a2747;color:#fff;border-radius:12px 12px 0 0;border-bottom-color:#183d60}
+.p2lrn-ribbon-mark{background:#1b69b4;border-color:#488fcd}
+.p2lrn-ribbon-name small{color:#c3d8f1}
+.p2lrn-ribbon-actions>button,.p2lrn-ribbon-actions .p2lrn-file-menu>summary,.p2lrn-ribbon-actions .p2lrn-ribbon-modes>button{color:#eaf4ff;background:#153b5c;border-color:#426889}
+.p2lrn-ribbon-actions>button:hover:not(:disabled),.p2lrn-ribbon-actions .p2lrn-file-menu>summary:hover,.p2lrn-ribbon-actions .p2lrn-ribbon-modes>button:hover:not(:disabled){background:#224e72;color:#fff}
+.p2lrn-ribbon-actions>button[data-studio-export-shortcut]{background:#7040bc;border-color:#a681e6;color:#fff}
+.p2lrn-ribbon-actions>button[data-studio-export-shortcut]:hover:not(:disabled){background:#5c31a4}
+.p2lrn-ribbon-actions .p2lrn-ribbon-modes>button[aria-pressed=true]{background:#34c6ec;color:#082747;border-color:#68d6f2}
+.p2lrn-ribbon-actions .p2lrn-ribbon-modes>button[aria-pressed=true]:hover:not(:disabled){background:#6ed8f3;color:#082747}
+.p2lrn-ribbon-top :is(button,summary):focus-visible{outline-color:#a9d8ff}
+.p2lrn-ribbon-actions .p2lrn-ribbon-modes{background:#103453;border-color:#284e70}
+.p2lrn-ribbon-tabs{background:#f5f9fe}
+.p2lrn-studio-ribbon .p2lrn-ribbon-tab[aria-selected=true]{color:#1454a3;border-bottom-color:#2470d3;background:#e8f2ff}
+.p2lrn-studio-icon{display:inline-grid;place-items:center;vertical-align:middle;flex:none;width:24px;height:24px;border-radius:7px;background:#e9f2ff;color:#185ab5}
+.p2lrn-studio-icon[data-icon=quiz],.p2lrn-studio-icon[data-icon=puzzle],.p2lrn-studio-icon[data-icon=export]{background:#efe8ff;color:#6235aa}
+.p2lrn-studio-icon[data-icon=audio],.p2lrn-studio-icon[data-icon=video],.p2lrn-studio-icon[data-icon=image]{background:#e2f5fb;color:#087285}
+.p2lrn-studio-icon[data-icon=package]{background:#fff1df;color:#874800}
+.p2lrn-studio-icon .p2lrn-chrome-icon{width:16px;height:16px}
+.p2lrn-ribbon-top .p2lrn-ribbon-actions>button>.p2lrn-studio-icon,.p2lrn-ribbon-top .p2lrn-ribbon-actions .p2lrn-ribbon-modes>button>.p2lrn-studio-icon,.p2lrn-ribbon-top .p2lrn-file-menu>summary>.p2lrn-studio-icon{width:17px;height:17px;background:transparent;color:inherit}
+.p2lrn-activity-picker-grid button{grid-template-columns:29px minmax(0,1fr);align-content:start;align-items:start;gap:8px}
+.p2lrn-catalog-label{display:grid;min-width:0;gap:4px}
+.p2lrn-activity-placement-hint{margin:4px 0 0;color:#475569;font-size:12px}
+.p2lrn-activity-picker-grid .p2lrn-studio-icon{width:29px;height:29px}
+.p2lrn-studio-workspace[data-p2lrn-design] .p2lrn-studio-outline,.p2lrn-studio-workspace[data-p2lrn-design] .p2lrn-studio-canvas{border-color:#dbe7f3;border-radius:15px}
+.p2lrn-studio-workspace[data-p2lrn-design] .p2lrn-studio-outline{background:#fff}
+.p2lrn-studio-outline :is(.studio-outline-head,.p2lrn-studio-outline-title){background:#f3f8ff;color:#112d4d}
+.p2lrn-studio-outline[data-tree] button[data-entity-id],.p2lrn-studio-outline nav button[data-entity-id]{display:flex;align-items:center;gap:6px;min-width:0;padding:6px 7px!important;text-align:start}
+.p2lrn-studio-outline[data-tree] button[data-entity-id][aria-current=true],.p2lrn-studio-outline nav button[data-entity-id][aria-current=true]{background:#d6e8ff;color:#123e79;box-shadow:inset 3px 0 #2970ce}
+.p2lrn-studio-outline button[data-entity-id]>:is(.title,span:not(.p2lrn-studio-icon)){min-width:0;overflow-wrap:anywhere}
+.p2lrn-studio-outline button[data-entity-id]>:is(small,.type){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+.p2lrn-studio-outline details[data-module-id]>summary{color:#183954;font-weight:720}
+.p2lrn-studio-outline details[data-module-id]>summary>.p2lrn-studio-icon{background:transparent;margin-inline:2px 5px}
+.p2lrn-studio-workspace[data-p2lrn-design] .p2lrn-studio-stage{background:#edf4fc}
+.p2lrn-studio-workspace[data-p2lrn-design] .p2lrn-studio-sheet{border-color:#dce7f3;border-radius:14px;box-shadow:0 6px 23px #1838560d}
+.p2lrn-studio-rail,.p2lrn-studio-side{min-width:0}
+.p2lrn-studio-rail[hidden],.p2lrn-studio-side[hidden]{display:none!important}
+.p2lrn-studio-ribbon[data-p2lrn-insert-home=sidebar] [data-p2lrn-insert-shared]{display:none!important}
+.p2lrn-studio-workspace:not([data-p2lrn-insert-home=sidebar]) .p2lrn-studio-side [data-p2lrn-side-duplicate]{display:none!important}
+.p2lrn-studio-rail{display:none}
+.p2lrn-studio-side{display:grid;align-content:start;gap:8px;grid-column:1/-1}
+.p2lrn-studio-side-card{display:grid;align-content:start;gap:8px;padding:11px;background:#f7faff;border:1px solid #dce8f5;border-radius:13px;font:550 12px/1.35 Inter,system-ui,sans-serif}
+.p2lrn-studio-side-card h2{color:#183653;font-size:13px;margin:0;padding:2px 3px}
+.p2lrn-studio-ribbon[data-p2lrn-hosted=true] .p2lrn-ribbon-panel[aria-labelledby$="-insert"]{display:flex;flex-direction:column;align-items:stretch;overflow:visible}
+.p2lrn-studio-ribbon[data-p2lrn-hosted=true] .p2lrn-ribbon-panel[hidden]{display:none!important}
+.p2lrn-insertion-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.p2lrn-studio-ribbon .p2lrn-insertion-line .p2lrn-ribbon-group{flex-wrap:wrap;min-width:0}
+.p2lrn-studio-ribbon .p2lrn-insertion-line .p2lrn-ribbon-divider{height:25px}
+.p2lrn-studio-ribbon[data-p2lrn-hosted=true] .p2lrn-ribbon-context{margin:4px 0 0;padding:8px 10px}
+.p2lrn-studio-ribbon[data-p2lrn-hosted=true] .p2lrn-ribbon-context-heading{font-size:12px;font-weight:750}
+.p2lrn-inspector-hint{display:none;margin:0;padding:2px 0;color:#52637a;font-size:12px}
+.p2lrn-studio-ribbon[data-p2lrn-hosted=true] .p2lrn-ribbon-context[hidden]+.p2lrn-inspector-hint{display:block}
+.p2lrn-studio-ribbon[data-p2lrn-hosted=true] [data-p2lrn-diagram-mode=false] [data-p2lrn-diagram-size]{display:none!important}
+@media(max-width:740px){
+  .p2lrn-studio-ribbon[data-p2lrn-hosted=true] .p2lrn-ribbon-context .p2lrn-ribbon-group{min-width:0}
+  .p2lrn-studio-ribbon[data-p2lrn-hosted=true] .p2lrn-context-menu-pop{position:static;max-width:100%;margin-top:4px;box-shadow:none}
+}
+.p2lrn-studio-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:5px}
+.p2lrn-studio-side-card button{display:flex;align-items:center;gap:7px;min-width:0;min-height:35px;padding:5px 7px;border:1px solid transparent;border-radius:8px;background:#fff;color:#2d4967;font:inherit;text-align:start;cursor:pointer}
+.p2lrn-studio-workspace[data-p2lrn-host-outline=true][data-p2lrn-wide=false]>.p2lrn-studio-rail:not([hidden]):has(.p2lrn-side-catalog-opener){display:flex;grid-column:1/-1;align-items:center;padding:0 2px}
+.p2lrn-studio-workspace[data-p2lrn-host-outline=true][data-p2lrn-wide=false]>.p2lrn-studio-rail>button:not(.p2lrn-side-catalog-opener){display:none}
+.p2lrn-studio-workspace[data-p2lrn-host-outline=true][data-p2lrn-wide=false] .p2lrn-side-catalog-opener{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:5px 12px;color:#123d77;background:#e8f2ff;border:1px solid #afc9e6;border-radius:9px;font:700 13px/1.2 system-ui,sans-serif;cursor:pointer}
+.p2lrn-studio-side-card button:hover:not(:disabled){border-color:#b4cfed;background:#edf5ff;color:#123d77}
+.p2lrn-studio-side-card button:disabled,.p2lrn-studio-rail button:disabled{opacity:.55;cursor:not-allowed}
+:is(.p2lrn-studio-rail,.p2lrn-studio-side-card) button:focus-visible{outline:2px solid #2970ce;outline-offset:2px}
+@media(min-width:1120px){
+  .p2lrn-studio-workspace[data-p2lrn-design][data-p2lrn-preview=false][data-p2lrn-wide=true]{grid-template-columns:90px minmax(155px,215px) minmax(0,1fr) minmax(150px,193px)!important}
+  .p2lrn-studio-workspace[data-p2lrn-wide=true]>.p2lrn-studio-rail{display:flex;flex-direction:column;align-self:stretch;gap:5px;min-height:210px;padding:8px 4px;background:#0a2747;border-radius:13px}
+  .p2lrn-studio-rail button{display:grid;justify-items:center;align-content:center;gap:4px;padding:7px 3px;min-height:56px;min-width:0;border:1px solid transparent;border-radius:9px;background:transparent;color:#e5f1ff;font:650 10px/1.15 system-ui,sans-serif;text-align:center;overflow-wrap:anywhere;cursor:pointer}
+  .p2lrn-studio-rail button:hover:not(:disabled){background:#164a77;border-color:#47759b}
+  .p2lrn-studio-rail button:focus-visible{outline-color:#a9d8ff}
+  .p2lrn-studio-rail .p2lrn-studio-icon{background:#1d4970;color:#d4eaff}
+  .p2lrn-studio-workspace[data-p2lrn-wide=true][data-p2lrn-preview=false]>.p2lrn-studio-rail{grid-column:1}
+  .p2lrn-studio-workspace[data-p2lrn-wide=true][data-p2lrn-preview=false]>.p2lrn-studio-outline{grid-column:2}
+  .p2lrn-studio-workspace[data-p2lrn-wide=true][data-p2lrn-preview=false]>.p2lrn-studio-canvas{grid-column:3}
+  .p2lrn-studio-workspace[data-p2lrn-wide=true][data-p2lrn-preview=false]>.p2lrn-studio-side{grid-column:4}
+  .p2lrn-studio-workspace[data-p2lrn-wide=true][data-p2lrn-preview=false]:has(>.p2lrn-studio-outline[hidden])>.p2lrn-studio-canvas{grid-column:2/4}
+  .p2lrn-studio-shortcuts{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:740px){
+  .p2lrn-ribbon-actions .p2lrn-studio-icon{display:none}
+  .p2lrn-studio-side-card button{min-height:40px}
+}
+`;
+
+const COMMAND_ICONS=Object.freeze({create:'plus',open:'unit',openUrl:'link',save:'save',saveDraft:'save',recoverDraft:'unit',
+  export:'export',multipart:'package',offline:'export',review:'quiz',edit:'edit',preview:'preview',
+  addUnit:'unit',addLesson:'lesson',insertImage:'image',insertVideo:'video'});
+const CONTENT_ICONS=Object.freeze({lesson:'lesson',file:'audio',url:'link',reader:'lesson',external:'package',
+  'interactive-video':'video','shared-resource':'link','shared-library':'unit',questionnaire:'quiz',
+  'drag-scored':'quiz','live-poll':'people','shared-board':'people','peer-review':'people'});
+function withStudioIcon(el,key){
+  const badge=el.ownerDocument.createElement('span');
+  badge.className='p2lrn-studio-icon';badge.dataset.icon=key;
+  badge.append(chromeIcon(el.ownerDocument,key));el.prepend(badge);return el;
+}
+
 function node(doc,tag,cls,text){
   const el=doc.createElement(tag);
   if(cls)el.className=cls;
   if(text!==undefined)el.textContent=studioUiText(text,doc);
   return el;
 }
-function button(doc,label,{title,cls,action,pressed}={}){
+function button(doc,label,{title,cls,action,pressed,icon=COMMAND_ICONS[action]}={}){
   const el=node(doc,'button',cls||'',label);
   el.type='button';if(title)el.title=studioUiText(title,doc);if(action)el.dataset.uiAction=action;
   if(pressed!==undefined)el.setAttribute('aria-pressed',String(pressed));
+  if(icon)withStudioIcon(el,icon);
   return el;
 }
 function select(doc,items,label){
@@ -258,6 +359,7 @@ export function collapseStudioLessonProperties({header,title}={}){
   const doc=header.ownerDocument;
   const details=doc.createElement('details');details.className='p2lrn-studio-lesson-properties';
   const summary=doc.createElement('summary');
+  withStudioIcon(summary,'settings');
   // <summary> gets its accessible name from the visible lesson label,
   // title and editing hint. Overriding it with an aria-label omitted "Lección"
   // and failed WCAG 2.5.3 (label in name) in both languages.
@@ -275,27 +377,34 @@ export function applyUnifiedStudioWorkspace({workspace,outline,canvas,stage,shee
   for(const [item,cls] of [[workspace,'p2lrn-studio-workspace'],[outline,'p2lrn-studio-outline'],[canvas,'p2lrn-studio-canvas'],[stage,'p2lrn-studio-stage'],[sheet,'p2lrn-studio-sheet']])
     if(item)item.classList.add(cls);
 }
-export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=()=>{},addContentElement=null}={}){
+export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=()=>{},addContentElement=null,hostOutlineToggle=null}={}){
   if(!mount||typeof resolveSurface!=='function')throw new TypeError('Studio necesita un contenedor y un editor activo.');
   const doc=mount.ownerDocument;
   const root=mount.getRootNode();
+  // Hosted Studio consolidates insertion; standalone hosts keep their existing controls.
+  const singleInsert=Boolean(hostOutlineToggle);
+  const local=(es,en)=>/^en(?:-|$)/i.test(doc.documentElement?.lang??'')?en:es;
   const styleHost=root.nodeType===9?doc.head:root;
   if(!styleHost.querySelector('[data-p2lrn-shared-studio-style]')){
-    const style=node(doc,'style');style.dataset.p2lrnSharedStudioStyle=STUDIO_COMMAND_BAR_VERSION;style.textContent=CSS;styleHost.append(style);
+    const style=node(doc,'style');style.dataset.p2lrnSharedStudioStyle=STUDIO_COMMAND_BAR_VERSION;style.textContent=CSS+'\n'+WORKSPACE_CHROME;styleHost.append(style);
   }
   mount.classList.add('p2lrn-studio-unified');
   const bar=node(doc,'div','p2lrn-studio-ribbon');
+  if(singleInsert)bar.dataset.p2lrnHosted='true';
   const top=node(doc,'div','p2lrn-ribbon-top');
   const identity=node(doc,'div','p2lrn-ribbon-identity');
-  const mark=node(doc,'div','p2lrn-ribbon-mark','P');
+  const mark=node(doc,'div','p2lrn-ribbon-mark');mark.append(chromeIcon(doc,'book'));
   const name=node(doc,'div','p2lrn-ribbon-name');
   name.append(node(doc,'strong','', 'P2LRN Studio'));
   const documentName=node(doc,'small','', 'Editor visual de cursos');
   name.append(documentName);identity.append(mark,name);
-  const outlineToggle=button(doc,'Esquema',{title:'Mostrar la estructura del curso',cls:'p2lrn-outline-toggle'});
+  const outlineToggle=button(doc,'Esquema',{title:'Mostrar la estructura del curso',cls:'p2lrn-outline-toggle',icon:'outline'});
   const workspace=root.querySelector('.p2lrn-studio-workspace');
   const outline=workspace?.querySelector('.p2lrn-studio-outline');
-  if(outline&&workspace){
+  let workspaceChrome=null,outlineObserver=null,workspaceObserver=null;
+  if(outline&&workspace&&hostOutlineToggle){
+    workspace.dataset.p2lrnHostOutline='true';
+  }else if(outline&&workspace){
     if(!outline.id)outline.id='p2lrn-studio-outline';
     outlineToggle.setAttribute('aria-controls',outline.id);
     const sync=()=>outlineToggle.setAttribute('aria-expanded',String(workspace.dataset.outlineOpen==='true'));
@@ -305,7 +414,7 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
   top.append(identity);
   const topActions=node(doc,'div','p2lrn-ribbon-actions');
   const fileMenu=node(doc,'details','p2lrn-file-menu');
-  fileMenu.append(node(doc,'summary','','Archivo'));
+  fileMenu.append(withStudioIcon(node(doc,'summary','','Archivo'),'unit'));
   const filePop=node(doc,'div','p2lrn-file-pop');
   const fileItems=[
     ['create','Nuevo curso'],['open','Abrir .p2lrn'],
@@ -378,6 +487,14 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
   topActions.append(fileMenu);
   const save=button(doc,'Guardar',{action:'save'});
   if(actions.save)topActions.append(save);
+  let exportShortcut=null;
+  if(actions.export){
+    // One Archivo command owns the action; this visible shortcut delegates to it.
+    exportShortcut=withStudioIcon(button(doc,'Exportar',{title:'Descargar .p2lrn'}),'export');
+    exportShortcut.dataset.studioExportShortcut='true';
+    exportShortcut.addEventListener('click',()=>filePop.querySelector('[data-ui-action=export]')?.click());
+    topActions.append(exportShortcut);
+  }
   // Keep both explicit modes visible. A single toggling label used to make
   // 'Vista alumno' disappear as soon as the student view was selected.
   const edit=button(doc,'Editar',{action:'edit',pressed:true,title:'Volver al editor del curso'});
@@ -398,7 +515,7 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
     for(const [key,tab] of tabControls){const active=key===id;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;panelMap.get(key).hidden=!active;}
   };
   for(const [id,title] of tabDefs){
-    const tab=button(doc,title,{cls:'p2lrn-ribbon-tab'});
+    const tab=button(doc,title,{cls:'p2lrn-ribbon-tab',icon:id==='home'?'edit':'plus'});
     tab.setAttribute('role','tab');tab.id='p2lrn-studio-tab-'+uid+'-'+id;
     tab.setAttribute('aria-controls','p2lrn-studio-panel-'+uid+'-'+id);
     const panel=node(doc,'div','p2lrn-ribbon-panel');
@@ -423,7 +540,12 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
   context.dataset.studioContextTools='true';context.hidden=true;
   context.setAttribute('aria-label','Propiedades del elemento seleccionado');
   const contextHead=node(doc,'div','p2lrn-ribbon-context-heading','Elemento seleccionado');
-  context.append(contextHead);home.append(context);
+  context.append(contextHead);
+  const insertionLine=singleInsert?node(doc,'div','p2lrn-insertion-line'):insert;
+  if(singleInsert){
+    const hint=node(doc,'p','p2lrn-inspector-hint',local('Selecciona un bloque del lienzo para ver sus propiedades.','Select a block on the canvas to see its properties.'));
+    insert.append(insertionLine,context,hint);
+  }else home.append(context);
   const group=(parent)=>{
     const g=node(doc,'div','p2lrn-ribbon-group');parent.append(g);return g;
   };
@@ -482,14 +604,26 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
     moreToggle.setAttribute('aria-expanded',String(next));morePanel.dataset.expanded=String(next);
   });
   formatStrip.append(moreToggle,morePanel);
-  const structure=group(insert);
+  const structure=group(insertionLine);
+  if(!singleInsert){
   for(const [action,title] of [['addUnit','+ Unidad'],['addLesson','+ Lección']])
-    if(actions[action])structure.append(button(doc,title,{action}));
+    if(actions[action]){
+      const control=button(doc,title,{action});control.dataset.p2lrnInsertShared='true';structure.append(control);
+    }
   for(const [id,label] of [['insertImage','Imagen'],['insertVideo','Vídeo']]){
-    if(actions[id])structure.append(button(doc,label,{action:id,title:'Insertar '+label.toLowerCase()+' en la lección'}));
+    if(actions[id]){
+      const control=button(doc,label,{action:id,title:'Insertar '+label.toLowerCase()+' en la lección'});
+      control.dataset.p2lrnInsertShared='true';structure.append(control);
+    }
   }
+  }
+  const directInsert=singleInsert?new Map([
+    ['unit',{action:'addUnit',label:'Insertar m\u00f3dulo',description:local('Crea una unidad en la estructura del curso.','Add a unit to the course outline.'),icon:'unit'}],
+    ['inline-image',{action:'insertImage',label:'Imagen',description:'Insertar imagen en la lecci\u00f3n',icon:'image',needsLesson:true}],
+    ['inline-video',{action:'insertVideo',label:'V\u00eddeo',description:'Insertar v\u00eddeo en la lecci\u00f3n',icon:'video',needsLesson:true}]
+  ]):new Map();
   let activityDialog=null;
-  function openActivityPicker(){
+  function openActivityPicker(preferredKind=null){
     if(!hasDocument){onStatus('Crea o abre un curso primero.');return;}
     if(!activityDialog){
       const dialog=node(doc,'dialog','p2lrn-activity-picker');
@@ -504,7 +638,7 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
       search.type='search';search.placeholder=studioUiText('Buscar lecciones, juegos, preguntas…',doc);
       search.setAttribute('aria-label',studioUiText('Buscar contenido',doc));
       const placement=node(doc,'fieldset','p2lrn-activity-placement');
-    const legend=node(doc,'legend','','\u00bfD\u00f3nde quieres a\u00f1adirlo?');
+    const legend=node(doc,'legend','',singleInsert?local('Ubicaci\u00f3n de la actividad','Activity placement'):'\u00bfD\u00f3nde quieres a\u00f1adirlo?');
     placement.append(legend);
     for(const [value,text] of [['same-page','En esta misma p\u00e1gina'],['new-page','En una p\u00e1gina nueva']]){
       const label=node(doc,'label','p2lrn-activity-placement-choice');
@@ -512,19 +646,41 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
       radio.value=value;
       label.append(radio,node(doc,'span','',text));placement.append(label);
     }
+    if(singleInsert)placement.append(node(doc,'p','p2lrn-activity-placement-hint',local('Imagen y V\u00eddeo se insertan en la lecci\u00f3n abierta.','Image and Video go directly into the open lesson.')));
     const content=node(doc,'div','p2lrn-activity-picker-content');
       const groups=[];
-      for(const category of STUDIO_CONTENT_CATALOG){
+      const directItems=[...directInsert].filter(([,entry])=>typeof actions[entry.action]==='function');
+      const catalog=singleInsert?STUDIO_CONTENT_CATALOG.map((category,index)=>{
+        // The scored shortcut creates a matching game with a different default
+        // point value. Keep that editable in Matching rather than listing twice.
+        const items=category.items.filter(([id])=>id!=='drag-scored').map(([id,label,description])=>
+          [id,label,id==='matching'?local('Une conceptos y respuestas y ajusta los puntos en el editor.','Match concepts and answers and set the points in the editor.'):description]);
+        return {...category,items:index?items:[...directItems.map(([id,item])=>[id,item.label,item.description]),...items]};
+      }):STUDIO_CONTENT_CATALOG;
+      for(const category of catalog){
         const section=node(doc,'section','p2lrn-activity-picker-group');
         section.append(node(doc,'h3','',category.group));
         const grid=node(doc,'div','p2lrn-activity-picker-grid');
         for(const [id,label,description] of category.items){
           const item=button(doc,'',{title:description});
           item.dataset.activityKind=id;
-          item.replaceChildren(node(doc,'strong','',label),node(doc,'small','',description));
+          const itemText=node(doc,'span','p2lrn-catalog-label');
+          itemText.append(node(doc,'strong','',label),node(doc,'small','',description));
+          item.replaceChildren(itemText);
+          const direct=directInsert.get(id);
+          withStudioIcon(item,direct?.icon||CONTENT_ICONS[id]||'puzzle');
           item.addEventListener('click',async()=>{
+            if(direct){
+              if(direct.needsLesson&&(!surface()||previewMode))return;
+              dialog.close();await run(direct.action);return;
+            }
             if(typeof actions.addKind!=='function')return;
             const choice=placement.querySelector('input[type=radio]:checked');
+            if(id==='interactive-video'&&choice?.value!=='new-page'){
+              placement.querySelector('input[value=new-page]').checked=true;
+              placement.querySelector('input[value=new-page]').focus();
+              onStatus('El v\u00eddeo interactivo se a\u00f1ade en una p\u00e1gina nueva.');return;
+            }
             if(!choice){onStatus('Indica si quieres a\u00f1adir el contenido en la p\u00e1gina actual o en una nueva.');return;}
             dialog.close();
             try{await actions.addKind(id,{placement:choice.value});}
@@ -548,29 +704,38 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
       (root===doc?doc.body:root).append(dialog);
       activityDialog=dialog;
     }
-    for(const item of activityDialog.querySelectorAll('[data-activity-kind]'))
-      item.disabled=typeof actions.canAddKind==='function'&&!actions.canAddKind(item.dataset.activityKind);
+    for(const item of activityDialog.querySelectorAll('[data-activity-kind]')){
+      const direct=directInsert.get(item.dataset.activityKind);
+      item.disabled=previewMode||(direct?Boolean(direct.needsLesson&&!surface()):
+        typeof actions.canAddKind==='function'&&!actions.canAddKind(item.dataset.activityKind));
+    }
     for(const radio of activityDialog.querySelectorAll('input[type=radio]')){
       radio.checked=false;
       radio.disabled=radio.value==='same-page'&&typeof actions.canAddSamePage==='function'&&!actions.canAddSamePage();
     }
-    activityDialog.querySelector('input[type=search]').value='';
+    const preferredLabel=directInsert.get(preferredKind)?.label??STUDIO_CONTENT_CATALOG.flatMap(category=>category.items).find(([id])=>id===preferredKind)?.[1];
+    if(preferredKind==='interactive-video')activityDialog.querySelector('input[value=new-page]').checked=true;
+    activityDialog.querySelector('input[type=search]').value=preferredLabel?studioUiText(preferredLabel,doc):'';
     activityDialog.querySelector('input[type=search]').dispatchEvent(new Event('input',{bubbles:true}));
     activityDialog.showModal();
     activityDialog.querySelector('input[type=search]').focus();
   }
+  const catalogInSidebar=Boolean(singleInsert&&workspace&&outline);
   let contentButton=null;
   if(actions.addKind){
-    contentButton=button(doc,'Añadir contenido',{title:'Lecciones, cuestionarios, juegos y recursos'});
-    contentButton.addEventListener('click',openActivityPicker);
-    structure.append(contentButton);
+    contentButton=button(doc,catalogInSidebar?'Actividades':'A\u00f1adir contenido',{title:catalogInSidebar?'A\u00f1adir contenido al curso':'Lecciones, cuestionarios, juegos y recursos',icon:catalogInSidebar?'puzzle':'plus'});
+    if(!singleInsert)contentButton.dataset.p2lrnInsertShared='true';
+    else contentButton.dataset.p2lrnOpenCatalog='true';
+    contentButton.addEventListener('click',()=>openActivityPicker());
+    if(!catalogInSidebar)structure.append(contentButton);
   }else if(addContentElement){
     addContentElement.classList.add('p2lrn-import-menu');
     for(const el of addContentElement.querySelectorAll('[data-help]'))if(!el.title)el.title=el.dataset.help;
     structure.append(addContentElement);
   }else if(actions.addContent)structure.append(button(doc,'Añadir actividad',{action:'addContent'}));
-  insert.append(node(doc,'span','p2lrn-ribbon-divider'));
-  const layouts=group(insert);
+  if(structure.childElementCount)insertionLine.append(node(doc,'span','p2lrn-ribbon-divider'));
+  else structure.remove();
+  const layouts=group(insertionLine);
   for(const item of VISUAL_LAYOUT_BLOCKS){
     if(item.id==='shape'){
       // Keep the existing one-click Forma command for old courses and UI QA.
@@ -578,9 +743,9 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
       defaultShape.dataset.uiLayout='shape';
       defaultShape.addEventListener('mousedown',event=>event.preventDefault());
       defaultShape.addEventListener('click',()=>addLayout('shape'));
-      layouts.append(defaultShape);
+      if(!singleInsert)layouts.append(defaultShape);
       const picker=node(doc,'details','p2lrn-file-menu p2lrn-shape-picker');
-      picker.append(node(doc,'summary','','Formas'));
+      picker.append(node(doc,'summary','',singleInsert?'Forma':'Formas'));
       const grid=node(doc,'div','p2lrn-file-pop');
       grid.setAttribute('role','group');
       grid.setAttribute('aria-label','Tipos de formas geométricas');
@@ -686,25 +851,26 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
   dropActions.append(dropFile,dropItemFile);dropMenu.append(dropActions);layouts.append(dropMenu);
   const colors=group(context);colors.classList.add('p2lrn-object-colors');
   const colorMenu=node(doc,'details','p2lrn-context-menu');colorMenu.dataset.studioContextMenu='fondo';
-  const colorSummary=node(doc,'summary','','Fondo');colorSummary.setAttribute('aria-label','Color de fondo del bloque');
+  const backgroundText=value=>studioUiText(value,doc);
+  const colorSummary=node(doc,'summary','',backgroundText('Fondo'));colorSummary.setAttribute('aria-label',backgroundText('Color de fondo del bloque'));
   const colorPop=node(doc,'div','p2lrn-context-menu-pop');
   colorMenu.append(colorSummary,colorPop);colors.append(colorMenu);
   // The preset colors are shortcuts, not a restriction. Native color + hex
   // + alpha permit the full RGB gamut, including a completely clear fill.
   const customColor=node(doc,'div','p2lrn-background-custom');
-  const colorLabel=node(doc,'label','p2lrn-ribbon-caption','Color personalizado');
+  const colorLabel=node(doc,'label','p2lrn-ribbon-caption',backgroundText('Color personalizado'));
   const colorPicker=node(doc,'input');colorPicker.type='color';colorPicker.value='#ffffff';
-  colorPicker.title='Elegir cualquier color del fondo';
-  colorPicker.setAttribute('aria-label','Elegir cualquier color de fondo');
+  colorPicker.title=backgroundText('Elegir cualquier color del fondo');
+  colorPicker.setAttribute('aria-label',backgroundText('Elegir cualquier color de fondo'));
   colorLabel.append(colorPicker);
-  const hexLabel=node(doc,'label','p2lrn-ribbon-caption','Hexadecimal');
+  const hexLabel=node(doc,'label','p2lrn-ribbon-caption',backgroundText('Hexadecimal'));
   const hexColor=node(doc,'input');hexColor.type='text';hexColor.value='#ffffff';
   hexColor.maxLength=7;hexColor.spellcheck=false;hexColor.placeholder='#RRGGBB';
-  hexColor.setAttribute('aria-label','Color hexadecimal del fondo');
+  hexColor.setAttribute('aria-label',backgroundText('Color hexadecimal del fondo'));
   hexLabel.append(hexColor);
-  const alphaLabel=node(doc,'label','p2lrn-ribbon-caption','Opacidad');
+  const alphaLabel=node(doc,'label','p2lrn-ribbon-caption',backgroundText('Opacidad'));
   const alpha=node(doc,'input');alpha.type='range';alpha.min='0';alpha.max='100';alpha.step='1';alpha.value='100';
-  alpha.setAttribute('aria-label','Opacidad del fondo, porcentaje');
+  alpha.setAttribute('aria-label',backgroundText('Opacidad del fondo, porcentaje'));
   const alphaText=node(doc,'output','', '100 %');
   alphaLabel.append(alpha,alphaText);
   const commitColor=()=>{
@@ -723,9 +889,9 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
   hexColor.addEventListener('change',commitColor);
   alpha.addEventListener('input',()=>{alphaText.textContent=alpha.value+' %';});
   alpha.addEventListener('change',commitColor);
-  const clearFill=button(doc,'Sin fondo',{title:'Eliminar el fondo del bloque y mostrar lo que hay detrás'});
+  const clearFill=button(doc,backgroundText('Sin fondo'),{title:backgroundText('Eliminar el fondo del bloque y mostrar lo que hay detrás')});
   clearFill.addEventListener('click',()=>{colorBlock('transparent');colorMenu.open=false;});
-  const chooseColor=button(doc,'Aplicar color',{title:'Aplicar color y opacidad personalizados'});
+  const chooseColor=button(doc,backgroundText('Aplicar color'),{title:backgroundText('Aplicar color y opacidad personalizados')});
   chooseColor.addEventListener('click',commitColor);
   customColor.append(colorLabel,hexLabel,alphaLabel,chooseColor,clearFill);
   colorPop.append(customColor);
@@ -808,6 +974,7 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
   }
   function refreshButtons(){
     const enabled=Boolean(surface())&&!previewMode;
+    syncWorkspaceChrome();
     ensureDropAuthoring(enabled?surface():null);
     for(const button of bar.querySelectorAll('[data-ui-action=insertImage],[data-ui-action=insertVideo]'))button.disabled=!enabled;
     for(const b of commandButtons.values())b.disabled=!enabled;
@@ -928,9 +1095,100 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
       b.disabled=!hasDocument&&!allowedWithoutDocument.has(action);
     }
     if(contentButton)contentButton.disabled=!hasDocument;
+    if(exportShortcut)exportShortcut.disabled=!hasDocument;
     const multipartEntry=filePop.querySelector('[data-studio-multipart-entry]');
     if(multipartEntry)multipartEntry.disabled=!hasDocument;
     refreshButtons();
+  }
+  if(workspace&&outline){
+    const controls=[];
+    const option=(parent,label,icon,callback,{kind=null,needsLesson=false,duplicate=false}={})=>{
+      const entry=button(doc,label,{icon});if(duplicate)entry.dataset.p2lrnSideDuplicate='true';
+      entry.addEventListener('click',callback);parent.append(entry);
+      controls.push({entry,kind,needsLesson});return entry;
+    };
+    const rail=node(doc,'nav','p2lrn-studio-rail');rail.setAttribute('aria-label',studioUiText('Accesos del curso',doc));
+    option(rail,'Curso','book',()=>{
+      if(hostOutlineToggle){if(outline.hidden)hostOutlineToggle.click();}
+      else{
+        if(outline.hidden)workspace.querySelector('[data-toggle-outline]')?.click();
+        if(workspace.dataset.outlineOpen!=='true')outlineToggle.click();
+      }
+      (outline.querySelector('[aria-current=true]')??outline.querySelector('button'))?.focus();
+    });
+    if(actions.addKind){
+      if(catalogInSidebar&&contentButton){
+        contentButton.classList.add('p2lrn-side-catalog-opener');
+        rail.append(contentButton);
+      }else if(!singleInsert)option(rail,'Actividades','puzzle',()=>openActivityPicker());
+      option(rail,'Cuestionarios','quiz',()=>openActivityPicker('questionnaire'),{kind:'questionnaire'});
+      option(rail,'Multimedia','video',()=>openActivityPicker('file'),{kind:'file'});
+      option(rail,'Documentos','lesson',()=>openActivityPicker('reader'),{kind:'reader'});
+    }
+    const panel=node(doc,'aside','p2lrn-studio-side');panel.setAttribute('aria-label',studioUiText('Herramientas de la lecci\u00f3n',doc));
+    const content=node(doc,'section','p2lrn-studio-side-card');
+    content.append(node(doc,'h2','',singleInsert?local('Atajos','Shortcuts'):'A\u00f1adir contenido'));
+    const shortcuts=node(doc,'div','p2lrn-studio-shortcuts');content.append(shortcuts);
+    if(actions.addLesson)option(shortcuts,'Lecci\u00f3n de texto','lesson',()=>void run('addLesson'),{duplicate:true});
+    if(actions.insertImage)option(shortcuts,'Imagen','image',()=>void run('insertImage'),{needsLesson:true,duplicate:true});
+    if(actions.insertVideo)option(shortcuts,'V\u00eddeo','video',()=>void run('insertVideo'),{needsLesson:true,duplicate:true});
+    if(actions.addKind){
+      option(shortcuts,'V\u00eddeo interactivo','video',()=>openActivityPicker('interactive-video'),{kind:'interactive-video'});
+      option(shortcuts,'Audio o archivo','audio',()=>openActivityPicker('file'),{kind:'file'});
+      option(shortcuts,'Cuestionario','quiz',()=>openActivityPicker('questionnaire'),{kind:'questionnaire'});
+      option(shortcuts,'Paquete educativo','package',()=>openActivityPicker('external'),{kind:'external'});
+      if(!singleInsert)option(shortcuts,'M\u00e1s actividades','puzzle',()=>openActivityPicker(),{duplicate:true});
+    }
+    if(actions.addUnit)option(shortcuts,'Insertar m\u00f3dulo','unit',()=>void run('addUnit'),{duplicate:true});
+    let propertyButton=null;
+    if(singleInsert){
+      for(const entry of shortcuts.querySelectorAll('[data-p2lrn-side-duplicate]'))delete entry.dataset.p2lrnSideDuplicate;
+      panel.append(content);
+    }else{
+      const properties=node(doc,'section','p2lrn-studio-side-card');
+      properties.dataset.p2lrnSideDuplicate='true';properties.append(node(doc,'h2','','Propiedades'));
+      propertyButton=option(properties,'Propiedades de lecci\u00f3n','settings',()=>{
+        const details=workspace.querySelector('.p2lrn-studio-lesson-properties');
+        if(!details)return;
+        details.open=true;details.querySelector('summary')?.focus();details.scrollIntoView?.({block:'nearest'});
+      });
+      panel.append(content,properties);
+    }
+    outline.before(rail);workspace.append(panel);workspace.dataset.p2lrnDesign='true';
+    workspaceChrome={rail,panel,controls,propertyButton};
+    const resize=()=>{workspace.dataset.p2lrnWide=String(workspace.clientWidth>=1000&&doc.defaultView.matchMedia('(min-width:1120px)').matches);syncWorkspaceChrome();};
+    resize();
+    if(doc.defaultView?.ResizeObserver){
+      workspaceObserver=new doc.defaultView.ResizeObserver(resize);
+      workspaceObserver.observe(workspace);
+    }
+    const decorateOutline=()=>{
+      for(const row of outline.querySelectorAll('button[data-entity-id],details[data-module-id]>summary')){
+        if(row.firstElementChild?.classList.contains('p2lrn-studio-icon'))continue;
+        const type=row.tagName==='SUMMARY'?'unit':row.querySelector('small,.type')?.textContent?.trim();
+        withStudioIcon(row,type==='course'?'book':type==='unit'?'unit':'lesson');
+      }
+    };
+    decorateOutline();
+    if(doc.defaultView?.MutationObserver){
+      outlineObserver=new doc.defaultView.MutationObserver(decorateOutline);
+      outlineObserver.observe(outline,{childList:true,subtree:true});
+    }
+  }
+  function syncWorkspaceChrome(){
+    if(!workspaceChrome)return;
+    const {rail,panel,controls,propertyButton}=workspaceChrome;
+    const wide=hasDocument&&!previewMode&&workspace.dataset.p2lrnWide==='true';
+    rail.hidden=!hasDocument||previewMode;
+    panel.hidden=!hasDocument||previewMode;
+    workspace.dataset.p2lrnPreview=String(previewMode);
+    const home=!singleInsert&&wide?'sidebar':'ribbon';
+    workspace.dataset.p2lrnInsertHome=home;bar.dataset.p2lrnInsertHome=home;
+    for(const {entry,kind,needsLesson} of controls){
+      entry.disabled=!hasDocument||previewMode||(needsLesson&&!surface())||
+        (kind&&typeof actions.canAddKind==='function'&&!actions.canAddKind(kind));
+    }
+    if(propertyButton)propertyButton.disabled=propertyButton.disabled||!workspace.querySelector('.p2lrn-studio-lesson-properties');
   }
   setDocument(false);
   return {
@@ -953,6 +1211,9 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
       dropAuthoring?.dispose();dropAuthoring=null;dropSurface=null;
       advanced.dispose();
       activityDialog?.remove();
+      outlineObserver?.disconnect();workspaceObserver?.disconnect();
+      workspaceChrome?.rail.remove();workspaceChrome?.panel.remove();
+      if(workspace){delete workspace.dataset.p2lrnDesign;delete workspace.dataset.p2lrnPreview;delete workspace.dataset.p2lrnWide;delete workspace.dataset.p2lrnInsertHome;delete workspace.dataset.p2lrnHostOutline;}
       doc.removeEventListener('selectionchange',remember);
       if(root!==doc)root.removeEventListener('selectionchange',remember);
       bar.remove();

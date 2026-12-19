@@ -1,3 +1,4 @@
+import {chromeIcon} from './studio/chrome-icons.js';
 import {renderCourseRights} from './course-rights.js';
 import {playerUiText} from './renderers/ui-i18n.js';
 import {createResultRecorder} from './result-recorder.js';
@@ -27,8 +28,8 @@ import {configureRuntimeHost, getRuntimeHostConfig} from './runtime-host-config.
 import {canonicalIdentifier, canonicalizeIdentifiers, identifierIs, parseP2LRNUntrustedJson} from './identifiers.js';
 import {PROGRESSION_PROFILE, createProgressionModel, normalizeProgressionState, progressionContext, progressionEnabled, progressionRule, updateProgressionState, validateProgressionGraph} from './progression-core.js';
 
-export const P2LRN_WEB_SDK_VERSION = '0.5.0-alpha.14';
-export const P2LRN_TOOLKIT_VERSION = '0.5.0-alpha.14';
+export const P2LRN_WEB_SDK_VERSION = '0.5.0-alpha.15';
+export const P2LRN_TOOLKIT_VERSION = '0.5.0-alpha.15';
 export const P2LRN_CORE_VERSION = '0.4.0';
 
 export const DEFAULT_LIMITS = Object.freeze({
@@ -56,6 +57,22 @@ const playerStyleUrl = new URL('./p2lrn-player.css', import.meta.url);
 // Preserve the generated runtime revision for styles, not just ES modules.
 playerStyleUrl.search = new URL(import.meta.url).search;
 const PLAYER_STYLESHEET = playerStyleUrl.href;
+function courseItemIcon(entity,pkg){
+  if(entity.type==='unit')return 'unit';
+  if(entity.type==='course')return 'book';
+  const resource=entity.type==='resource'?entity:pkg.entities.get(entity.resource);
+  const rep=resource?.representations?.find(item=>item.role==='primary')??resource?.representations?.[0];
+  const media=String(rep?.mediaType??'').toLowerCase();
+  const hints=[entity.activityType,rep?.profile,rep?.mediaType].join(' ').toLowerCase();
+  if(media.startsWith('video/')||hints.includes('interactive-video')||resource?.representations?.some(item=>item.role==='interactive-video-source'))return 'video';
+  if(media.startsWith('audio/'))return 'audio';
+  if(media.startsWith('image/'))return 'image';
+  if(/h5p|scorm|cmi5|qti/.test(hints))return 'package';
+  if(/quiz|questionnaire|assessment/.test(hints))return 'quiz';
+  if(/game|composite|component/.test(hints))return 'puzzle';
+  return rep?.location?.type==='remote'?'link':'lesson';
+}
+
 const NATIVE_COMPOSITE_ACTIVITY_TYPE = 'https://p2lrn.org/type/composite';
 const NATIVE_COMPOSITE_PROFILE = 'https://p2lrn.org/profile/native-composite';
 const NATIVE_COMPOSITE_MEDIA_TYPE = 'application/vnd.p2lrn.composite+json';
@@ -475,6 +492,8 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     this._progressionContextValue = null;
     this._progressionLoadedKey = null;
     this._progressionButtons = new Map();
+    this._completionSessionKey = null;
+    this._completionSession = new Set();
     this._collapsedUnits = new Set();
     this._sidebarHidden = false;
     this._onFullscreenChange = () => this.#syncFullscreenControl();
@@ -644,6 +663,11 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     const enabled = progressionEnabled(this._package?.manifest);
     this._progressionEnabled = enabled;
     this._progressionButtons.clear();
+    const completionKey=this._package?.manifest?.integrity?.contentRoot??null;
+    if(this._completionSessionKey!==completionKey){
+      this._completionSessionKey=completionKey;
+      this._completionSession.clear();
+    }
     if (!enabled) {
       this._progressionState = normalizeProgressionState(null);
       this._progressionModel = null;
@@ -707,24 +731,54 @@ export class P2LRNPlayerElement extends HTMLElementBase {
       button.title=locked?this.#progressionLockMessage(id):'';
     }
     for (const [entityId, item] of this._progressionButtons.entries()) {
-      const {button, entity, baseTitle} = item;
+      const {button, entity, label, icon, baseTitle} = item;
       const locked = entity.type === 'activity' && this._progressionModel.isLocked(entityId, this._progressionState);
       const required = this._progressionModel.isRequired(entityId);
       button.classList.toggle('p2lrn-locked', locked);
       button.classList.toggle('p2lrn-required', required);
       if (entity.type === 'activity') button.setAttribute('aria-disabled', locked ? 'true' : 'false');
       const requiredLabel = required ? playerUiText(' · Obligatorio') : '';
-      button.textContent = `${locked ? '🔒 ' : ''}${baseTitle}${requiredLabel}`;
+      label.textContent = baseTitle+requiredLabel;
+      icon.dataset.p2lrnKind=locked?'lock':item.kind;
+      if(icon.dataset.icon!==icon.dataset.p2lrnKind){
+        icon.dataset.icon=icon.dataset.p2lrnKind;
+        icon.replaceChildren(chromeIcon(icon.ownerDocument,icon.dataset.icon));
+      }
       button.title = locked ? this.#progressionLockMessage(entityId) : (required ? playerUiText('Contenido obligatorio') : '');
     }
   }
 
+  #refreshCourseProgress(){
+    let completed=0;
+    for(const [id,item] of this._progressionButtons){
+      const done=this._progressionState.entities[id]?.completed===true||this._completionSession.has(id);
+      item.completion.hidden=!done;
+      if(done)item.button.setAttribute('aria-label',item.label.textContent+': '+item.completion.title);
+      else item.button.removeAttribute('aria-label');
+      item.button.classList.toggle('p2lrn-nav-completed',done);
+      if(done)completed++;
+    }
+    const total=this._progressionButtons.size;
+    const panel=this.shadowRoot?.querySelector('.p2lrn-course-progress');
+    if(!panel)return;
+    panel.hidden=total===0;
+    const meter=panel.querySelector('progress');meter.max=Math.max(1,total);meter.value=completed;
+    panel.querySelector('output').textContent=completed+' / '+total;
+  }
+
   async #handleProgressionRuntimeEvent(event) {
+    const context=event.detail?.context;
+    if(event.target===this&&context?.contentRoot===this._completionSessionKey&&this._package?.entities.get(context?.entityId)?.type==='activity'&&
+      (event.type==='p2lrn:complete'||event.detail?.completed===true||event.detail?.score?.completed===true||event.detail?.state?.completed===true)){
+      this._completionSession.add(context.entityId);
+      this.#refreshCourseProgress();
+    }
     if (!this._progressionEnabled || !this._progressionModel || !this._progressionContextValue) return;
     const update = updateProgressionState(this._progressionState, event);
     if (!update.changed) return;
     this._progressionState = update.state;
     this.#refreshProgressionNav();
+    this.#refreshCourseProgress();
     if (this._adapter?.saveState) {
       const snapshot = normalizeProgressionState(this._progressionState);
       const context = this._progressionContextValue;
@@ -786,7 +840,7 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     const button=this.shadowRoot?.querySelector('[data-p2lrn-fullscreen]');
     if(!button)return;
     const active=document.fullscreenElement===this;
-    button.textContent=playerUiText(active?'Salir de pantalla completa':'Pantalla completa');
+    button.replaceChildren(chromeIcon(button.ownerDocument,'expand'),document.createTextNode(playerUiText(active?'Salir de pantalla completa':'Pantalla completa')));
     button.setAttribute('aria-pressed',String(active));
   }
   #addFullscreenControl(actions){
@@ -849,7 +903,12 @@ export class P2LRNPlayerElement extends HTMLElementBase {
 
     const shell = this.#base();
     const head = document.createElement('div'); head.className = 'p2lrn-head';
-    const strong = document.createElement('strong'); strong.textContent = titleOf(root);
+    const identity=document.createElement('div');identity.className='p2lrn-player-identity';
+    const logo=document.createElement('span');logo.className='p2lrn-player-mark';logo.append(chromeIcon(document,'book'));
+    const names=document.createElement('div');
+    const product=document.createElement('span');product.className='p2lrn-player-product';product.textContent='P2LRN Player';
+    const strong=document.createElement('strong');strong.textContent=titleOf(root);
+    names.append(product,strong);identity.append(logo,names);
     const status = document.createElement('span');
     status.className = 'p2lrn-status';
     const integrityLabel = pkg.verification?.mode === 'lazy' ? playerUiText('Manifest/grafo verificados · payload bajo demanda') : playerUiText('Integridad válida');
@@ -857,19 +916,19 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     const zip64Label = pkg.verification?.zip64 ? ' · ZIP64' : '';
     status.textContent = `${integrityLabel} · Formato Core ${pkg.manifest.formatVersion} · Player ${P2LRN_WEB_SDK_VERSION}${transportLabel}${zip64Label}`;
     const headActions=document.createElement('div');headActions.className='p2lrn-head-actions';
-    head.append(strong,status,headActions);shell.append(head);
+    head.append(identity,status,headActions);shell.append(head);
     this.#addFullscreenControl(headActions);
     const rightsBox=document.createElement('section');rightsBox.className='p2lrn-rights';
     renderCourseRights(rightsBox,(progressionRoot?.type==='course'?progressionRoot:null)??(root.type==='course'?root:null));
     if(!rightsBox.hidden)shell.append(rightsBox);
 
     if (root.type === 'activity' || root.type === 'resource') {
-      const stage = document.createElement('div'); stage.className = 'p2lrn-stage'; shell.append(stage);
+      const {stage,content}=this.#createLearningStage();shell.append(stage);
       if (root.type === 'activity' && this._progressionModel?.isLocked(root.id, this._progressionState)) {
         this.#stageMessage(stage, this.#progressionLockMessage(root.id));
         return;
       }
-      await this.#renderEntity(root, stage);
+      await this.#renderEntity(root,content);
       this.#notifyNodeChange(root);
       if(root.type==='activity'){
         const ordered=[];const seenIds=new Set();
@@ -892,12 +951,21 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     const layout = document.createElement('div');
     layout.className = externalNavigation ? 'p2lrn-layout p2lrn-layout-external' : 'p2lrn-layout';
     const nav = externalNavigation ? null : document.createElement('nav');
+    const list=nav?document.createElement('div'):null;
     if (nav) {
       nav.className = 'p2lrn-nav';
       nav.setAttribute('aria-label', playerUiText('Contenido P2LRN'));
-      layout.append(nav);
+      const heading=document.createElement('div');heading.className='p2lrn-nav-heading';
+      heading.append(chromeIcon(document,'outline'),document.createTextNode(playerUiText('Estructura del curso')));
+      list.className='p2lrn-nav-list';
+      const progress=document.createElement('div');progress.className='p2lrn-course-progress';progress.hidden=true;
+      const progressLabel=document.createElement('span');progressLabel.textContent=playerUiText('Progreso del curso');
+      const percent=document.createElement('output');percent.setAttribute('aria-live','polite');
+      const meter=document.createElement('progress');meter.setAttribute('aria-label',progressLabel.textContent);
+      progress.append(progressLabel,percent,meter);
+      nav.append(heading,list,progress);layout.append(nav);
     }
-    const stage = document.createElement('div'); stage.className = 'p2lrn-stage';
+    const {stage,content}=this.#createLearningStage();
     layout.append(stage);shell.append(layout);
     if(nav){
       nav.id='p2lrn-content-outline';
@@ -908,7 +976,7 @@ export class P2LRNPlayerElement extends HTMLElementBase {
         nav.hidden=this._sidebarHidden;
         layout.classList.toggle('p2lrn-layout-nav-hidden',this._sidebarHidden);
         toggle.setAttribute('aria-expanded',String(!this._sidebarHidden));
-        toggle.textContent=playerUiText(this._sidebarHidden?'Mostrar índice':'Ocultar índice');
+        toggle.replaceChildren(chromeIcon(document,'outline'),document.createTextNode(playerUiText(this._sidebarHidden?'Mostrar índice':'Ocultar índice')));
       };
       toggle.addEventListener('click',()=>{this._sidebarHidden=!this._sidebarHidden;sync();});
       headActions.prepend(toggle);sync();
@@ -917,7 +985,7 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     const seen = new Set();
     const selectActivity=async(entity)=>{
       if(this._progressionModel?.isLocked(entity.id,this._progressionState)){
-        this.#stageMessage(stage,this.#progressionLockMessage(entity.id));return;
+        this.#stageMessage(content,this.#progressionLockMessage(entity.id));return;
       }
       if(nav){
         nav.querySelectorAll('[aria-current="true"]').forEach(item=>item.removeAttribute('aria-current'));
@@ -930,7 +998,8 @@ export class P2LRNPlayerElement extends HTMLElementBase {
         }
         button?.scrollIntoView?.({block:'nearest'});
       }
-      await this.#renderEntity(entity,stage);
+      stage.querySelector(':scope > .p2lrn-lesson-navigation')?.remove();
+      await this.#renderEntity(entity,content);
       this.#appendLessonNavigation(stage,entity,activities,selectActivity);
       this.#notifyNodeChange(entity);
     };
@@ -943,7 +1012,8 @@ export class P2LRNPlayerElement extends HTMLElementBase {
         const group=document.createElement('details');
         group.className='p2lrn-nav-group';group.dataset.p2lrnUnitId=entity.id;
         group.open=!this._collapsedUnits.has(entity.id);
-        const summary=document.createElement('summary');summary.textContent=titleOf(entity);
+        const summary=document.createElement('summary');
+        summary.append(chromeIcon(document,'unit'),document.createTextNode(titleOf(entity)));
         const items=document.createElement('div');items.className='p2lrn-nav-children';
         group.append(summary,items);
         group.addEventListener('toggle',()=>{
@@ -954,10 +1024,16 @@ export class P2LRNPlayerElement extends HTMLElementBase {
       }else if(nav&&entity.type!=='course'){
         const button=document.createElement('button');button.type='button';
         button.className=`depth-${Math.min(depth,3)}`;
-        const baseTitle=titleOf(entity);button.textContent=baseTitle;
+        const baseTitle=titleOf(entity),kind=courseItemIcon(entity,pkg);
+        const label=document.createElement('span');label.className='p2lrn-nav-label';label.textContent=baseTitle;
+        const icon=document.createElement('span');icon.className='p2lrn-nav-icon';icon.dataset.icon=kind;
+        icon.append(chromeIcon(document,kind));
+        const completion=document.createElement('span');completion.className='p2lrn-nav-completion';completion.hidden=true;
+        completion.title=playerUiText('Actividad completada');
+        completion.setAttribute('aria-hidden','true');completion.append(chromeIcon(document,'check'));button.append(icon,label,completion);
         button.disabled=entity.type!=='activity';
         if(entity.type==='activity'){
-          this._progressionButtons.set(entity.id,{button,entity,baseTitle});
+          this._progressionButtons.set(entity.id,{button,entity,baseTitle,label,icon,kind,completion});
           button.addEventListener('click',()=>void selectActivity(entity).catch(error=>{
             this.#renderError(error?.message??String(error));
             dispatchRuntimeEvent(this,'p2lrn:error',{phase:'navigation',error:String(error?.message??error)},this.#packageContext());
@@ -969,7 +1045,7 @@ export class P2LRNPlayerElement extends HTMLElementBase {
         for(const childId of entity.children??[])walk(pkg.entities.get(childId),childrenParent,depth+1);
       }
     };
-    walk(root,nav,0);
+    walk(root,list,0);
     // Common Cartridge may contain legitimate webcontent resources that the
     // source LMS did not link from its <organizations> outline (Canvas exports
     // do this for standalone pages). Keep the canonical graph unchanged, but
@@ -995,19 +1071,21 @@ export class P2LRNPlayerElement extends HTMLElementBase {
         const button=nav?document.createElement('button'):null;
         if(button){
           button.type='button';button.className='depth-1';
-          button.textContent=label;
+          button.append(chromeIcon(document,'lesson'),document.createTextNode(label));
           button.setAttribute('data-p2lrn-imported-resource',resource.id);
           button.addEventListener('click',async()=>{
             nav.querySelectorAll('[aria-current="true"]').forEach(item=>item.removeAttribute('aria-current'));
             button.setAttribute('aria-current','true');
-            await this.#renderEntity(resource,stage);
+            stage.querySelector(':scope > .p2lrn-lesson-navigation')?.remove();
+            await this.#renderEntity(resource,content);
           });
-          nav.append(button);
+          list.append(button);
         }
         orphanCommonCartridge.push({resource,button});
       }
     }
     this.#refreshProgressionNav();
+    this.#refreshCourseProgress();
     if (activities.length) {
       const firstActivity = activities.find((activity) => !this._progressionModel?.isLocked(activity.id, this._progressionState));
       if (firstActivity) {
@@ -1018,11 +1096,19 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     } else if (orphanCommonCartridge.length) {
       const first=orphanCommonCartridge[0];
       first.button?.setAttribute('aria-current','true');
-      await this.#renderEntity(first.resource,stage);
+      await this.#renderEntity(first.resource,content);
       this.#notifyNodeChange(first.resource);
     } else {
       const message = document.createElement('div'); message.className = 'p2lrn-message'; message.textContent = 'Este nodo no contiene actividades reproducibles.'; stage.append(message);
     }
+  }
+
+  #createLearningStage(){
+    const stage=document.createElement('div');stage.className='p2lrn-stage';
+    const content=document.createElement('div');content.className='p2lrn-stage-content';
+    // Activities such as scored questionnaires replace their content on
+    // submission. The Player's own navigation must not live in that DOM.
+    stage.append(content);return {stage,content};
   }
 
   #appendLessonNavigation(stage,current,activities,navigate){
@@ -1032,9 +1118,11 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     const bar=document.createElement('nav');
     bar.className='p2lrn-lesson-navigation';
     bar.setAttribute('aria-label',playerUiText('Navegación entre lecciones'));
-    const add=(label,target)=>{
+    const add=(label,target,dir)=>{
       const button=document.createElement('button');button.type='button';
-      button.textContent=target?playerUiText(label)+': '+titleOf(target):playerUiText(label);
+      button.className='p2lrn-lesson-'+dir;
+      const title=target?playerUiText(label)+': '+titleOf(target):playerUiText(label);
+      button.append(chromeIcon(document,dir),document.createTextNode(title));
       button.disabled=!target||this._progressionModel?.isLocked(target.id,this._progressionState)===true;
       if(target)button.dataset.p2lrnLessonTarget=target.id;
       if(button.disabled&&target)button.title=this.#progressionLockMessage(target.id);
@@ -1044,11 +1132,11 @@ export class P2LRNPlayerElement extends HTMLElementBase {
       });
       bar.append(button);
     };
-    add('Anterior',activities[position-1]??null);
+    add('Anterior',activities[position-1]??null,'prev');
     const indicator=document.createElement('span');
     indicator.textContent=playerUiText('Lecci\u00f3n ')+(position+1)+' / '+activities.length;
     indicator.setAttribute('aria-live','polite');bar.append(indicator);
-    add('Siguiente',activities[position+1]??null);
+    add('Siguiente',activities[position+1]??null,'next');
     stage.append(bar);
   }
 

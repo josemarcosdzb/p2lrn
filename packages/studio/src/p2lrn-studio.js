@@ -21,7 +21,7 @@ import {saveLatestDraft,loadLatestDraft,clearLatestDraft} from './runtime/browse
 import {exportOfflineAssignmentBundle, parseOfflineAssignmentResult} from './runtime/offline-assignment.js';
 import {latestManualReviewAnswers,createP2LRNManualReviewReport} from './runtime/manual-grading.js';
 
-export const P2LRN_STUDIO_VERSION='0.5.0-alpha.14';
+export const P2LRN_STUDIO_VERSION='0.5.0-alpha.15';
 
 const css=`
 :host{display:block;min-height:640px;font-family:Inter,system-ui,sans-serif;color:#111827}
@@ -464,6 +464,7 @@ export class P2LRNStudioElement extends HTMLElement{
   async addContent(kind,{placement='new-page'}={}){
     if(!['same-page','new-page'].includes(placement))throw new Error('Destino de inserci\u00f3n desconocido.');
     if(!this.#studio)throw new Error('Crea o abre un curso primero.');
+    if(kind==='interactive-video'&&placement==='same-page')throw new Error('Inserta el vídeo interactivo en una actividad nueva.');
     const sourceId=this.#selected;
     if(['file','reader','external'].includes(kind)){
       if(kind==='external'&&placement==='same-page')throw new Error('Importa paquetes completos en una p\u00e1gina nueva.');
@@ -488,6 +489,7 @@ export class P2LRNStudioElement extends HTMLElement{
     if(kind==='lesson')return this._selectCreated(this.#studio.addLesson(this._insertionParent(),{title:'Nueva lección',language:'es'}));
     if(kind==='unit')return this.addUnit({title:'Nueva unidad',language:'es'});
     if(kind==='url'){const url=prompt('URL del recurso');if(!url)return null;return this._selectCreated(this.#studio.addRemoteResource(this._insertionParent(),{title:'Recurso web',url}));}
+    if(kind==='interactive-video')return this._selectCreated(this.#studio.addInteractiveVideo(this._insertionParent()));
     if(kind==='shared-library'){await this._chooseSharedResource(parent);return null;}
     if(kind==='shared-resource'){
       const url=prompt('URL lógica del recurso compartido');if(!url)return null;

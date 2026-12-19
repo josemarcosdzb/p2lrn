@@ -8,16 +8,16 @@ const root=resolve(fileURLToPath(new URL('../deploy/netlify/site/',import.meta.u
 const imgs=['player','studio','games','questionnaires','docs'];
 for(const lang of ['','en/']){
  const html=await readFile(join(root,lang,'index.html'),'utf8');
- assert.match(html,/data-hero-carousel-root/);
- assert.match(html,/<video\b[^>]*controls/);
- assert.equal((html.match(/<picture>/g)||[]).length,5);
- for(const name of imgs){
-  assert.ok(html.includes('srcset="/assets/hero/optimized/'+name+'-20261106.webp"'));
-  const fallback=html.match(new RegExp('<img[^>]+src="/assets/hero/'+name+'\\.png"[^>]*>','i'));
-  assert.ok(fallback,'Missing PNG fallback '+name);
-  assert.match(fallback[0],/\balt="[^"]+"/,'Missing alt text '+name);
- }
- console.log((lang||'es/')+' carousel intact and 5/5 picture fallbacks');
+ assert.doesNotMatch(html,/data-hero-carousel-root|data-hero-slide/);
+ assert.equal((html.match(/class="home-showcase"/g)||[]).length,1);
+ assert.doesNotMatch(html,/<(?:video|img|picture|iframe|svg)[\s>]|VideoObject/i);
+ assert.match(html,/class="home-route"/);
+ const locale=lang?'en':'es';
+ const links=lang?['/en/studio/','/en/demo/','/en/skills/#descargar','/en/offline-courses/']:['/studio/','/demo/','/skills/#descargar','/cursos-offline/'];
+ for(const href of links)assert.ok(html.includes('href="'+href+'"'));
+ assert.match(html,/p2lrn\.css\?v=typographic-course-path-20261219/);
+ assert.equal((html.match(/class="home-text-panel"/g)||[]).length,2);
+ console.log(locale+' media-free homepage, course path and entry routes verified');
 }
 let original=0,optimized=0;
 for(const name of imgs){

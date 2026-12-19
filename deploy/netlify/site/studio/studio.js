@@ -395,6 +395,13 @@ async function renderEditor(){
     bindEditable(surface,()=>studio.setPayloadText(editable.path,surface.textContent||''));content.append(surface);return;
   }
   const source=sanitizeHtml(editable.text);
+  // The lesson owns its headings. Keep metadata editable outside the outline.
+  if(source.body.querySelector('h1')){
+    const field=document.createElement('div');
+    field.className=titleHeading.className;
+    field.append(title);
+    titleHeading.replaceWith(field);
+  }
   collapseStudioLessonProperties({header:head,title});
   const surface=document.createElement('article');surface.className='studio-wysiwyg';surface.dataset.studioHtmlSurface='true';surface.dataset.studioHtmlKey=editable.path;surface.innerHTML=source.body.innerHTML;
   bindEditable(surface,()=>{
@@ -595,6 +602,7 @@ function chooseComponent(){
 async function addContentKind(kind,{placement='new-page'}={}){
   if(!studio)throw new Error('Crea o abre un curso primero.');
   if(!['same-page','new-page'].includes(placement))throw new Error('Destino de inserci\u00f3n desconocido.');
+  if(kind==='interactive-video'&&placement==='same-page')throw new Error('Inserta el vídeo interactivo en una actividad nueva.');
   const sourceId=selectedId;
   if(['file','reader','external'].includes(kind)){
     if(kind==='external'&&placement==='same-page')
@@ -622,6 +630,7 @@ async function addContentKind(kind,{placement='new-page'}={}){
   if(!studio)throw new Error('Crea o abre un curso primero.');
   if(kind==='lesson'){const a=studio.addLesson(insertionParent(),{title:'Nueva lección',language:'es'});return selectCreated(a,'Lección añadida');}
   if(kind==='url'){const url=prompt('URL del recurso');if(!url)return;const title=prompt('Título','Recurso web')||'Recurso web';const a=studio.addRemoteResource(insertionParent(),{title,url,mediaType:'text/html'});return selectCreated(a,'URL añadida');}
+  if(kind==='interactive-video')return selectCreated(studio.addInteractiveVideo(insertionParent(),{language:'es'}),'Vídeo interactivo añadido');
   if(kind==='shared-library'){await chooseSharedResource();return;}
   if(kind==='shared-resource'){
     const url=prompt('URL lógica del recurso compartido');if(!url)return;
@@ -1024,8 +1033,15 @@ applyUnifiedStudioWorkspace({
 });
 workspace.querySelector('.studio-outline-head')?.classList.add('p2lrn-studio-outline-title');
 document.querySelector('.studio-topbar')?.classList.add('p2lrn-studio-legacy-topbar');
+const startupTitle=document.querySelector('.studio-topbar h1');
+if(startupTitle){
+  const label=document.createElement('p');
+  label.textContent=startupTitle.textContent;
+  startupTitle.replaceWith(label);
+}
 sharedCommandBar=mountStudioCommandBar({
   mount:toolbar,
+  hostOutlineToggle:outlineToggle,
   resolveSurface:()=>editorStage.querySelector('[data-studio-html-surface="true"]'),
   onStatus:setStatus,
   actions:{

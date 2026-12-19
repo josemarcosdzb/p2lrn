@@ -114,49 +114,29 @@ try {
   assert(resources.importMapRosco,'The local document lacks a matching generated Player import map');
   console.log('LIVE_LOCAL_4183_FRESH_BROWSER_PASS');
 
-  // Re-test the exact preserved landing from localhost itself.
-  await cmd('Page.navigate',{url:origin+'/?check=restored-carousel'});
-  let home=null;
-  for(let i=0;i<110;i++){
-    home=await evaluate('(()=>{const root=document.querySelector("[data-hero-carousel-root]");const slides=[...(root?.querySelectorAll("[data-hero-slide]")??[])];return {build:document.documentElement.dataset.build,slides:slides.length,initialCenter:slides.find(x=>x.dataset.slot==="center")?.querySelector("figcaption strong")?.textContent,video:!!slides.find(x=>x.dataset.slot==="center")?.querySelector("video"),webBuild:document.querySelector("[data-site-build]")?.textContent,npmVersion:document.querySelector("[data-player-version]")?.textContent,images:slides.filter(x=>x.querySelector("img")).map(x=>({loaded:x.querySelector("img").complete&&x.querySelector("img").naturalWidth>0,draggable:x.querySelector("img").draggable}))};})()');
-    if(home?.initialCenter&&home.webBuild?.startsWith('Web '))break;
-    await sleep(160);
-  }
-  console.log('RESTORED_LOCAL_HOME='+JSON.stringify(home));
-  assert.equal(home.build,'inward-carousel-20261020');
-  assert.equal(home.slides,6);
-  assert.equal(home.initialCenter,'Paquete en movimiento');
-  assert.equal(home.video,true);
-  assert.equal(home.images.length,5);
-  assert(home.images.every(x=>x.loaded&&!x.draggable),'Restored carousel media missing or draggable');
-  assert.equal(home.npmVersion,'0.5.0-alpha.10');
-  assert(home.webBuild?.startsWith('Web ')&&home.webBuild!=='Web sin revisión','Missing distinct local build ID');
-  const move=async(slot,expected)=>{
-    const selector='[data-hero-carousel-root] [data-slot="'+slot+'"]';
-    const clicked=await evaluate('(()=>{const slide=document.querySelector('+JSON.stringify(selector)+');if(!slide)return false;slide.click();return true;})()');
-    assert(clicked,'No clickable carousel panel '+slot);
-    let current=null;
-    for(let i=0;i<35;i++){
-      current=await evaluate('document.querySelector("[data-hero-carousel-root] [data-slot=center] figcaption strong")?.textContent');
-      if(current===expected)break;
-      await sleep(100);
+  // The home no longer rotates. Verify the replacement and its existing entry points.
+  for(const locale of ['','en/']){
+    await cmd('Page.navigate',{url:origin+'/'+locale+'?check=static-showcase'});
+    let home=null;
+    for(let i=0;i<110;i++){
+      home=await evaluate('(()=>{const root=document.querySelector(".home-showcase"),main=document.querySelector("main");return {static:!!root,carousel:!!document.querySelector("[data-hero-carousel-root]"),media:main?.querySelectorAll("img,picture,video,iframe,svg").length,steps:[...root?.querySelectorAll(".home-route a")??[]].map(x=>x.getAttribute("href")),npmVersion:document.querySelector("[data-player-version]")?.textContent?.trim(),links:[...document.querySelectorAll(".hero-actions a")].map(x=>x.getAttribute("href")),webBuild:document.querySelector("[data-site-build]")?.textContent};})()');
+      if(home?.static&&home.webBuild?.startsWith('Web '))break;
+      await sleep(160);
     }
-    assert.equal(current,expected,'Direct card selection failed for '+slot);
-    await sleep(750);
-  };
-  await move('right2','Cuestionarios');
-  await move('left3','Studio');
-  const interaction=await evaluate('(()=>{const root=document.querySelector("[data-hero-carousel-root]");return {centered:root.querySelector("[data-slot=center] figcaption strong")?.textContent,total:root.querySelectorAll("[data-hero-slide]").length,selectable:getComputedStyle(root).userSelect,shift:root.querySelector("[data-slot=right1]")?.style.pointerEvents};})()');
-  console.log('RESTORED_LOCAL_CAROUSEL_INTERACTION='+JSON.stringify(interaction));
-  assert.equal(interaction.centered,'Studio');
-  assert.equal(interaction.total,6);
-  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await sleep(320);
-  const mobile=await evaluate('(()=>{const hero=document.querySelector(".hero-showcase");return {viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,heroWidth:hero?.getBoundingClientRect().width,centered:document.querySelector("[data-slot=center] figcaption strong")?.textContent};})()');
-  console.log('RESTORED_LOCAL_CAROUSEL_MOBILE='+JSON.stringify(mobile));
-  assert(mobile.heroWidth<=mobile.viewport+2,'Home carousel exceeds mobile viewport');
-  assert(mobile.documentWidth<=mobile.viewport+4,'Homepage has mobile horizontal overflow');
-  console.log('LIVE_LOCAL_4183_RESTORED_CAROUSEL_PASS');
+    assert(home?.static&&!home.carousel&&home.media===0);
+    assert.deepEqual(home.steps,['/'+locale+'studio/','/'+locale+'demo/',locale?'/en/offline-courses/':'/cursos-offline/']);
+    assert.match(home.npmVersion??'',/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/u,'Missing npm version distinct from local web build');
+    assert.notEqual(home.webBuild,'Web sin revision');
+    assert.equal(home.track,locale?'en':'es');
+    assert.deepEqual(home.links,['/'+locale+'studio/','/'+locale+'demo/','/'+locale+'skills/#descargar']);
+    await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+    await sleep(320);
+    const mobile=await evaluate('(()=>({viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,showcaseWidth:document.querySelector(".home-showcase").getBoundingClientRect().width}))()');
+    assert(mobile.showcaseWidth<=mobile.viewport+2,'Showcase exceeds mobile viewport');
+    assert(mobile.documentWidth<=mobile.viewport+4,'Homepage has mobile horizontal overflow');
+    await cmd('Emulation.clearDeviceMetricsOverride');
+  }
+  console.log('LIVE_LOCAL_4183_STATIC_SHOWCASE_PASS');
 }finally{
   try{socket?.close();}catch{}
   try{child.kill();}catch{}

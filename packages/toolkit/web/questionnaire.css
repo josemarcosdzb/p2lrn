@@ -15,3 +15,11 @@
 .p2lrn-q-shell,.p2lrn-q-list,.p2lrn-q-card{min-width:0;max-height:none;overflow:visible}
 .p2lrn-q-actions{position:relative;flex-wrap:wrap;gap:.75rem}
 .p2lrn-q-field,.p2lrn-fill-template{min-width:0}
+
+/* Standard matching keeps the native selectors and shows their existing hits. */
+.p2lrn-q-match-column{display:grid;align-content:start;gap:8px;min-width:0}
+.p2lrn-q-match-source,.p2lrn-q-match-target{min-width:0;border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;background:#fff;overflow-wrap:anywhere}
+.p2lrn-q-match-source{grid-template-columns:1fr;gap:5px}
+.p2lrn-q-match-target{min-height:42px;display:grid;align-items:center}
+.p2lrn-q-match-source.is-linked,.p2lrn-q-match-target.is-linked{border-color:var(--p2lrn-link-color,#2563eb)}
+@media(max-width:480px){.p2lrn-q-match-source,.p2lrn-q-match-target{padding:7px 6px}.p2lrn-q-match-source select{padding:6px 4px;min-width:0}}

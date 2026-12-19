@@ -23,3 +23,14 @@
 .offline-field dd{color:var(--muted)}
 .offline-field-number{color:var(--muted)}
 .offline-config-section .offline-field-note{background:var(--panel);border-left:2px solid var(--line);border-radius:0;color:var(--ink)}
+
+/* Offline pages: let the desktop and phone captures use the space available. */
+body.landing-page .exercise-demo{scroll-margin-top:8.5rem}
+body.landing-page .exercise-demo .exercise-shots{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.05fr);gap:clamp(.65rem,1.6vw,1.2rem);align-items:start}
+body.landing-page .exercise-demo .exercise-shots figure{width:100%;margin:0;min-width:0}
+body.landing-page .exercise-demo .exercise-shots figure:last-child{max-width:390px}
+body.landing-page .exercise-demo .exercise-shots img{display:block;width:100%;height:auto;max-height:none;object-fit:initial}
+body.landing-page .exercise-demo .exercise-shots a{display:block;min-width:0;outline-offset:3px}
+body.landing-page .exercise-demo .exercise-shots a:focus-visible{outline:3px solid #1764ae}
+body.landing-page .exercise-demo .exercise-shots figcaption{line-height:1.45;margin:.45rem 0 0}
+@media(max-width:850px){body.landing-page .exercise-demo .exercise-shots{grid-template-columns:1fr}body.landing-page .exercise-demo .exercise-shots figure:last-child{justify-self:center}}

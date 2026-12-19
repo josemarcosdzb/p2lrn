@@ -1,3 +1,4 @@
+import {createMatchingLinks} from '../matching-links.js';
 import {playerUiText} from './ui-i18n.js';
 import {THREE_D_RENDERER} from '../renderer-registry.js';
 import {
@@ -335,10 +336,18 @@ function buildMatchingControls({trial,runtime,scene,status,onProgress=()=>{}}) {
     interaction:{kind:'matching-right',id:item.id},
   }));
 
-  const panel=el('div',{class:'p2lrn-match-grid'});
+  const panel=el('div',{class:'p2lrn-match-board'});
+  const columns=el('div',{class:'p2lrn-match-grid'});
   const leftColumn=el('div',{class:'p2lrn-match-column'});
   const rightColumn=el('div',{class:'p2lrn-match-column'});
-  const leftButtons=new Map();
+  const leftButtons=new Map(),rightButtons=new Map();
+  const lines=createMatchingLinks({board:panel,columns,left:leftButtons,right:rightButtons,
+    getLinks:()=>connections.map(({leftId,rightId})=>[leftId,rightId])});
+  const refreshLinks=()=>{
+    leftButtons.forEach((button,id)=>button.classList.toggle('is-solved',connections.some(pair=>pair.leftId===id)));
+    rightButtons.forEach((button,id)=>button.classList.toggle('is-solved',connections.some(pair=>pair.rightId===id)));
+    lines.redraw();
+  };
   const allMatched=()=>connections.length>=trial.connections.length;
   const matchingLocked=()=>Boolean(runtime.state.completed||allMatched());
   const completedMessage=()=>playerUiText('Todas las relaciones están completadas. Finaliza la actividad.');
@@ -383,7 +392,7 @@ function buildMatchingControls({trial,runtime,scene,status,onProgress=()=>{}}) {
       if(activeRope){scene.disconnect(activeRope);activeRope=null;}
       scene.connect(`left:${selected}`,`right:${id}`);
     }
-    leftButtons.get(selected)?.classList.add('is-solved');
+    refreshLinks();
     if(activeRope){scene.disconnect(activeRope);activeRope=null;}
     scene.highlight(`left:${selected}`,false);
     selected=null;
@@ -402,6 +411,7 @@ function buildMatchingControls({trial,runtime,scene,status,onProgress=()=>{}}) {
   trial.right.forEach((item)=>{
     const button=el('button',{type:'button',class:'p2lrn-game-card'},item.text);
     button.addEventListener('click',()=>chooseRight(item.id));
+    rightButtons.set(item.id,button);
     rightColumn.append(button);
   });
   const savedPairs=runtime.answer(trial.questionId).pairs??{};
@@ -412,9 +422,10 @@ function buildMatchingControls({trial,runtime,scene,status,onProgress=()=>{}}) {
     solved.add(key);
     connections=appendUniqueConnection(connections,connection);
     scene.connect(`left:${connection.leftId}`,`right:${connection.rightId}`);
-    leftButtons.get(connection.leftId)?.classList.add('is-solved');
   }
-  panel.append(leftColumn,rightColumn);
+  columns.append(leftColumn,rightColumn);
+  panel.append(columns);
+  refreshLinks();
 
   function clearSelection(){
     if(activeRope){scene.disconnect(activeRope);activeRope=null;}
@@ -790,6 +801,7 @@ export async function render(options) {
     joystick?.reset();
     scene.reset();
     scene.resetPlayer?.();
+    const keepAccessibleOpen=controls.querySelector('details.p2lrn-3d-alternative')?.open??false;
     controls.querySelectorAll('.p2lrn-3d-trial').forEach((node)=>node.remove());
     const trial=game.data.trials[trialIndex];
     const assembly=trial.type==='assembly-3d';
@@ -827,7 +839,11 @@ export async function render(options) {
     setText(directions,playerUiText(instructions[trial.type]));
     currentInteraction=controller.interact;
     currentDrag=controller.drag??(()=>false);
-    const alternative=el('div',{class:'p2lrn-3d-alternative'});
+    const alternative=el(accessibleOnly?'div':'details',{class:'p2lrn-3d-alternative'});
+    if(!accessibleOnly){
+      alternative.open=keepAccessibleOpen;
+      alternative.append(el('summary',{},playerUiText('Usar controles accesibles')));
+    }
     alternative.append(controller.panel);
     wrap.append(alternative);
 

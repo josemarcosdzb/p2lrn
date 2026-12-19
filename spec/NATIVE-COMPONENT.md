@@ -114,3 +114,32 @@ Alpha 6 also defines a separate declarative Component Catalog + Editor Schema la
 A native component instance MUST NOT be interpreted as permission to execute package JavaScript, load a remote module or grant browser privileges. Renderer/dependency permissions remain host policy.
 
 The reference callout example is roughly two kilobytes as a complete `.p2lrn` and contains no JavaScript. Adding more installed components therefore grows the Reading System once, not every package.
+
+## Interactive video component (v1)
+
+The component ID is `https://p2lrn.org/component/interactive-video`. It keeps
+the Core component activity type, media type and runtime contract above.
+The host supplies the player and questionnaire runtime; the package does not
+contain executable code for this component.
+
+- `data.video` is the UUID of an embedded representation of the activity's
+  Resource with role `interactive-video-source`: MP4, WebM or Ogg, subject to
+  the browser's codec support. Studio imports files up to 128 MiB.
+- `data.markers` contains at most 100 unique IDs and times. Each marker has a
+  position in seconds, a native questionnaire question, a required/optional
+  flag, a feedback flag, and one to twenty attempts. The optional
+  `correctTo` and `incorrectTo` positions are in seconds. Studio rejects
+  duplicate times and positions outside the loaded video.
+- An optional `image` object references an embedded
+  `interactive-video-question-image` representation of the same Resource
+  and includes alternative text. Studio accepts JPEG, PNG, GIF, WebP or AVIF
+  up to 5 MiB. Representation UUIDs remain stable when ZIP paths are relocated.
+- The Player pauses at the marker and uses the existing native questionnaire
+  session. The required marker cannot be bypassed by seeking or by an earlier
+  answer's branch. Optional markers may be skipped. The player retains the
+  media position, open marker and per-marker questionnaire state through the
+  Host Adapter; a host without a durable adapter does not guarantee resumption.
+- The Player emits the video/question interactions and one aggregate result
+  for the activity at completion through the Host Adapter. In offline delivery
+  the recorded answers and score are learner-controlled evidence, not an
+  authoritative LMS grade. An embedded answer key is not a secure exam.

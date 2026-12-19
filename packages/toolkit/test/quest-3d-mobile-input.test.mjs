@@ -113,7 +113,9 @@ test('3D input is scene-first on PC and mobile, while retaining WebGL fallback',
   assert.match(render,/createAccessibleOnlyScene/);
   assert.match(css,/@media \(hover:none\) and \(pointer:coarse\)/);
   assert.match(css,/touch-action:none/);
-  assert.match(css,/p2lrn-3d-alternative:focus-within/);
+  assert.match(render,/el\(accessibleOnly\?'div':'details',\{class:'p2lrn-3d-alternative'\}\)/);
+  assert.match(render,/alternative\.open=keepAccessibleOpen/);
+  assert.match(css,/\.p2lrn-3d-alternative > summary:focus-visible/);
   assert.match(locales,/"Haz clic en la escena para entrar": "Click the scene to enter"/);
 });
 

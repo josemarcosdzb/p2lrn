@@ -1,6 +1,6 @@
 import {validateNativeComponent} from '../native-component-core.js';
 
-export const stylesheets = [new URL('../component.css', import.meta.url).href];
+export const stylesheets = [new URL('../component.css', import.meta.url).href,new URL('../questionnaire.css', import.meta.url).href];
 
 function runtimeError(code, message) {
   const error = new Error(message);

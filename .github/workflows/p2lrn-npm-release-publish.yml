@@ -1,4 +1,4 @@
-name: Stage P2LRN 0.5.0-alpha.14 (six npm packages)
+name: Stage P2LRN 0.5.0-alpha.15 (six npm packages)
 on:
   push:
     branches: [main]
@@ -22,7 +22,7 @@ jobs:
         shell: powershell
     env:
       NPM_CONFIG_REGISTRY: https://registry.npmjs.org
-      P2LRN_RELEASE_VERSION: 0.5.0-alpha.14
+      P2LRN_RELEASE_VERSION: 0.5.0-alpha.15
     steps:
       - name: Checkout exact release commit without persisting GitHub tokens
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -167,7 +167,7 @@ jobs:
         shell: powershell
         run: |
           $ErrorActionPreference='Stop'
-          $version='0.5.0-alpha.14'
+          $version='0.5.0-alpha.15'
           $registry='https://registry.npmjs.org'
           $names=@('h5p-libraries','toolkit','player','studio','analytics','lti-provider')
           foreach($name in $names){

@@ -31,12 +31,15 @@ test('Studio distribution preserves every imported editor module, manual grading
   for(const match of code.matchAll(/from\s+['"]\.\/([a-z0-9-]+\.js)['"]/g))imports.add(match[1]);
  }
  assert.deepEqual([...imports].sort(),[
-  'assembly-3d-editor.js','questionnaire-grading.js','studio-ui-i18n.js','visual-layout.js'
+  'assembly-3d-editor.js','interactive-video-editor.js','questionnaire-grading.js','studio-ui-i18n.js','visual-layout.js'
  ]);
  await ensureBuild();
  for(const file of imports)await mirrored('studio/'+file,'runtime/'+file);
  await mirrored('studio/manual-grading.js','runtime/manual-grading.js');
  await mirrored('assembly-3d-core.js','assembly-3d-core.js');
+ await mirrored('interactive-video-core.js','interactive-video-core.js');
+ for(const file of ['interactive-video-editor.css','chrome-icons.js'])
+  await mirrored('studio/'+file,'runtime/'+file);
 });
 
 test('npm Studio includes the exact renderer locale and course rights modules',async()=>{

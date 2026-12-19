@@ -90,6 +90,11 @@ const identity=[0,0,0,1];
 function boundsCenter(bounds){
   return bounds?[0,1,2].map(i=>(bounds.min[i]+bounds.max[i])/2):[0,0,0];
 }
+// Use the visual centre rather than a glTF pivot, which may be far from the mesh.
+export function assemblyVisualCenterOffset(scene,pieceId,transform){
+  const bounds=scene.links.find(link=>link.pieceId===pieceId)?.placement?.bounds;
+  return toWorld(boundsCenter(bounds),{...transform,position:[0,0,0]});
+}
 export function assemblyPlacementTransform(scene,pieceId){
   const link=scene.links.find(l=>l.pieceId===pieceId);
   const target=scene.targets.find(t=>t.id===link?.targetId);

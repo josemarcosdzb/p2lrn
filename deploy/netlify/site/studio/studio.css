@@ -237,3 +237,18 @@ html[data-studio-mode=preview] .studio-toolbar .studio-structure{display:none}
 html[data-studio-mode=preview] .studio-preview-stage{min-height:min(88vh,1350px);padding:clamp(6px,1vw,12px)}
 html[data-studio-mode=preview] .studio-preview-stage p2lrn-player{min-height:min(84vh,1300px);width:100%}
 @media(max-width:900px){.studio-workspace-actions{grid-column:1}.studio-outline nav{max-height:36vh}}
+
+/* Match the product ribbon without recolouring the public site. */
+body.studio-page{background:#edf4fc}
+body.studio-page>.site-header{background:#0a2747;border-bottom-color:#254968;color:#e5f1ff}
+/* The sticky site header is the stacking context for Solutions and the compact navigation. */
+body.studio-page>.site-header:has(.nav-group[open],[data-menu][aria-expanded=true]){z-index:100}
+body.studio-page>.site-header :is(.nav a,.header-meta){color:#c6dbf3}
+body.studio-page>.site-header .nav a:hover{color:#fff}
+
+/* Keep the footer below the viewport while Studio replaces its startup controls. */
+.studio-page .studio-main{min-height:100vh;min-height:100svh}
+.p2lrn-studio-lesson-properties .studio-title{font-size:23px;line-height:1.2}
+
+/* The active Studio ribbon owns operation feedback; the global site header remains navigation. */
+body.studio-page:has(.p2lrn-studio-ribbon)>.site-header .header-meta>.status{display:none}

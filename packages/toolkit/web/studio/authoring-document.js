@@ -3,6 +3,7 @@ import {questionnaireForLearner} from './questionnaire-grading.js';
 import {defaultAssembly,inspectAssemblyGLB} from '../assembly-3d-core.js';
 import {createDefaultComponentRegistry, CAPABILITY_ACTION_COMPONENT, COLLABORATION_COMPONENT} from '../component-registry.js';
 import {validateNativeComposite} from '../native-composite-core.js';
+import {INTERACTIVE_VIDEO_COMPONENT, INTERACTIVE_VIDEO_SOURCE_ROLE, INTERACTIVE_VIDEO_IMAGE_ROLE, checkInteractiveVideoFile, interactiveVideoAsset, validateInteractiveVideoData} from '../interactive-video-core.js';
 import {HOST_CAPABILITY_EXTENSION, HOST_CAPABILITY_CONTRACT_VERSION, capabilityRequirements} from '../capability-broker.js';
 
 const decoder=new TextDecoder('utf-8',{fatal:true});
@@ -342,6 +343,11 @@ export class P2LRNStudioDocument{
 
   setStructuredJson(activityId,payload){
     const target=this.structuredJsonForActivity(activityId);if(!target)throw new Error('La actividad no es contenido estructurado editable.');
+    if(payload?.component?.id===INTERACTIVE_VIDEO_COMPONENT){
+      if(!validateInteractiveVideoData(payload.data))throw new Error('Revisa los tiempos y las preguntas del vídeo.');
+      if(payload.data.video)interactiveVideoAsset(target.resource,payload.data.video,INTERACTIVE_VIDEO_SOURCE_ROLE);
+      for(const marker of payload.data.markers)if(marker.image)interactiveVideoAsset(target.resource,marker.image.id,INTERACTIVE_VIDEO_IMAGE_ROLE);
+    }
     this.payloadOverrides.set(target.path,encoder.encode(JSON.stringify(payload,null,2)+'\n'));this.changeCount+=1;return payload;
   }
 
@@ -372,6 +378,34 @@ export class P2LRNStudioDocument{
       this.setHostCapabilities(activity.id,[{id:'collaboration.room',required:payload.data.required===true,operations:['join','send','listen','snapshot','leave'],context:['component.input'],description:'Sala colaborativa resuelta por el host.',fallback:'individual'}]);
     }
     return activity;
+  }
+
+  addInteractiveVideo(parentId=this.rootId,{title=null,language='es'}={}){
+    return this.addNativeComponent(parentId,{componentId:INTERACTIVE_VIDEO_COMPONENT,title:title??(language==='en'?'Interactive video':'Vídeo interactivo'),language});
+  }
+
+  async addInteractiveVideoAsset(activityId,{bytes,filename,mediaType,role=INTERACTIVE_VIDEO_SOURCE_ROLE}={}){
+    const target=await this.readStructuredJson(activityId);
+    if(target?.payload?.component?.id!==INTERACTIVE_VIDEO_COMPONENT||![INTERACTIVE_VIDEO_SOURCE_ROLE,INTERACTIVE_VIDEO_IMAGE_ROLE].includes(role))throw new Error('Actividad de vídeo interactivo no encontrada.');
+    const data=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes??[]);
+    checkInteractiveVideoFile(data,mediaType,role);
+    const id='urn:uuid:'+crypto.randomUUID();
+    const extension=({'video/mp4':'mp4','video/webm':'webm','video/ogg':'ogv','image/png':'png','image/webp':'webp','image/jpeg':'jpg','image/gif':'gif','image/avif':'avif'})[mediaType];
+    const path='content/resources/'+id.slice(9)+'.'+extension;
+    const rep={id,role,mediaType,originalName:String(filename||('media.'+extension)).split(/[\\/]/).at(-1).slice(0,200),location:{type:'embedded',path}};
+    const zero='sha256:'+'0'.repeat(64);
+    target.resource.representations.push(rep);
+    this.manifest.files.push({path,mediaType,size:data.byteLength,byteDigest:zero,contentDigest:zero});
+    this.payloadOverrides.set(path,data);this.changeCount+=1;
+    return rep;
+  }
+
+  async readInteractiveVideoAsset(activityId,representationId,role){
+    const target=this.structuredJsonForActivity(activityId);
+    const rep=interactiveVideoAsset(target?.resource,representationId,role);
+    const path=rep.location.path;
+    const bytes=this.payloadOverrides.has(path)?this.payloadOverrides.get(path):await this.package.zip.read(path);
+    return {representation:rep,blob:new Blob([bytes],{type:rep.mediaType})};
   }
 
   addCollaborationActivity(parentId=this.rootId,{mode='poll',title=null,language='es'}={}){
@@ -581,6 +615,7 @@ export class P2LRNStudioDocument{
   addGame(parentId=this.rootId,{kind='memory',title='Juego',language='es'}={}){
     const threeDKind={'3d':'ordering','3d-matching':'matching','3d-classification':'classification','assembly-3d':'assembly'}[kind]??null;
     const questionKind=threeDKind??kind;
+    const english=/^en(?:-|$)/i.test(language);
     const renderers={memory:'https://p2lrn.org/renderer/questionnaire/memory',matching:'https://p2lrn.org/renderer/questionnaire/matching',ordering:'https://p2lrn.org/renderer/questionnaire/ordering',classification:'https://p2lrn.org/renderer/questionnaire/classification','true-false':'https://p2lrn.org/renderer/questionnaire/true-false','fill-blanks':'https://p2lrn.org/renderer/questionnaire/fill-blanks','word-search':'https://p2lrn.org/renderer/questionnaire/word-search',crossword:'https://p2lrn.org/renderer/questionnaire/crossword',rosco:'https://p2lrn.org/renderer/questionnaire/rosco','3d':'https://p2lrn.org/renderer/questionnaire/3d-order-match',standard:'https://p2lrn.org/renderer/questionnaire/standard'};
     const common={schema:'https://p2lrn.org/schema/native-questionnaire/0.4.0',version:'0.4.0',title:String(title||'Juego'),language,grading:{mode:'embedded-key'},presentation:{questionMode:'one-at-a-time',shuffleQuestions:false,showFeedback:'never'}};
     let questions;
@@ -588,11 +623,11 @@ export class P2LRNStudioDocument{
       const scene=defaultAssembly();
       questions=[{id:'q1',type:'classification',prompt:'Coloca las piezas en su posición y orientación',points:scene.pieces.length,items:scene.pieces.map(p=>({id:p.id,text:p.text})),categories:scene.targets.map(t=>({id:t.id,text:t.text})),solution:{assignments:scene.links.map(l=>({item:l.pieceId,category:l.targetId}))},assembly3d:scene}];
     }
-    else if(questionKind==='ordering')questions=[{id:'q1',type:'ordering',prompt:'Ordena los elementos',points:1,items:[{id:'i1',text:'Primero'},{id:'i2',text:'Segundo'},{id:'i3',text:'Tercero'}],solution:{order:['i1','i2','i3']}}];
-    else if(questionKind==='classification')questions=[{id:'q1',type:'classification',prompt:'Clasifica los elementos',points:1,items:[{id:'i1',text:'Elemento A'},{id:'i2',text:'Elemento B'}],categories:[{id:'c1',text:'Grupo 1'},{id:'c2',text:'Grupo 2'}],solution:{assignments:[{item:'i1',category:'c1'},{item:'i2',category:'c2'}]}}];
+    else if(questionKind==='ordering')questions=[{id:'q1',type:'ordering',prompt:english?'Put the items in order':'Ordena los elementos',points:1,items:[{id:'i1',text:english?'First':'Primero'},{id:'i2',text:english?'Second':'Segundo'},{id:'i3',text:english?'Third':'Tercero'}],solution:{order:['i1','i2','i3']}}];
+    else if(questionKind==='classification')questions=[{id:'q1',type:'classification',prompt:english?'Classify the items':'Clasifica los elementos',points:1,items:[{id:'i1',text:english?'Item A':'Elemento A'},{id:'i2',text:english?'Item B':'Elemento B'}],categories:[{id:'c1',text:english?'Group 1':'Grupo 1'},{id:'c2',text:english?'Group 2':'Grupo 2'}],solution:{assignments:[{item:'i1',category:'c1'},{item:'i2',category:'c2'}]}}];
     else if(questionKind==='true-false')questions=[{id:'q1',type:'true-false',prompt:'La Tierra gira alrededor del Sol',points:1,choices:[{id:'t1',text:'Verdadero'},{id:'f1',text:'Falso'}],solution:{choiceIds:['t1']}},{id:'q2',type:'true-false',prompt:'El agua hierve a 20 °C al nivel del mar',points:1,choices:[{id:'t2',text:'Verdadero'},{id:'f2',text:'Falso'}],solution:{choiceIds:['f2']}}];
     else if(questionKind==='fill-blanks')questions=[{id:'q1',type:'fill-blanks',prompt:'Completa los huecos',body:'Escribe aquí una frase con {{b1}}.',inputMode:'text',points:1,blanks:[{id:'b1',label:'Hueco 1'}],solution:{answers:{b1:['Respuesta']}}}];
-    else if(questionKind==='matching'||questionKind==='memory')questions=[{id:'q1',type:'matching',prompt:'Relaciona cada elemento',points:1,left:[{id:'l1',text:'España'},{id:'l2',text:'Francia'},{id:'l3',text:'Italia'}],right:[{id:'r1',text:'Madrid'},{id:'r2',text:'París'},{id:'r3',text:'Roma'}],solution:{pairs:[{left:'l1',right:'r1'},{left:'l2',right:'r2'},{left:'l3',right:'r3'}]}}];
+    else if(questionKind==='matching'||questionKind==='memory')questions=[{id:'q1',type:'matching',prompt:english?'Match each item':'Relaciona cada elemento',points:1,left:[{id:'l1',text:english?'Spain':'España'},{id:'l2',text:english?'France':'Francia'},{id:'l3',text:english?'Italy':'Italia'}],right:[{id:'r1',text:'Madrid'},{id:'r2',text:english?'Paris':'París'},{id:'r3',text:english?'Rome':'Roma'}],solution:{pairs:[{left:'l1',right:'r1'},{left:'l2',right:'r2'},{left:'l3',right:'r3'}]}}];
     else questions=[{id:'q1',type:'text',prompt:'Empieza por A',points:1,solution:{acceptedAnswers:['Arbol']}},{id:'q2',type:'text',prompt:'Empieza por B',points:1,solution:{acceptedAnswers:['Barco']}},{id:'q3',type:'text',prompt:'Empieza por C',points:1,solution:{acceptedAnswers:['Casa']}},{id:'q4',type:'text',prompt:'Empieza por D',points:1,solution:{acceptedAnswers:['Dado']}}];
     // New educational games are finishable only after the learner responds. An author
     // can still explicitly relax a question's required flag in an existing quiz.

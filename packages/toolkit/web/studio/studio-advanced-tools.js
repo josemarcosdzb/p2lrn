@@ -1,4 +1,5 @@
 // Unified contextual editing for BOTH Studio hosts; formatting remains in Formato.
+import {studioUiText} from './studio-ui-i18n.js';
 import {createStudioHistory} from './studio-history.js';
 import {mountStudioObjectTools} from './studio-object-tools.js';
 
@@ -17,18 +18,19 @@ function element(doc,tag,className='',text){
   if(text!==undefined)el.textContent=text;return el;
 }
 function button(doc,label,action){
-  const el=element(doc,'button','',label);el.type='button';el.dataset.studioAdvancedAction=action;
-  el.title=label;el.setAttribute('aria-label',label);return el;
+  const text=studioUiText(label,doc);
+  const el=element(doc,'button','',text);el.type='button';el.dataset.studioAdvancedAction=action;
+  el.title=text;el.setAttribute('aria-label',text);return el;
 }
 function numberField(doc,label,value,min,max){
   const el=element(doc,'input');el.type='number';el.min=String(min);el.max=String(max);
   el.step='10';el.value=String(value);el.style.cssText='width:70px;min-height:34px;border:1px solid #dbe2eb;border-radius:7px;padding:5px';
-  el.setAttribute('aria-label',label);return el;
+  el.setAttribute('aria-label',studioUiText(label,doc));return el;
 }
 function actionMenu(doc,label,items,kind){
   const details=element(doc,'details','p2lrn-context-menu');
   details.dataset.studioContextMenu=kind;
-  const summary=element(doc,'summary','',label);
+  const summary=element(doc,'summary','',studioUiText(label,doc));
   const popup=element(doc,'div','p2lrn-context-menu-pop');
   for(const [action,text] of items)popup.append(button(doc,text,action));
   details.append(summary,popup);return {details,popup};
@@ -48,7 +50,7 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
     throw new Error('Unified Studio context toolbar markup is missing.');
 
   const objectGroup=element(doc,'div','p2lrn-ribbon-group p2lrn-context-object');
-  objectGroup.setAttribute('role','group');objectGroup.setAttribute('aria-label','Posición, tamaño y orden del objeto');
+  objectGroup.setAttribute('role','group');objectGroup.setAttribute('aria-label',studioUiText('Posición, tamaño y orden del objeto',doc));
   objectGroup.append(actionMenu(doc,'Objeto',[
     ['left','Alinear izquierda'],['center','Centrar'],['right','Alinear derecha'],
     ['up','Adelantar'],['down','Atrasar'],['front','Traer al frente'],['back','Enviar al fondo'],
@@ -61,22 +63,24 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
   const size=actionMenu(doc,'Tamaño',[],'tamano');
   const widthInput=numberField(doc,'Ancho del elemento en píxeles',420,120,1600);
   const heightInput=numberField(doc,'Altura mínima del elemento en píxeles',100,40,1800);
-  size.popup.append(element(doc,'span','p2lrn-ribbon-caption','Ancho px'),widthInput,button(doc,'Aplicar ancho','width'));
-  size.popup.append(element(doc,'span','p2lrn-ribbon-caption','Alto px'),heightInput,button(doc,'Aplicar alto','height'));
+  size.popup.append(element(doc,'span','p2lrn-ribbon-caption',studioUiText('Ancho px',doc)),widthInput,button(doc,'Aplicar ancho','width'));
+  size.popup.append(element(doc,'span','p2lrn-ribbon-caption',studioUiText('Alto px',doc)),heightInput,button(doc,'Aplicar alto','height'));
   const diagramXInput=numberField(doc,'Posición horizontal del diagrama en porcentaje',0,0,100);
   const diagramYInput=numberField(doc,'Posición vertical del diagrama en porcentaje',0,0,100);
   const diagramWidthInput=numberField(doc,'Ancho del diagrama en porcentaje',20,0.05,100);
   const diagramHeightInput=numberField(doc,'Alto del diagrama en porcentaje',24,0.05,100);
   diagramXInput.step='0.1';diagramYInput.step='0.1';
   diagramWidthInput.step='0.05';diagramHeightInput.step='0.05';
-  size.popup.append(element(doc,'span','p2lrn-ribbon-caption','Ancho %'),diagramWidthInput,
+  const diagramSizeControls=[element(doc,'span','p2lrn-ribbon-caption',studioUiText('Ancho %',doc)),diagramWidthInput,
     button(doc,'Aplicar ancho porcentual','diagramWidth'),
-    element(doc,'span','p2lrn-ribbon-caption','Alto %'),diagramHeightInput,
-    button(doc,'Aplicar alto porcentual','diagramHeight'));
-  size.popup.append(element(doc,'span','p2lrn-ribbon-caption','X %'),diagramXInput,
+    element(doc,'span','p2lrn-ribbon-caption',studioUiText('Alto %',doc)),diagramHeightInput,
+    button(doc,'Aplicar alto porcentual','diagramHeight'),
+    element(doc,'span','p2lrn-ribbon-caption','X %'),diagramXInput,
     button(doc,'Aplicar X porcentual','diagramX'),
     element(doc,'span','p2lrn-ribbon-caption','Y %'),diagramYInput,
-    button(doc,'Aplicar Y porcentual','diagramY'));
+    button(doc,'Aplicar Y porcentual','diagramY')];
+  for(const field of diagramSizeControls)field.dataset.p2lrnDiagramSize='true';
+  size.popup.append(...diagramSizeControls);
   objectGroup.append(size.details);
   const corner=actionMenu(doc,'Esquinas',[],'esquinas');
   const cornerInput=numberField(doc,'Radio de esquina en píxeles',18,0,999);
@@ -229,6 +233,7 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
     if(redo)redo.disabled=!enabled||!history.canRedo();
   }
   function updateSelection({table=null,element:node=null}={}){
+    const selectionChanged=currentSelection!==node;
     currentSelection=node||null;
     const selected=Boolean(node);
     context.hidden=!selected;
@@ -238,7 +243,11 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
     else context.append(objectGroup,palette,tableGroup);
     const kind=table?'Tabla':node?.dataset.p2lrnLayout==='text-box'?'Cuadro de texto':
       node?.dataset.p2lrnLayout==='shape'?'Forma':'Bloque';
-    title.textContent='Editar '+kind.toLowerCase();
+    if(bar.dataset.p2lrnHosted==='true'){
+      const en=/^en(?:-|$)/i.test(doc.documentElement?.lang??'');
+      title.textContent=en?(table?'Table properties':'Block properties'):
+        (table?'Propiedades de la tabla':'Propiedades del bloque');
+    }else title.textContent='Editar '+kind.toLowerCase();
     tableGroup.hidden=!table;
     heightInput.disabled=Boolean(table);
     const canRotate=Boolean(node?.matches?.('[data-p2lrn-layout="shape"],[data-p2lrn-layout="text-box"],figure'));
@@ -257,6 +266,7 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
     const width=Math.round(node?.getBoundingClientRect()?.width||420);
     widthInput.value=String(Math.max(120,width));
     const isDiagram=['diagram-canvas','diagram-group'].includes(node?.parentElement?.dataset?.p2lrnLayout);
+    size.details.dataset.p2lrnDiagramMode=String(isDiagram);
     diagramXInput.disabled=!isDiagram;diagramYInput.disabled=!isDiagram;
     corner.details.hidden=!isDiagram;
     panel.details.hidden=!isDiagram||node?.dataset?.p2lrnLayout!=='text-box';
@@ -268,7 +278,10 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
     diagramHeightInput.value=String(Number.parseFloat(node?.style?.height)||24);
     diagramXInput.value=String(Number.parseFloat(node?.style?.left)||0);
     diagramYInput.value=String(Number.parseFloat(node?.style?.top)||0);
-    if(!formatTab.getAttribute('aria-selected')||formatTab.getAttribute('aria-selected')==='false')formatTab.click();
+    // Hosted Studio keeps the same inspector under Insert; the legacy host still uses Format.
+    const tabId=context.closest('[role=tabpanel]')?.getAttribute('aria-labelledby');
+    const selectionTab=tabId?[...bar.querySelectorAll('[role=tab]')].find(item=>item.id===tabId):formatTab;
+    if(selectionChanged&&selectionTab?.getAttribute('aria-selected')!=='true')selectionTab?.click();
   }
   updateSelection();
   function refresh(){
@@ -320,7 +333,7 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
   }
   function onAction(event){
     const target=event.target.closest?.('[data-studio-advanced-action]');
-    if(!target||!bar.contains(target))return;
+    if(!target||!context.contains(target))return;
     refresh();if(!objectTools)return;
     const action=target.dataset.studioAdvancedAction;
     const value=action==='panelInset'?Number(panelInsetInput.value):
@@ -372,7 +385,8 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
   root.addEventListener('input',onInput,true);
   root.addEventListener('keydown',onKeyDown,true);
   bar.addEventListener('click',onUndoClick,true);
-  bar.addEventListener('click',onAction);
+  // Selection actions live with their controls even when docked away from the ribbon.
+  context.addEventListener('click',onAction);
   return {
     refresh,recordChange,resetHistory,
     selectObject(node){refresh();return objectTools?.select(node);},
@@ -384,7 +398,7 @@ export function mountAdvancedStudioTools({bar,root,resolveSurface,onStatus=()=>{
       root.removeEventListener('input',onInput,true);
       root.removeEventListener('keydown',onKeyDown,true);
       bar.removeEventListener('click',onUndoClick,true);
-      bar.removeEventListener('click',onAction);
+      context.removeEventListener('click',onAction);
       context.removeEventListener('click',closeOtherMenus);
       root.removeEventListener('pointerdown',dismissOutside,true);
       root.removeEventListener('keydown',dismissEscape,true);

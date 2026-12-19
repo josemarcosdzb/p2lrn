@@ -31,8 +31,10 @@ function createMatchingHarness(source,{savedPairs={}}={}){
   const boundary=source.slice(start).search(/\n(?:export\s+)?function buildClassificationControls\(/);
   const end=boundary<0?-1:start+boundary+1;
   assert.ok(start>=0&&end>start,'matching scene constructor must exist');
+  const overlays=[];
   const ctor=runInNewContext(source.slice(start,end)+'\nbuildMatchingControls;',{
     el:(tag,attrs,text)=>new FakeElement(tag,attrs,text),
+    createMatchingLinks:({getLinks})=>({redraw:()=>overlays.push(Array.from(getLinks(),pair=>Array.from(pair)))}),
     playerUiText:(text)=>text,
     setText:(node,text)=>{node.textContent=String(text);},
     appendUniqueConnection,connectionKey,validateConnection,
@@ -62,17 +64,19 @@ function createMatchingHarness(source,{savedPairs={}}={}){
   };
   const status={textContent:''};
   const controller=ctor({trial,runtime,scene,status});
-  return {cables,controller,runtime,scene,status};
+  return {cables,controller,runtime,scene,status,overlays};
 }
 
 test('Completed matching cannot create a new rope when a solved option is clicked or dragged',async()=>{
   const source=await read('../web/renderers/questionnaire-3d.js');
   const h=createMatchingHarness(source);
-  const {controller,cables,runtime,status}=h;
+  const {controller,cables,runtime,status,overlays}=h;
+  assert.deepEqual(overlays.at(-1),[]);
   assert.equal(controller.interact({kind:'matching-left',id:'es'}),true);
   assert.equal(cables.temporary.length,1);
   assert.equal(controller.interact({kind:'matching-right',id:'ma'}),true);
   assert.equal(cables.permanent.length,1);
+  assert.deepEqual(overlays.at(-1),[['es','ma']]);
   assert.equal(cables.removed.length,1);
   // Selecting an already solved source must never create a new loose cable.
   controller.interact({kind:'matching-left',id:'es'});
@@ -88,6 +92,7 @@ test('Completed matching cannot create a new rope when a solved option is clicke
     assert.equal(controller.drag({kind:'matching-left',id},'start'),false);
   }
   assert.equal(cables.temporary.length,2,'no additional ropes after final pair');
+  assert.deepEqual(overlays.at(-1),[['es','ma'],['fr','pa']],'one visible link per completed pair');
   assert.equal(cables.removed.length,2,'both provisional ropes are cleaned up');
   assert.match(status.textContent,/completadas/);
   runtime.state.completed=true;
@@ -99,6 +104,7 @@ test('Restored matching result stays locked and does not create another rope',as
   const source=await read('../web/renderers/questionnaire-3d.js');
   const h=createMatchingHarness(source,{savedPairs:{es:'ma',fr:'pa'}});
   assert.equal(h.cables.permanent.length,2);
+  assert.deepEqual(h.overlays.at(-1),[['es','ma'],['fr','pa']]);
   h.controller.interact({kind:'matching-left',id:'es'});
   assert.equal(h.controller.drag({kind:'matching-left',id:'fr'},'start'),false);
   assert.equal(h.cables.temporary.length,0);

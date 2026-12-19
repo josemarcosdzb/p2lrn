@@ -1,5 +1,6 @@
 import {compositeNavigationForMode} from '../native-composite-core.js';
 import {studioUiText} from './studio-ui-i18n.js';
+import {mountInteractiveVideoEditor} from './interactive-video-editor.js';
 
 const node=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=studioUiText(text);return el;};
 const labeled=(label,control)=>{const wrap=node('label','q-field');wrap.append(node('span','q-label',label),control);return wrap;};
@@ -50,7 +51,10 @@ export function renderStructuredVisualEditor(container,options={}){
     head.querySelector('h2').textContent=value||kicker;
     if(!value)return;
     try{
-      const next=model.setStructuredTitle(activityId,value,payload);
+      const videoEditor=componentDescriptor?.authoring?.editor==='interactive-video';
+      const next=model.setStructuredTitle(activityId,value,payload,videoEditor?(payload.language||'es'):'es');
+      // The mounted timeline retains the live data object while the title changes.
+      if(videoEditor)next.data=payload.data;
       Object.keys(payload).forEach((key)=>delete payload[key]);Object.assign(payload,next);
       if(isComponent&&payload.component?.id==='https://p2lrn.org/component/callout'){
         payload.data??={};payload.data.heading=value;model.setStructuredJson(activityId,payload);
@@ -66,7 +70,9 @@ export function renderStructuredVisualEditor(container,options={}){
     const editor=componentDescriptor?.authoring?.editor||'generic';
     root.append(settings);
 
-    if(editor==='callout'){
+    if(editor==='interactive-video'){
+      mountInteractiveVideoEditor(root,{model,activityId,payload,onChange,onStatus});
+    }else if(editor==='callout'){
       if(payload.data.tone==='danger')payload.data.tone='warning';
       const tone=select(payload.data.tone||'info',[
         ['info','Información'],['note','Nota'],['warning','Aviso / importante'],['success','Éxito'],

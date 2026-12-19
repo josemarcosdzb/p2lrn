@@ -1,6 +1,7 @@
 import {MATCHING_RENDERER} from '../renderer-registry.js';
 import {el, setupGame, statusNode, stylesheets} from './game-common.js';
 import {playerUiText} from './ui-i18n.js';
+import {createMatchingLinks,matchingLinkColor} from '../matching-links.js';
 export {stylesheets};
 
 function derange(items) {
@@ -19,7 +20,6 @@ export async function render(options) {
   const {game, runtime, shell} = await setupGame({...options, rendererId: MATCHING_RENDERER});
   const pairs = game.data.pairs;
   const board = el('div', {class: 'p2lrn-match-board'});
-  const svg = el('svg', {class: 'p2lrn-match-connections', 'aria-hidden': 'true', focusable: 'false'});
   const columns = el('div', {class: 'p2lrn-match-grid'});
   const left = el('div', {class: 'p2lrn-match-column'});
   const right = el('div', {class: 'p2lrn-match-column'});
@@ -35,67 +35,23 @@ export async function render(options) {
   }
   const leftButtons = new Map();
   const rightButtons = new Map();
-  let resizeObserver = null;
-  let frame = 0;
-
-  const redraw = () => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      const rect = board.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      svg.setAttribute('viewBox', `0 0 ${rect.width} ${rect.height}`);
-      svg.replaceChildren();
-      for (const [id, target] of links) {
-        const l = leftButtons.get(id);
-        const r = rightButtons.get(target);
-        if (!l || !r) continue;
-        const lr = l.getBoundingClientRect();
-        const rr = r.getBoundingClientRect();
-        const x1 = lr.right - rect.left;
-        const y1 = lr.top + lr.height / 2 - rect.top;
-        const x2 = rr.left - rect.left;
-        const y2 = rr.top + rr.height / 2 - rect.top;
-        const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-        line.setAttribute('x1', String(x1));
-        line.setAttribute('y1', String(y1));
-        line.setAttribute('x2', String(x2));
-        line.setAttribute('y2', String(y2));
-        line.setAttribute('class', 'p2lrn-match-line');
-        const lineColor=['#2563eb','#a855f7','#059669','#d97706','#db2777'][pairs.findIndex(item=>item.id===id)%5];
-        line.style.stroke=lineColor;
-        const c1 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c1.setAttribute('cx', String(x1));
-        c1.setAttribute('cy', String(y1));
-        c1.setAttribute('r', '4');
-        c1.setAttribute('class', 'p2lrn-match-dot');
-        c1.style.fill=lineColor;
-        const c2 = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-        c2.setAttribute('cx', String(x2));
-        c2.setAttribute('cy', String(y2));
-        c2.setAttribute('r', '4');
-        c2.setAttribute('class', 'p2lrn-match-dot');
-        c2.style.fill=lineColor;
-        svg.append(line, c1, c2);
-      }
-    });
-  };
+  const lines=createMatchingLinks({board,columns,left:leftButtons,right:rightButtons,getLinks:()=>links});
 
   const refreshLinks = () => {
-    const colors=['#2563eb','#a855f7','#059669','#d97706','#db2777'];
     leftButtons.forEach((node,id)=>{
-      const linked=links.has(id),color=colors[pairs.findIndex(item=>item.id===id)%colors.length];
+      const linked=links.has(id),color=matchingLinkColor(pairs.findIndex(item=>item.id===id));
       node.classList.toggle('is-solved',linked);
       node.style.borderColor=linked?color:'';
       node.style.backgroundColor=linked?color+'18':'';
     });
     rightButtons.forEach((node,id)=>{
       const owner=[...links].find(([,target])=>target===id)?.[0];
-      const linked=Boolean(owner),color=colors[pairs.findIndex(item=>item.id===owner)%colors.length];
+      const linked=Boolean(owner),color=matchingLinkColor(pairs.findIndex(item=>item.id===owner));
       node.classList.toggle('is-solved',linked);
       node.style.borderColor=linked?color:'';
       node.style.backgroundColor=linked?color+'18':'';
     });
-    redraw();
+    lines.redraw();
   };
   const chooseLeft = (pair) => {
     if(runtime.state.completed)return;
@@ -167,8 +123,11 @@ export async function render(options) {
       try{button.releasePointerCapture(event.pointerId);}catch{}
       if(!moving||event.type==='pointercancel')return;
       ignoreClick=true;
-      const target=document.elementFromPoint(event.clientX,event.clientY)
-        ?.closest?.('[data-p2lrn-match-right]');
+      const root=board.getRootNode();
+      const hit=typeof root.elementFromPoint==='function'
+        ?root.elementFromPoint(event.clientX,event.clientY)
+        :document.elementFromPoint(event.clientX,event.clientY);
+      const target=hit?.closest?.('[data-p2lrn-match-right]');
       if(target&&board.contains(target)){
         const targetPair=pairs.find(item=>item.id===target.dataset.p2lrnMatchRight);
         if(targetPair){chooseLeft(pair);chooseRight(targetPair);}
@@ -204,23 +163,14 @@ export async function render(options) {
   });
   actions.append(finish);
   columns.append(left, right);
-  board.append(svg, columns);
+  board.append(columns);
   shell.append(board, status, actions);
 
-  if (typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(redraw);
-    resizeObserver.observe(board);
-    leftButtons.forEach((node) => resizeObserver.observe(node));
-    rightButtons.forEach((node) => resizeObserver.observe(node));
-  }
-  globalThis.addEventListener?.('resize', redraw);
   refreshLinks();
 
   const originalDestroy = runtime.destroy.bind(runtime);
   runtime.destroy = () => {
-    cancelAnimationFrame(frame);
-    resizeObserver?.disconnect();
-    globalThis.removeEventListener?.('resize', redraw);
+    lines.destroy();
     originalDestroy();
   };
   return runtime;

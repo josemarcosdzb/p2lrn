@@ -349,3 +349,36 @@ body.studio-doc-page .studio-guide-option-detail h4{font-size:1rem;line-height:1
 body.studio-doc-page .studio-guide-option-detail p{margin:0;font-size:.9rem;line-height:1.6;color:#304461}
 body.studio-doc-page .studio-guide-option-detail:target{outline:3px solid #1a65b4;outline-offset:3px}
 @media(max-width:720px){body.studio-doc-page .studio-guide-options-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Landing Studio: full-size real references near their explanations. */
+body.landing-page #studio-controles .studio-guide-gallery{grid-template-columns:minmax(0,1fr);gap:clamp(.85rem,2vw,1.35rem)}
+body.landing-page #studio-controles .studio-guide-card{padding:clamp(.6rem,1.6vw,1.2rem)}
+body.landing-page #studio-controles .studio-guide-source-preview{padding:0;border:0;border-top:1px solid #d5e0ed;border-radius:0}
+body.landing-page #studio-controles .studio-guide-source-preview>summary{padding:.45rem 0}
+body.landing-page #studio-controles .studio-guide-control-sample{min-width:0;min-height:0;padding:.3rem .6rem;border-color:#d8e2ee;border-radius:5px;background:#eef4fb;box-shadow:none}
+body.landing-page #studio-controles .studio-guide-control-group h4{margin:.5rem 0 .25rem}
+body.landing-page #studio-controles .studio-guide-readable-card figure{margin:.15rem 0 0}
+body.landing-page #studio-controles .studio-guide-readable-card figure img{max-height:none;object-fit:initial}
+body.landing-page #studio-controles .studio-guide-readable-card--compact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,390px);align-items:start;gap:1rem}
+body.landing-page #studio-controles .studio-guide-readable-card--compact figure{width:100%;max-width:365px;margin-inline:auto}
+body.landing-page #studio-controles .studio-guide-readable-card--compact img{width:100%;max-width:100%;height:auto}
+body.landing-page #studio-controles .studio-guide-image-link:focus-visible,
+body.landing-page #studio-video-real .studio-guide-video-chapters a:focus-visible{outline:3px solid #1658a5;outline-offset:3px}
+body.landing-page #studio-video-real .studio-guide-video{max-width:none}
+body.landing-page .studio-guide-reading-note{padding:.65rem .85rem;border-inline-start:3px solid #4482c5;background:#f0f6fc}
+body.landing-page .studio-guide-video-chapters{padding:.75rem 0 .25rem}
+body.landing-page .studio-guide-video-chapters ol{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem;margin:.5rem 0;padding:0;list-style:none}
+body.landing-page .studio-guide-video-chapters li{background:#fff;border:1px solid #cedded;border-radius:6px;padding:.7rem;min-width:0}
+body.landing-page .studio-guide-video-chapters a{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-weight:700}
+body.landing-page .studio-guide-video-chapters a span{font-variant-numeric:tabular-nums;padding:.15rem .33rem;border-radius:4px;background:#e8f1fb;color:#123963}
+body.landing-page .studio-guide-video-chapters p{font-size:.92rem;margin:.1rem 0 0}
+@media(max-width:700px){
+ body.landing-page #studio-controles .studio-guide-readable-card--compact,
+ body.landing-page .studio-guide-video-chapters ol{grid-template-columns:minmax(0,1fr)}
+ body.landing-page #studio-controles .studio-guide-control-sample{flex:0 1 auto}
+}
+
+body.landing-page #studio-controles .studio-guide-current-catalog{width:100%;max-width:885px;margin:.2rem auto 0}
+body.landing-page #studio-controles .studio-guide-current-catalog picture{display:block}
+body.landing-page #studio-controles .studio-guide-current-catalog figcaption{font-size:.92rem}

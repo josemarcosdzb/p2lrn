@@ -836,10 +836,11 @@ async function verifyAssemblyScatteredViewport(cdp){
 // A real Three.js canvas, not a mocked 3D diagram: dispatches browser pointer
 // and keyboard events against the same assembly controller used by Player.
 async function browserAssemblyInteraction(){
-  const [{createThreeGameScene},{buildAssemblyControls},{defaultAssembly}]=await Promise.all([
+  const [{createThreeGameScene},{buildAssemblyControls},{defaultAssembly},{Raycaster,Vector2}]=await Promise.all([
     import('/player/current/dist/game-3d/three-runtime.js'),
     import('/player/current/dist/renderers/assembly-3d.js'),
     import('/player/current/dist/assembly-3d-core.js'),
+    import('/player/current/dist/vendor/three.module.js'),
   ]);
   const canvas=document.createElement('canvas');
   canvas.id='p2lrn-assembly-live-qa';
@@ -898,8 +899,21 @@ async function browserAssemblyInteraction(){
       const from=screenPoint(source),rect=canvas.getBoundingClientRect();
       if(from.x<rect.left+15||from.x>rect.right-15||from.y<rect.top+15||from.y>rect.bottom-15)
         throw Error('Assembly piece not visible for pointer interaction');
-      const to={x:from.x+(from.x>rect.left+rect.width/2?-62:62),
-        y:from.y+(from.y>rect.top+rect.height/2?-20:20)};
+      const sx=from.x>rect.left+rect.width/2?-1:1,sy=from.y>rect.top+rect.height/2?-1:1;
+      const cages=[];
+      game.scene.traverse(node=>{
+        if(node.userData?.p2lrnInteraction?.kind==='assembly-target'&&node.userData.p2lrnCage?.box)
+          cages.push(node.userData.p2lrnCage.box);
+      });
+      const ray=new Raycaster();
+      const to=[[62*sx,20*sy],[62*sx,-20*sy],[-62*sx,20*sy],[0,62*sy],[0,-62*sy]]
+        .map(([dx,dy])=>({x:from.x+dx,y:from.y+dy}))
+        .find(point=>{
+          if(point.x<rect.left+15||point.x>rect.right-15||point.y<rect.top+15||point.y>rect.bottom-15)return false;
+          ray.setFromCamera(new Vector2((point.x-rect.left)/rect.width*2-1,1-(point.y-rect.top)/rect.height*2),game.camera);
+          return ray.intersectObjects(cages,false).length===0;
+        });
+      if(!to)throw Error('No empty target for unscored assembly movement');
       const before=source.position.clone();
       emit('pointerdown',from);
       emit('pointermove',to);
@@ -911,11 +925,37 @@ async function browserAssemblyInteraction(){
     }
     const firstDelta=movePiece();
     const secondDelta=movePiece();
-    // In third-person view a free release may overlap a different cage.
-    // That correctly reports a wrong target, but MUST keep the moved piece.
-    // The two measured displacements above are the actual persistence gate.
-    if(!/Pieza desplazada|La pieza no corresponde|La pieza debe situarse dentro|fuera de|Ajusta el centro/.test(status.textContent))
+
+    // These are deliberate free releases, outside every target volume.
+    if(!/Pieza desplazada/.test(status.textContent))
       throw Error('Assembly drag gave no meaningful placement feedback: '+status.textContent);
+    // Exercise click-pick and the cursor BEFORE release. The old hand-carry
+    // tests below alone cannot catch a piece that ignores mouse movement.
+    const pointerFrom=screenPoint(source),bounds=canvas.getBoundingClientRect();
+    const offsetX=pointerFrom.x>bounds.left+bounds.width/2?-42:42;
+    const offsetY=pointerFrom.y>bounds.top+bounds.height/2?-34:34;
+    const noJump=source.position.clone();
+    emit('pointerdown',pointerFrom);
+    emit('pointerup',pointerFrom);
+    if(source.position.distanceTo(noJump)>.1||!status.textContent.includes('Pieza en mano'))
+      throw Error('A click must pick up the piece without teleporting it: '+status.textContent);
+    function measureFollow(dx,dy){
+      canvas.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:81,
+        pointerType:'mouse',button:-1,buttons:0,clientX:pointerFrom.x+dx,clientY:pointerFrom.y+dy}));
+      const screen=screenPoint(source);
+      if(Math.hypot(screen.x-pointerFrom.x-dx,screen.y-pointerFrom.y-dy)>3)
+        throw Error('Picked assembly piece did not follow cursor in both axes: '+JSON.stringify({dx,dy,screen,pointerFrom}));
+    }
+    measureFollow(offsetX,0);
+    measureFollow(offsetX,offsetY);
+    canvas.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,code:'Escape',key:'Escape'}));
+    const stopped=source.position.clone();
+    {
+      canvas.dispatchEvent(new PointerEvent('pointermove',{bubbles:true,pointerId:81,
+        pointerType:'mouse',button:-1,buttons:0,clientX:pointerFrom.x,clientY:pointerFrom.y}));
+      if(source.position.distanceTo(stopped)>.01||patches.length)
+        throw Error('A released assembly piece moved or was scored.');
+    }
     const cameraBefore=game.camera.position.clone(),avatarBefore=avatar.position.clone();
     game.setMovementVector(0,1);
     await sleep(350);
@@ -1504,7 +1544,7 @@ async function verifyThreeMobileAndDesktopEntry(cdp){
   try{
     await cdp.send('Page.navigate',{url:APP_ORIGIN+'/demo/?src='+encodeURIComponent('/examples/game-ui-3d-mixed.p2lrn')});
     await waitForEval(cdp,"document.getElementById('demo-player')?.shadowRoot?.querySelectorAll('.p2lrn-nav button').length>0",'mobile 3D navigation',30000);
-    const mobile=await evalTop(cdp,"(async()=>{\n  const player=document.getElementById('demo-player'),root=player?.shadowRoot;\n  const wait=async(predicate,label)=>{\n    for(let i=0;i<240;i++){\n      if(predicate())return;\n      await new Promise(resolve=>setTimeout(resolve,70));\n    }\n    throw new Error('Mobile 3D timeout: '+label);\n  };\n  const open=await (async()=>{\n    await wait(()=>[...root.querySelectorAll('.p2lrn-nav button')].some(b=>b.textContent.includes('Laboratorio 3D QA')),'navigation');\n    return [...root.querySelectorAll('.p2lrn-nav button')].find(b=>b.textContent.includes('Laboratorio 3D QA'));\n  })();\n  open.click();\n  await wait(()=>root.querySelector('.p2lrn-3d-joystick')&&root.querySelector('.p2lrn-3d-directions'),'scene');\n  const stage=root.querySelector('.p2lrn-3d-stage');\n  const canvas=stage.querySelector('canvas');\n  const stick=stage.querySelector('.p2lrn-3d-joystick');\n  const knob=stick?.querySelector('.p2lrn-3d-joystick-knob');\n  const fallback=root.querySelector('.p2lrn-3d-fallback');\n  if(fallback)throw new Error('WebGL fell back while testing the mobile 3D scene');\n  if(getComputedStyle(stick).display==='none')throw new Error('Joystick is hidden on touch screen');\n  if(getComputedStyle(canvas).touchAction!=='none')throw new Error('Touch input is intercepted by page scrolling');\n  const alt=root.querySelector('.p2lrn-3d-alternative');\n  if(!getComputedStyle(alt).clipPath.includes('inset'))throw new Error('Legacy 3D button controls remain visible');\n  const initialInstruction=root.querySelector('.p2lrn-3d-directions').textContent;\n  if(!initialInstruction.includes('pedestal'))throw new Error('Missing ordering scene instruction');\n  const rect=stick.getBoundingClientRect();\n  const x=rect.left+rect.width/2,y=rect.top+rect.height/2;\n  const dispatch=(name,px,py)=>stick.dispatchEvent(new PointerEvent(name,{\n    bubbles:true,cancelable:true,pointerId:83,pointerType:'touch',button:0,\n    buttons:name==='pointerup'?0:1,clientX:px,clientY:py,\n  }));\n  dispatch('pointerdown',x,y);\n  dispatch('pointermove',x,y-44);\n  const activeKnob=knob.style.transform;\n  if(!activeKnob.includes('translate3d')||activeKnob==='translate3d(0,0,0)')\n    throw new Error('Touch joystick did not track thumb position');\n  dispatch('pointerup',x,y-44);\n  const neutral=new DOMMatrix(getComputedStyle(knob).transform);\n  if(Math.hypot(neutral.m41,neutral.m42)>0.5)\n    throw new Error('Touch joystick did not return to neutral: '+knob.style.transform);\n  const next=()=>[...root.querySelectorAll('.p2lrn-3d-trial .p2lrn-game-actions button')]\n    .find(button=>button.textContent==='Siguiente');\n  next().click();\n  await wait(()=>root.querySelector('.p2lrn-3d-directions')?.textContent.includes('azul'),'matching instruction');\n  next().click();\n  await wait(()=>root.querySelector('.p2lrn-3d-directions')?.textContent.includes('categoría'),'classification instruction');\n  return {\n    mobileViewport:innerWidth,stageWidth:stage.getBoundingClientRect().width,\n    joystickVisible:true,joystickMovesAndResets:true,touchAction:'none',\n    oldControlsVisuallyHidden:true,gameInstructions:['ordering','matching','classification'],\n    noMoveButtons:root.querySelectorAll('.p2lrn-3d-move-pad button').length===0,\n  };\n})()");
+    const mobile=await evalTop(cdp,"(async()=>{\n  const player=document.getElementById('demo-player'),root=player?.shadowRoot;\n  const wait=async(predicate,label)=>{\n    for(let i=0;i<240;i++){\n      if(predicate())return;\n      await new Promise(resolve=>setTimeout(resolve,70));\n    }\n    throw new Error('Mobile 3D timeout: '+label);\n  };\n  const open=await (async()=>{\n    await wait(()=>[...root.querySelectorAll('.p2lrn-nav button')].some(b=>b.textContent.includes('Laboratorio 3D QA')),'navigation');\n    return [...root.querySelectorAll('.p2lrn-nav button')].find(b=>b.textContent.includes('Laboratorio 3D QA'));\n  })();\n  open.click();\n  await wait(()=>root.querySelector('.p2lrn-3d-joystick')&&root.querySelector('.p2lrn-3d-directions'),'scene');\n  const stage=root.querySelector('.p2lrn-3d-stage');\n  const canvas=stage.querySelector('canvas');\n  const stick=stage.querySelector('.p2lrn-3d-joystick');\n  const knob=stick?.querySelector('.p2lrn-3d-joystick-knob');\n  const fallback=root.querySelector('.p2lrn-3d-fallback');\n  if(fallback)throw new Error('WebGL fell back while testing the mobile 3D scene');\n  if(getComputedStyle(stick).display==='none')throw new Error('Joystick is hidden on touch screen');\n  if(getComputedStyle(canvas).touchAction!=='none')throw new Error('Touch input is intercepted by page scrolling');\n  const alt=root.querySelector('.p2lrn-3d-alternative');\n  if(alt?.localName!=='details'||alt.open||!alt.querySelector('summary')?.checkVisibility()||alt.querySelector('.p2lrn-3d-accessible button, .p2lrn-3d-accessible select')?.checkVisibility())throw new Error('Accessible 3D controls must be discoverable but collapsed until requested');\n  const initialInstruction=root.querySelector('.p2lrn-3d-directions').textContent;\n  if(!initialInstruction.includes('pedestal'))throw new Error('Missing ordering scene instruction');\n  const rect=stick.getBoundingClientRect();\n  const x=rect.left+rect.width/2,y=rect.top+rect.height/2;\n  const dispatch=(name,px,py)=>stick.dispatchEvent(new PointerEvent(name,{\n    bubbles:true,cancelable:true,pointerId:83,pointerType:'touch',button:0,\n    buttons:name==='pointerup'?0:1,clientX:px,clientY:py,\n  }));\n  dispatch('pointerdown',x,y);\n  dispatch('pointermove',x,y-44);\n  const activeKnob=knob.style.transform;\n  if(!activeKnob.includes('translate3d')||activeKnob==='translate3d(0,0,0)')\n    throw new Error('Touch joystick did not track thumb position');\n  dispatch('pointerup',x,y-44);\n  const neutral=new DOMMatrix(getComputedStyle(knob).transform);\n  if(Math.hypot(neutral.m41,neutral.m42)>0.5)\n    throw new Error('Touch joystick did not return to neutral: '+knob.style.transform);\n  const next=()=>[...root.querySelectorAll('.p2lrn-3d-trial .p2lrn-game-actions button')]\n    .find(button=>button.textContent==='Siguiente');\n  next().click();\n  await wait(()=>root.querySelector('.p2lrn-3d-directions')?.textContent.includes('azul'),'matching instruction');\n  next().click();\n  await wait(()=>root.querySelector('.p2lrn-3d-directions')?.textContent.includes('categoría'),'classification instruction');\n  return {\n    mobileViewport:innerWidth,stageWidth:stage.getBoundingClientRect().width,\n    joystickVisible:true,joystickMovesAndResets:true,touchAction:'none',\n    accessibleControlsInitiallyCollapsed:true,gameInstructions:['ordering','matching','classification'],\n    noMoveButtons:root.querySelectorAll('.p2lrn-3d-move-pad button').length===0,\n  };\n})()");
     invariant(mobile.joystickVisible&&mobile.joystickMovesAndResets&&mobile.oldControlsVisuallyHidden&&mobile.noMoveButtons,'Mobile 3D QA failed: '+JSON.stringify(mobile));
     const screenshot=await captureElementVisualEvidence(cdp,'quest-3d-mobile-390px',"document.getElementById('demo-player')",{maxHeight:1400});
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});

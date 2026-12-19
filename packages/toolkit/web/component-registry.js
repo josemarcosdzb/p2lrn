@@ -1,5 +1,6 @@
 import {canonicalIdentifier} from './identifiers.js';
-import {CALLOUT_COMPONENT_RENDERER, TIMELINE_COMPONENT_RENDERER, CAPABILITY_ACTION_COMPONENT_RENDERER, COLLABORATION_COMPONENT_RENDERER} from './renderer-registry.js';
+import {CALLOUT_COMPONENT_RENDERER, TIMELINE_COMPONENT_RENDERER, CAPABILITY_ACTION_COMPONENT_RENDERER, COLLABORATION_COMPONENT_RENDERER, INTERACTIVE_VIDEO_RENDERER} from './renderer-registry.js';
+import {INTERACTIVE_VIDEO_COMPONENT, validateInteractiveVideoData} from './interactive-video-core.js';
 
 export const COMPONENT_RUNTIME_CONTRACT_VERSION = '1';
 export const CALLOUT_COMPONENT = 'https://p2lrn.org/component/callout';
@@ -352,6 +353,12 @@ export function createDefaultComponentRegistry() {
       initialData: {mode:'poll',room:'main',heading:'Votación en directo',prompt:'Elige una opción',options:[{id:'a',label:'Opción A'},{id:'b',label:'Opción B'}],allowChange:true,showResults:true,fallbackText:'La colaboración no está disponible. Puedes responder de forma individual.',required:false},
     },
     validateData: validateCollaborationV1,
+  });
+  registry.register({
+    id: INTERACTIVE_VIDEO_COMPONENT, componentVersion: '1',
+    rendererId: INTERACTIVE_VIDEO_RENDERER, targetDataVersion: '1',
+    authoring: {label:'Vídeo interactivo',description:'Pausa el vídeo para presentar preguntas en momentos concretos.',editor:'interactive-video',initialData:{video:null,markers:[]}},
+    validateData: validateInteractiveVideoData,
   });
   return registry;
 }

@@ -103,7 +103,7 @@
   close.addEventListener('click',()=>dialog.close());
   bar.append(title,close);
   const viewport=document.createElement('div');viewport.className='studio-doc-lightbox-viewport';
-  const image=document.createElement('img');viewport.append(image);
+  const image=document.createElement('img');image.alt='';viewport.append(image);
   const foot=document.createElement('div');foot.className='studio-doc-lightbox-foot';
   const original=document.createElement('a');original.target='_blank';original.rel='noopener noreferrer';
   original.textContent=english?'Open original image in a new tab':'Abrir imagen original en otra pestaña';
@@ -124,4 +124,28 @@
   }
   dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
   dialog.addEventListener('close',()=>{image.removeAttribute('src');previous?.focus();previous=null});
+})();
+
+
+/* The original tour remains the source; chapter links also work without enhancement. */
+(() => {
+  const section = document.querySelector('#studio-video-real');
+  const video = section?.querySelector('video');
+  if (!video) return;
+  for (const link of section.querySelectorAll('[data-studio-video-time]')) {
+    link.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const second = Number(link.dataset.studioVideoTime);
+      if (!Number.isFinite(second) || second < 0 || !video.currentSrc && !video.querySelector('source[src]')) return;
+      try {
+        video.currentTime = second;
+      } catch {
+        return;
+      }
+      event.preventDefault();
+      video.focus({preventScroll:true});
+      video.scrollIntoView({block:'nearest'});
+      void video.play().catch(() => {});
+    });
+  }
 })();

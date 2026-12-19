@@ -8,8 +8,8 @@ import {run,capabilities} from './p2lrn_official.mjs';
 const rootIndex=process.argv.indexOf('--root');
 const root=rootIndex>=0?resolve(process.argv[rootIndex+1]):process.cwd();
 const env=await capabilities(root);
-assert.ok(env.compatibleNode&&env.packages.toolkit.installed&&env.packages.toolkit.exact,
- 'Toolkit must be compiled and match the exact tested release');
+assert.ok(env.compatibleNode&&env.packages.toolkit.installed&&env.packages.toolkit.compatible,
+ 'Toolkit must be compiled and match one of the tested versions');
 const dir=await mkdtemp(join(tmpdir(),'p2lrn-skill-official-'));
 try{
  const plan=join(dir,'plan.json'),original=join(dir,'original.p2lrn');
@@ -31,5 +31,5 @@ try{
  const doc=join(dir,'apuntes.txt');await writeFile(doc,'Lección de demostración');
  assert.ok((await run(['read-document',doc,'--root',root])).document);
  await assert.rejects(()=>run(['build',join(dir,'editado'),original,'--root',root]),/sobrescribir/);
- console.log('OFFICIAL_SKILL_TOOLKIT_E2E_OK '+JSON.stringify({version:env.expected.toolkit,contentRoot:result.contentRoot}));
+ console.log('OFFICIAL_SKILL_TOOLKIT_E2E_OK '+JSON.stringify({version:env.packages.toolkit.version,contentRoot:result.contentRoot}));
 }finally{await rm(dir,{recursive:true,force:true})}

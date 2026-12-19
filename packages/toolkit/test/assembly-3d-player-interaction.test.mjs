@@ -226,3 +226,33 @@ test('assembly click-to-carry uses the same single held object and persistent re
     assert.deepEqual(c.runtime.getGameState(key,null)['piece-1'].position,to);
   }finally{c.restore();}
 });
+
+test('assembly corrects screen drag depth only for an actually hit matching cage',async()=>{
+  const fixture=sceneFixture(),projected=[];
+  let centered=false;
+  fixture.scene.projectAssemblyDepth=(position,destination)=>{
+    projected.push({position,destination});
+    // A real projection can still be laterally misaligned and must fail.
+    return centered?[...destination]:[destination[0]+5,destination[1],destination[2]];
+  };
+  const ctx=await setup({fixture});
+  try{
+    const id='piece-1',mesh='assembly:'+id;
+    const start=ctx.positions.get(mesh).position;
+    const a=[17,1,17], b=[16,1,16], c=[15,1,15];
+    drag(ctx.controls,id,start,a,where('target-2'));
+    assert.equal(projected.length,0,'a wrong cage never grants depth correction');
+    assert.equal(ctx.patches.length,0);
+    drag(ctx.controls,id,a,b,where('target-1'));
+    assert.equal(projected.length,1);
+    assert.deepEqual(ctx.positions.get(mesh).position,b,'an off-center drop stays at release');
+    assert.equal(ctx.patches.length,0,'screen misalignment still does not score');
+    centered=true;
+    ctx.controls.drag(hit(id),'start',{position:b});
+    ctx.controls.drag(hit(id),'end',{position:c,target:where('target-2'),
+      targetAlternatives:[where('target-2'),where('target-1')]});
+    assert.equal(projected.length,2,'a genuine hit is allowed through an overlapping cage');
+    assert.deepEqual(ctx.patches,[{questionId:'q1',patch:{kind:'classification-set',itemId:id,categoryId:'target-1'}}]);
+    assert.match(ctx.status.textContent,/encajada correctamente/);
+  }finally{ctx.restore();}
+});
