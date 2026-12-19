@@ -18,8 +18,6 @@
   sampleNotice.setAttribute('aria-live','polite');
   sampleNotice.hidden=true;
   document.querySelector('.viewer-workbench')?.before(sampleNotice);
-  const menu=document.querySelector('[data-menu]');
-  const nav=document.getElementById('nav');
   const fields={package:document.querySelector('[data-inspect-package]'),format:document.querySelector('[data-inspect-format]'),version:document.querySelector('[data-inspect-version]'),integrity:document.querySelector('[data-inspect-integrity]'),transport:document.querySelector('[data-inspect-transport]'),entrypoints:document.querySelector('[data-inspect-entrypoints]'),profiles:document.querySelector('[data-inspect-profiles]'),renderer:document.querySelector('[data-inspect-renderer]'),entity:document.querySelector('[data-inspect-entity]'),representation:document.querySelector('[data-inspect-representation]')};
   const params=new URLSearchParams(location.search);
   // The same official viewer supports a compact presentation when embedded
@@ -33,6 +31,7 @@
   // External runtime hosts are optional and explicitly requested, never a prerequisite for the viewer.
   const automaticRuntime=params.get('runtime')!=='isolated';
   let paused=false,records=[],catalog=[],catalogDefault=null,currentSource=null,loadSequence=0;
+  let playbackGeneration=0,playbackRoot=null;
   const localPackages=new Map(); // The value is a browser-minted object URL, never a server upload.
   const MAX_EVENTS=200;
   // Keep the default opaque sandbox. A separate HTTPS runtime is opt-in.
@@ -76,6 +75,23 @@
     if(!['http:','https:'].includes(url.protocol))throw new Error("Sólo se admiten los paquetes seleccionados del equipo y URLs HTTP/HTTPS del catálogo.");
     return url.href;
   }
+  function updateLanguageLinks(src,renderer){
+    // Share only catalog assets on this site, not local blobs, external
+    // URLs, or arbitrary query parameters from the current address.
+    const url=new URL(src,location.href);
+    const inCatalog=url.origin===location.origin&&!url.search&&!url.hash&&
+      url.pathname.startsWith('/examples/')&&catalog.some(item=>item.url===url.pathname||item.url===url.href);
+    for(const link of document.querySelectorAll('.language-switch a[hreflang]')){
+      const target=new URL(link.href,location.href);
+      if(target.origin!==location.origin||!['/demo/','/en/demo/'].includes(target.pathname))continue;
+      target.search='';
+      if(inCatalog){
+        target.searchParams.set('src',url.pathname);
+        if(renderer)target.searchParams.set('renderer',renderer);
+      }
+      link.href=target.pathname+target.search+target.hash;
+    }
+  }
   const sourceName=(src)=>localPackages.get(src)?.name||
     new URL(src,location.href).pathname.split('/').filter(Boolean).at(-1)||src;
   function updateLocalSummary(selected=null){
@@ -83,7 +99,7 @@
     const count=localPackages.size;
     fileSummary.textContent=count
       ? (selected
-        ? selected+' · '+count+" paquete(s) del equipo disponibles en el selector."
+        ? selected+' · '+count+" paquete(s) del equipo disponibles en el selector. Si cambias el idioma del sitio, vuelve a abrir el archivo local."
         : count+" paquete(s) del equipo disponibles en el selector.")
       : "Selecciona archivos .p2lrn del equipo. Se abren en este navegador; no se envían al servidor.";
   }
@@ -183,9 +199,10 @@
     updateSourceNotice(item);return item;
   }
   async function inspect(src){
-    setField('integrity',"verificando…");
     const api=await window.P2LRNReady;
-    const pkg=await api.openPackageURL(src);
+    return api.openPackageURL(src);
+  }
+  function showInspection(src,pkg){
     const manifest=pkg.manifest||{};
     setField('package',manifest.packageId||sourceName(src));
     setField('format',manifest.format||'—');
@@ -201,27 +218,36 @@
     try{src=normalizeSource(source??currentSource??sample.value);}
     catch(error){setState('ERROR',error.message);write('source-error',{message:error.message});return;}
     const generation=++loadSequence;
+    playbackGeneration=0;
+    playbackRoot=null;
     currentSource=src;
     startHint.hidden=src!==new URL(beginnerSource,location.href).href;
     const local=localPackages.get(src);
     const renderer=rendererSelect.value.trim();
+    updateLanguageLinks(src,renderer);
     // Renderer and source are applied atomically by the Player below.
     setState('LOADING',"Cargando paquete");
     label.textContent=sourceName(src);
     updateLocalSummary(local?.name||null);
+    for(const key of ['package','format','version','transport','entrypoints','profiles'])setField(key,null);
+    setField('integrity',"verificando…");
     setField('renderer',renderer||"automático");
     setField('entity','—');
     setField('representation','—');
     write('load',{src:local?'local-file':src,name:sourceName(src),renderer:renderer||null});
     try{
-      await inspect(src);
+      const pkg=await inspect(src);
       if(generation!==loadSequence)return;
+      showInspection(src,pkg);
+      playbackGeneration=generation;
+      playbackRoot=pkg.manifest?.integrity?.contentRoot??null;
       if(typeof player.loadSource==='function')await player.loadSource(src,{node:null,renderer:renderer||null});
       else{
         if(renderer)player.setAttribute('renderer',renderer);else player.removeAttribute('renderer');
         if(player.getAttribute('src')===src)await player.reload();
         else player.setAttribute('src',src);
       }
+      if(generation!==loadSequence)return;
       const next=new URL(location.href);
       // Blob URLs do not survive navigation and must not be published as links.
       if(local)next.searchParams.delete('src');
@@ -232,6 +258,7 @@
       selectCatalogEntry(src);
     }catch(error){
       if(generation!==loadSequence)return;
+      setField('integrity',null);
       setState('ERROR',"No se pudo abrir o verificar el paquete");
       write('load-error',{name:sourceName(src),message:error?.message||String(error)});
     }
@@ -282,11 +309,35 @@
   pauseButton?.addEventListener('click',()=>{paused=!paused;pauseButton.textContent=paused?'Reanudar':'Pausar';});
   copyLogButton?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(log.textContent||'');const before=copyLogButton.textContent;copyLogButton.textContent='Copiado';setTimeout(()=>{copyLogButton.textContent=before;},1200);}catch{}});
 
-  for(const name of ['p2lrn:ready','p2lrn:rendered','p2lrn:activityready','p2lrn:xapi','p2lrn:score','p2lrn:statechange','p2lrn:complete','p2lrn:progressionchange','p2lrn:error']){player.addEventListener(name,(event)=>{write(name,event.detail);if(name==='p2lrn:ready')setState('READY','Paquete verificado; comprobando contenido');if(name==='p2lrn:rendered'){globalThis.P2LRNRecordConversion?.('player_course_rendered');setState('RENDERED','Contenido renderizado');setField('renderer',event.detail?.rendererId);setField('entity',event.detail?.entityId||event.detail?.context?.entityId);setField('representation',event.detail?.representationId);}if(name==='p2lrn:activityready')setState('RENDERED','Actividad externa preparada');if(name==='p2lrn:error')setState('ERROR','Error de reproducción');});}
+  for(const name of ['p2lrn:ready','p2lrn:rendered','p2lrn:activityready','p2lrn:xapi','p2lrn:score','p2lrn:statechange','p2lrn:complete','p2lrn:progressionchange','p2lrn:error']){
+    player.addEventListener(name,(event)=>{
+      if(playbackGeneration!==loadSequence||!playbackGeneration)return;
+      const detail=event.detail??{};
+      const contentRoot=detail.context?.contentRoot??detail.contentRoot;
+      if(name!=='p2lrn:error'&&contentRoot&&playbackRoot&&contentRoot!==playbackRoot)return;
+      write(name,detail);
+      if(name==='p2lrn:ready'){
+        // Native content can render before the package-ready event.
+        if(state.dataset.state==='loading')setState('READY','Paquete verificado');
+      }
+      if(name==='p2lrn:rendered'){
+        globalThis.P2LRNRecordConversion?.('player_course_rendered');
+        const renderer=detail.rendererId;
+        // An external frame can exist before its learner-facing activity is ready.
+        if(/^https:\/\/p2lrn\.org\/renderer\/(?:h5p|scorm|package)\/runtime$/u.test(renderer??'')){
+          if(state.dataset.state!=='rendered')setState('READY','Paquete verificado; esperando la actividad externa');
+        }else setState('RENDERED','Contenido mostrado');
+        setField('renderer',renderer);
+        setField('entity',detail.entityId||detail.context?.entityId);
+        setField('representation',detail.representationId);
+      }
+      if(name==='p2lrn:activityready')setState('RENDERED','Actividad externa preparada');
+      if(name==='p2lrn:error')setState('ERROR','Error de reproducción');
+    });
+  }
 
-  async function boot(){try{const api=await window.P2LRNReady;write('runtime',{status:'registered',version:api?.version||globalThis.P2LRN?.version});if(!automaticRuntime)await configureIsolatedRuntime(api);else write('runtime-host',{status:'automatic-opaque',applicationOrigin:location.origin});try{const response=await fetch('/examples/catalog.json',{cache:'no-store'});if(response.ok)populateCatalog(await response.json());}catch(error){write('catalog-error',{message:error?.message||String(error)});}if(globalThis.P2LRN?.installServiceWorker){setState('BRIDGE','Preparando recursos verificados');const pageBridge=await globalThis.P2LRN.installServiceWorker({url:'/p2lrn-sw.js',scope:'/'});const bridge=await globalThis.P2LRN.installServiceWorker({url:'/p2lrn-sw.js',scope:'/__p2lrn__/'});write('virtual-resource-bridge',{status:'ready',pageScope:pageBridge?.scope??'/',resourceScope:bridge?.scope??'/__p2lrn__/',controlled:Boolean(navigator.serviceWorker.controller)});}rendererSelect.value=[...rendererSelect.options].some((option)=>option.value===initialRenderer)?initialRenderer:'';const start=initialSrc||beginnerSource||catalogDefault||catalog[0]?.url;const item=selectCatalogEntry(start);if(!initialRenderer&&item?.rendererId)rendererSelect.value=item.rendererId;await load(start);}catch(error){write('boot-error',{message:error?.message||String(error)});setState('ERROR','Error preparando el visor');}}
+  async function boot(){try{const api=await window.P2LRNReady;write('runtime',{status:'registered',version:api?.version||globalThis.P2LRN?.version});if(!automaticRuntime)await configureIsolatedRuntime(api);else write('runtime-host',{status:'automatic-opaque',applicationOrigin:location.origin});try{const response=await fetch('/examples/catalog.json',{cache:'no-store'});if(response.ok)populateCatalog(await response.json());}catch(error){write('catalog-error',{message:error?.message||String(error)});}if(globalThis.P2LRN?.installServiceWorker){if(loadSequence===0)setState('BRIDGE','Preparando recursos verificados');const pageBridge=await globalThis.P2LRN.installServiceWorker({url:'/p2lrn-sw.js',scope:'/'});const bridge=await globalThis.P2LRN.installServiceWorker({url:'/p2lrn-sw.js',scope:'/__p2lrn__/'});write('virtual-resource-bridge',{status:'ready',pageScope:pageBridge?.scope??'/',resourceScope:bridge?.scope??'/__p2lrn__/',controlled:Boolean(navigator.serviceWorker.controller)});}if(loadSequence>0)return;rendererSelect.value=[...rendererSelect.options].some((option)=>option.value===initialRenderer)?initialRenderer:'';const start=initialSrc||beginnerSource||catalogDefault||catalog[0]?.url;const item=selectCatalogEntry(start);if(!initialRenderer&&item?.rendererId)rendererSelect.value=item.rendererId;await load(start);}catch(error){write('boot-error',{message:error?.message||String(error)});if(loadSequence===0)setState('ERROR','Error preparando el visor');}}
   void boot();
 
-  const closeMenu=()=>{nav?.classList.remove('is-open');menu?.setAttribute('aria-expanded','false');if(menu)menu.textContent='Menú';};
-  if(menu&&nav){menu.addEventListener('click',()=>{const open=nav.classList.toggle('is-open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'Cerrar':'Menú';});document.addEventListener('keydown',(event)=>{if(event.key==='Escape')closeMenu();});}
+  // Shared site navigation owns mobile menu toggling and keyboard handling.
 })();

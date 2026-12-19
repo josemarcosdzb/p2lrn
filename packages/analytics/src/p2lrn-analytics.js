@@ -3,6 +3,7 @@ import {
   ANALYTICS_DATASET_SCHEMA,
   normalizeAnalyticsDataset,
   computeAnalyticsSnapshot,
+  scopeAnalyticsSnapshot,
   filterAnalyticsDataset,
   analyticsToCsv,
   analyticsDatasetFromResultFiles,
@@ -23,17 +24,17 @@ const duration=(value,locale='es-ES')=>{
   if(hours>=1)return new Intl.NumberFormat(locale,{maximumFractionDigits:1}).format(hours)+' h';
   return new Intl.NumberFormat(locale,{maximumFractionDigits:0}).format(ms/60_000)+' min';
 };
-const dateText=(value,locale='es-ES')=>{
+const dateText=(value,locale='es-ES',timeZone)=>{
   if(!value)return '—';
   const date=new Date(value);
   if(Number.isNaN(date.getTime()))return '—';
-  return new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short',year:'numeric'}).format(date);
+  return new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short',year:'numeric',timeZone}).format(date);
 };
 const shortDate=(value,locale='es-ES')=>{
   if(!value)return '';
   const date=new Date(value);
   if(Number.isNaN(date.getTime()))return '';
-  return new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short'}).format(date);
+  return new Intl.DateTimeFormat(locale,{day:'2-digit',month:'short',timeZone:'UTC'}).format(date);
 };
 const download=(name,text,type='text/csv;charset=utf-8')=>{
   if(!globalThis.document||!globalThis.URL)return;
@@ -70,6 +71,7 @@ const css=`:host{
 .control{display:grid;gap:4px;min-width:0}.control label{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#667085}
 .control input,.control select{width:100%;height:38px;border:1px solid #d0d5dd;border-radius:9px;padding:0 10px;background:#fff;color:#101828;outline:none}.control input:focus,.control select:focus{border-color:#7891ef;box-shadow:0 0 0 3px rgba(69,104,232,.12)}
 .action-row{display:flex;align-items:end;gap:7px}.icon-button,.export-button{height:38px;border:1px solid #d0d5dd;border-radius:9px;background:#fff;padding:0 12px;color:#344054;font-weight:700}.export-button{background:#101828;color:#fff;border-color:#101828}
+.filter-note{margin:0;padding:7px 16px 10px;background:#fff;color:#475467;font-size:12px;border-bottom:1px solid var(--pa-line)}
 .tabs{display:flex;gap:4px;padding:8px 16px;border-bottom:1px solid var(--pa-line);background:#fff;overflow:auto}.tab{border:0;border-radius:8px;background:transparent;padding:8px 11px;color:#667085;font-size:12px;font-weight:700;white-space:nowrap}.tab[aria-current=true]{background:#eef2ff;color:#2f4bc6}
 .main{padding:18px}.kpis{display:grid;grid-template-columns:repeat(6,minmax(120px,1fr));gap:10px;margin-bottom:14px}.kpi{padding:15px;border:1px solid var(--pa-line);border-radius:13px;background:#fff;min-width:0}.kpi span{display:block;color:#667085;font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase}.kpi strong{display:block;margin-top:7px;font-size:25px;line-height:1;letter-spacing:-.04em}.kpi small{display:block;margin-top:7px;color:#98a2b3;font-size:10px}.kpi.alert strong{color:var(--pa-bad)}
 .grid-2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(300px,.85fr);gap:14px}.panel{border:1px solid var(--pa-line);border-radius:13px;background:#fff;overflow:hidden;min-width:0}.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:14px 15px;border-bottom:1px solid #eef0f3}.panel-head h2{margin:0;font-size:14px}.panel-head p{margin:3px 0 0;color:#667085;font-size:11px}.panel-body{padding:14px 15px}
@@ -116,7 +118,10 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
   #dataset=normalizeAnalyticsDataset({});
   #dataSource=null;
   #importedResults=[];
-  #snapshot=computeAnalyticsSnapshot(this.#dataset);
+  #baseSnapshot=computeAnalyticsSnapshot(this.#dataset);
+  #snapshot=this.#baseSnapshot;
+  #activityEvents=[];
+  #recentEvents=[];
   #root=null;
   #connected=false;
   #loading=false;
@@ -156,7 +161,7 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
   set view(value){this.setAttribute('view',String(value||'overview'));}
   get courseId(){return this.getAttribute?.('course-id')||'';}
   set courseId(value){if(value)this.setAttribute('course-id',value);else this.removeAttribute('course-id');}
-  get period(){return this.getAttribute?.('period')||'14';}
+  get period(){const period=this.getAttribute?.('period');return ['7','14','30','90'].includes(period)?period:'14';}
   set period(value){this.setAttribute('period',String(value||'14'));}
   get locale(){return this.getAttribute?.('locale')||(/^en(?:-|$)/i.test(String(this.ownerDocument?.documentElement?.lang??''))?'en-US':'es-ES');}
   set locale(value){this.setAttribute('locale',String(value||'es-ES'));}
@@ -191,8 +196,7 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
   selectLearner(id){this.#selected={type:'learner',id:String(id)};this.#render();}
   selectCourse(id){this.#selected={type:'course',id:String(id)};this.#render();}
   exportCsv(kind='learners'){
-    const snapshot=kind==='learners'||kind==='grades'?this.#scopedLearnerSnapshot():this.#snapshot;
-    const csv=analyticsToCsv(snapshot,{kind,locale:this.locale});
+    const csv=analyticsToCsv(this.#snapshot,{kind,locale:this.locale,localizedHeaders:true});
     download('p2lrn-analytics-'+kind+'.csv',csv);
     this.dispatchEvent(new CustomEvent('p2lrn-analytics-export',{detail:{kind},bubbles:true,composed:true}));
     return csv;
@@ -209,7 +213,10 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
     const checked=await Promise.all(entries.map(async(file)=>{
       const raw=file&&typeof file.text==='function'?await file.text():file;
       const {verifyOfflineResultIntegrity}=await import('./model.js');
-      const check=await verifyOfflineResultIntegrity(raw);
+      let check;
+      try{check=await verifyOfflineResultIntegrity(raw);}catch(error){
+        throw new Error('Un archivo .p2lrn-result no supera SHA-256.',{cause:error});
+      }
       if(!check.valid)throw new Error('Un archivo .p2lrn-result no supera SHA-256.');
       return check;
     }));
@@ -240,9 +247,21 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
   #recompute(render=true){
     const selectedCourse=this.courseId;
     const filtered=selectedCourse?filterAnalyticsDataset(this.#dataset,{courseId:selectedCourse}):this.#dataset;
-    const days=Math.max(7,Math.min(90,Number(this.period)||14));
-    this.#snapshot=computeAnalyticsSnapshot(filtered,{activityDays:days});
+    this.#baseSnapshot=computeAnalyticsSnapshot(filtered,{activityDays:Number(this.period)});
+    this.#applyFilters();
     if(render)this.#render();
+  }
+  #applyFilters(){
+    this.#snapshot=scopeAnalyticsSnapshot(this.#baseSnapshot,{
+      query:this.#query,risk:this.#risk,locale:this.locale,
+    });
+    const dates=new Set(this.#snapshot.activity.map(day=>day.date));
+    this.#activityEvents=this.#snapshot.dataset.events.filter(event=>dates.has(event.timestamp.slice(0,10)));
+    this.#recentEvents=[...this.#activityEvents].sort((a,b)=>Date.parse(b.timestamp)-Date.parse(a.timestamp));
+    if(this.#selected){
+      const records=this.#selected.type==='learner'?this.#snapshot.learners:this.#snapshot.courses;
+      if(!records.some(record=>record.id===this.#selected.id))this.#selected=null;
+    }
   }
   #onClick(event){
     const button=event.target.closest?.('button,a');
@@ -266,10 +285,10 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
       if(files.length)this.importOfflineResults(files).catch((error)=>{this.#error=String(error?.message??error);this.#render();});
       else{this.#error='No se seleccionaron archivos .p2lrn-result.';this.#render();}
     }
-    else if(target.matches?.('[data-query]')){if(event.type==='input'){this.#query=target.value;this.#learnerPage=1;this.#gradePage=1;this.#renderContent();}}
+    else if(target.matches?.('[data-query]')){if(event.type==='input'){this.#query=target.value;this.#learnerPage=1;this.#gradePage=1;this.#applyFilters();this.#renderContent();}}
     else if(target.matches?.('[data-course-filter]')){if(event.type==='change'){this.#learnerPage=1;this.#gradePage=1;this.courseId=target.value;}}
-    else if(target.matches?.('[data-risk-filter]')){if(event.type==='change'){this.#risk=target.value;this.#learnerPage=1;this.#gradePage=1;this.#renderContent();}}
-    else if(target.matches?.('[data-period]'))this.period=target.value;
+    else if(target.matches?.('[data-risk-filter]')){if(event.type==='change'){this.#risk=target.value;this.#learnerPage=1;this.#gradePage=1;this.#applyFilters();this.#renderContent();}}
+    else if(target.matches?.('[data-period]')&&event.type==='change')this.period=target.value;
   }
   #emitSelection(type,id){this.dispatchEvent(new CustomEvent('p2lrn-analytics-select',{detail:{type,id},bubbles:true,composed:true}));}
   #paginate(rows,kind){
@@ -285,7 +304,9 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
     return '<div class="pager"><span>Mostrando '+integer(state.start+1,this.locale)+'–'+integer(state.end,this.locale)+' de '+integer(state.total,this.locale)+'</span><div><button class="icon-button" type="button" data-page-kind="'+kind+'" data-page-dir="-1" '+(state.page<=1?'disabled':'')+'>Anterior</button><span>Página '+integer(state.page,this.locale)+' / '+integer(state.totalPages,this.locale)+'</span><button class="icon-button" type="button" data-page-kind="'+kind+'" data-page-dir="1" '+(state.page>=state.totalPages?'disabled':'')+'>Siguiente</button></div></div>';
   }
   #courseOptions(){
-    return ['<option value="">Todos los cursos</option>',...this.#dataset.courses.map((course)=>'<option value="'+attr(course.id)+'" '+(course.id===this.courseId?'selected':'')+'>'+esc(course.title)+'</option>')].join('');
+    const missing=this.courseId&&!this.#dataset.courses.some(course=>course.id===this.courseId);
+    const unavailable=missing?['<option value="'+attr(this.courseId)+'" selected disabled>Curso no disponible</option>']:[];
+    return ['<option value="">Todos los cursos</option>',...unavailable,...this.#dataset.courses.map((course)=>'<option value="'+attr(course.id)+'" '+(course.id===this.courseId?'selected':'')+'>'+esc(course.title)+'</option>')].join('');
   }
   #tabs(){
     const tabs=[['overview','Resumen'],['learners','Alumnos'],['courses','Cursos'],['grades','Notas'],['activity','Actividad']];
@@ -316,31 +337,6 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
     const risks=this.#snapshot.learners.filter((item)=>item.risk.level!=='none').slice(0,6).map((item)=>'<div class="risk-item"><div class="avatar">'+esc(initials(item.learner.name))+'</div><div class="item-copy"><strong>'+esc(item.learner.name)+'</strong><span>'+esc(item.risk.reasons.map((reason)=>reason.label).join(' · '))+'</span></div><span class="badge '+item.risk.level+'">'+esc(riskLabel(item.risk.level))+'</span></div>').join('')||'<div class="empty" style="min-height:150px"><div><strong>Sin señales activas</strong><span>No hay alumnos que cumplan las reglas configuradas.</span></div></div>';
     return this.#kpis()+'<div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>Rendimiento por curso</h2><p>Progreso medio y nota oficial media</p></div></div><div class="panel-body"><div class="course-bars">'+courseBars+'</div></div></section><section class="panel"><div class="panel-head"><div><h2>Actividad reciente</h2><p>Eventos P2LRN durante '+esc(this.period)+' días</p></div></div><div class="panel-body">'+this.#activityChart()+'</div></section><section class="panel"><div class="panel-head"><div><h2>Señales de seguimiento</h2><p>Reglas visibles, no predicción opaca</p></div></div><div class="panel-body"><div class="risk-list">'+risks+'</div></div></section><section class="panel"><div class="panel-head"><div><h2>Últimos eventos</h2><p>Actividad normalizada del Player/Host</p></div></div><div class="panel-body">'+this.#eventList(7)+'</div></section></div>';
   }
-  #filteredLearners(){
-    const q=this.#query.trim().toLocaleLowerCase(this.locale);
-    return this.#snapshot.learners.filter((item)=>{
-      if(this.#risk!=='all'&&item.risk.level!==this.#risk)return false;
-      if(!q)return true;
-      return [item.learner.name,item.learner.email,item.learner.group,item.learner.cohort,item.learner.id].some((value)=>String(value??'').toLocaleLowerCase(this.locale).includes(q));
-    });
-  }
-  #scopedLearnerSnapshot(){
-    // Search and risk filters apply to learner records and grades, including CSV.
-    // Never export students omitted from the visible learner selection.
-    const permitted=new Set(this.#filteredLearners().map(item=>item.id));
-    const dataset=this.#snapshot.dataset;
-    if(permitted.size===dataset.learners.length)return this.#snapshot;
-    const belongs=item=>permitted.has(item.learnerId);
-    const scoped=normalizeAnalyticsDataset({
-      ...dataset,
-      learners:dataset.learners.filter(item=>permitted.has(item.id)),
-      enrollments:dataset.enrollments.filter(belongs),
-      attempts:dataset.attempts.filter(belongs),
-      grades:dataset.grades.filter(belongs),
-      events:dataset.events.filter(belongs),
-    });
-    return computeAnalyticsSnapshot(scoped,{activityDays:Math.max(7,Math.min(90,Number(this.period)||14))});
-  }
   #renderContent(){
     const container=this.#root?.querySelector('.main');
     if(!container){this.#render();return;}
@@ -348,18 +344,18 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
     localizeAnalyticsInterface(this.#root,this.locale);
   }
   #learners(){
-    const allRows=this.#filteredLearners();
+    const allRows=this.#snapshot.learners;
     if(!allRows.length)return '<div class="empty"><div><strong>No hay alumnos que coincidan</strong><span>Cambia los filtros o conecta otro dataset.</span></div></div>';
     const page=this.#paginate(allRows,'learners'),rows=page.items;
     return '<section class="panel"><div class="panel-head"><div><h2>Alumnos</h2><p>'+integer(allRows.length,this.locale)+' registros visibles</p></div><button class="icon-button" type="button" data-export="learners">CSV</button></div><div class="table-wrap"><table><thead><tr><th>Alumno</th><th>Cursos</th><th>Progreso</th><th>Nota</th><th>Intentos</th><th>Tiempo activo</th><th>Última actividad</th><th>Señal</th></tr></thead><tbody>'+rows.map((item)=>'<tr><td><button class="row-button" type="button" data-learner="'+attr(item.id)+'"><span class="avatar">'+esc(initials(item.learner.name))+'</span><span><strong>'+esc(item.learner.name)+'</strong><small>'+esc(item.learner.email||item.learner.group||item.id)+'</small></span></button></td><td>'+integer(item.courses,this.locale)+'</td><td><span class="mini-progress"><span class="track"><span class="fill" style="width:'+Math.round(item.progress*100)+'%"></span></span>'+esc(pct(item.progress,this.locale))+'</span></td><td>'+esc(pct(item.gradeRatio,this.locale))+'</td><td>'+integer(item.attempts,this.locale)+'</td><td>'+esc(duration(item.activeTimeMs,this.locale))+'</td><td>'+esc(dateText(item.lastActivity,this.locale))+'</td><td><span class="badge '+item.risk.level+'">'+esc(riskLabel(item.risk.level))+'</span></td></tr>').join('')+'</tbody></table></div>'+this.#pager('learners',page)+'</section>';
   }
   #courses(){
     const rows=this.#snapshot.courses;
-    if(!rows.length)return '<div class="empty"><div><strong>No hay cursos</strong><span>El Host todavía no ha entregado cursos al panel.</span></div></div>';
+    if(!rows.length)return '<div class="empty"><div><strong>No hay cursos</strong><span>Cambia los filtros o conecta otro dataset.</span></div></div>';
     return '<section class="panel"><div class="panel-head"><div><h2>Cursos</h2><p>Progreso, notas, intentos y actividad</p></div><button class="icon-button" type="button" data-export="courses">CSV</button></div><div class="table-wrap"><table><thead><tr><th>Curso</th><th>Alumnos</th><th>Iniciados</th><th>Completados</th><th>Progreso</th><th>Nota media</th><th>Aprobados</th><th>Intentos</th><th>Actividad</th><th>Señales</th></tr></thead><tbody>'+rows.map((item)=>'<tr><td><button class="row-button" type="button" data-course="'+attr(item.id)+'"><span class="avatar">'+esc(initials(item.course.title))+'</span><span><strong>'+esc(item.course.title)+'</strong><small>'+esc(item.course.code||item.id)+'</small></span></button></td><td>'+integer(item.enrolled,this.locale)+'</td><td>'+integer(item.started,this.locale)+'</td><td>'+integer(item.completed,this.locale)+'</td><td>'+esc(pct(item.averageProgress,this.locale))+'</td><td>'+esc(pct(item.averageGrade,this.locale))+'</td><td>'+esc(pct(item.passRate,this.locale))+'</td><td>'+integer(item.attempts,this.locale)+'</td><td>'+esc(duration(item.activeTimeMs,this.locale))+'</td><td>'+integer(item.riskCount,this.locale)+'</td></tr>').join('')+'</tbody></table></div></section>';
   }
   #grades(){
-    const gradeSnapshot=this.#scopedLearnerSnapshot();
+    const gradeSnapshot=this.#snapshot;
     const bins=gradeSnapshot.gradeDistribution,max=Math.max(1,...gradeSnapshot.gradeDistribution.map((bin)=>bin.count));
     const chart='<section class="panel"><div class="panel-head"><div><h2>Distribución de notas</h2><p>Sólo calificaciones autoritativas del Host</p></div></div><div class="panel-body"><div class="grade-grid">'+bins.map((bin)=>'<div class="grade-bin"><div class="column" style="height:'+Math.max(4,Math.round((bin.count/max)*130))+'px"></div><strong>'+integer(bin.count,this.locale)+'</strong><span>'+esc(bin.key)+'%</span></div>').join('')+'</div></div></section>';
     const allGrades=[...gradeSnapshot.dataset.grades].sort((a,b)=>new Date(b.updatedAt??0)-new Date(a.updatedAt??0));
@@ -368,17 +364,17 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
     return '<div class="grid-2">'+chart+table+'</div>';
   }
   #eventList(limit=20){
-    const events=this.#snapshot.recentEvents.slice(0,limit);
+    const events=this.#recentEvents.slice(0,limit);
     if(!events.length)return '<div class="empty" style="min-height:150px"><div><strong>Sin actividad</strong><span>No se han recibido eventos para este filtro.</span></div></div>';
-    return '<div class="event-list">'+events.map((event)=>{const learner=learnerFor(this.#snapshot.dataset,event.learnerId),course=courseFor(this.#snapshot.dataset,event.courseId);return '<div class="event-item"><span class="badge info">'+esc(event.category)+'</span><div class="item-copy"><strong>'+esc(eventLabel(event))+'</strong><span>'+esc([learner?.name,course?.title,dateText(event.timestamp,this.locale)].filter(Boolean).join(' · '))+'</span></div></div>';}).join('')+'</div>';
+    return '<div class="event-list">'+events.map((event)=>{const learner=learnerFor(this.#snapshot.dataset,event.learnerId),course=courseFor(this.#snapshot.dataset,event.courseId);return '<div class="event-item"><span class="badge info">'+esc(event.category)+'</span><div class="item-copy"><strong>'+esc(eventLabel(event))+'</strong><span>'+esc([learner?.name,course?.title,dateText(event.timestamp,this.locale,'UTC')].filter(Boolean).join(' · '))+'</span></div></div>';}).join('')+'</div>';
   }
   #activity(){
-    const categories=new Map();for(const event of this.#snapshot.dataset.events)categories.set(event.category,(categories.get(event.category)??0)+1);
-    return '<div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>Categorías de actividad</h2><p>'+integer(this.#snapshot.dataset.events.length,this.locale)+' eventos normalizados</p></div></div><div class="panel-body"><div class="category-grid">'+[...categories.entries()].sort((a,b)=>b[1]-a[1]).map(([category,count])=>'<div class="category"><strong>'+integer(count,this.locale)+'</strong><span>'+esc(category)+'</span></div>').join('')+'</div></div></section><section class="panel"><div class="panel-head"><div><h2>Actividad reciente</h2><p>Últimos eventos recibidos</p></div></div><div class="panel-body">'+this.#eventList(24)+'</div></section></div>';
+    const categories=new Map();for(const event of this.#activityEvents)categories.set(event.category,(categories.get(event.category)??0)+1);
+    return '<div class="grid-2"><section class="panel"><div class="panel-head"><div><h2>Categorías de actividad</h2><p>'+integer(this.#activityEvents.length,this.locale)+' eventos normalizados</p></div></div><div class="panel-body"><div class="category-grid">'+[...categories.entries()].sort((a,b)=>b[1]-a[1]).map(([category,count])=>'<div class="category"><strong>'+integer(count,this.locale)+'</strong><span>'+esc(category)+'</span></div>').join('')+'</div></div></section><section class="panel"><div class="panel-head"><div><h2>Actividad reciente</h2><p>Eventos P2LRN durante '+esc(this.period)+' días</p></div></div><div class="panel-body">'+this.#eventList(24)+'</div></section></div>';
   }
   #detail(){
     if(!this.#selected)return '';
-    if(this.#selected.type==='learner')return this.#filteredLearners().some(item=>item.id===this.#selected.id)?this.#learnerDetail(this.#selected.id):'';
+    if(this.#selected.type==='learner')return this.#snapshot.learners.some(item=>item.id===this.#selected.id)?this.#learnerDetail(this.#selected.id):'';
     if(this.#selected.type==='course')return this.#snapshot.courses.some(item=>item.id===this.#selected.id)?this.#courseDetail(this.#selected.id):'';
     return '';
   }
@@ -403,10 +399,19 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
   #content(){if(this.view==='learners')return this.#learners();if(this.view==='courses')return this.#courses();if(this.view==='grades')return this.#grades();if(this.view==='activity')return this.#activity();return this.#overview();}
   #render(){
     if(!this.#root)return;
+    const active=this.#root.activeElement;
+    const focusId=active?.id;
+    const focusView=active?.dataset.view;
+    const view=this.view;
+    const exportKind=view==='grades'||view==='courses'?view:'learners';
+    const exportLabel={grades:'Exportar notas',courses:'Exportar cursos',learners:'Exportar alumnos'}[exportKind];
     const updated=this.#dataset.generatedAt?dateText(this.#dataset.generatedAt,this.locale):'—';
     const sourceLabel=this.#importedResults.length?'Resultados importados':this.#dataset.metadata?.offlineResult?'Resultado offline':this.#dataset.metadata?.unverifiedStaticDataset?'Dataset sin autorización de notas':this.src?'Archivo de resultados':'Datos de la fuente';
-    this.#root.innerHTML='<style>'+css+'</style><div class="shell '+(this.#loading?'loading':'')+'"><div class="topbar"><div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-copy"><strong>P2LRN Analytics</strong><span>Centro de analítica</span></span></div><div class="top-status"><span class="live-dot"></span><span>'+esc(sourceLabel)+' · actualizado '+esc(updated)+'</span></div></div><div class="toolbar"><div class="control"><label for="pa-search">Buscar alumno</label><input id="pa-search" data-query type="search" placeholder="Nombre, correo, grupo..." value="'+attr(this.#query)+'"></div><div class="control"><label for="pa-course">Curso</label><select id="pa-course" data-course-filter>'+this.#courseOptions()+'</select></div><div class="control"><label for="pa-risk">Señal</label><select id="pa-risk" data-risk-filter><option value="all" '+(this.#risk==='all'?'selected':'')+'>Todas</option><option value="none" '+(this.#risk==='none'?'selected':'')+'>Normal</option><option value="watch" '+(this.#risk==='watch'?'selected':'')+'>Revisar</option><option value="high" '+(this.#risk==='high'?'selected':'')+'>Atención alta</option></select></div><div class="control"><label for="pa-period">Actividad</label><select id="pa-period" data-period><option value="7" '+(this.period==='7'?'selected':'')+'>7 días</option><option value="14" '+(this.period==='14'?'selected':'')+'>14 días</option><option value="30" '+(this.period==='30'?'selected':'')+'>30 días</option><option value="90" '+(this.period==='90'?'selected':'')+'>90 días</option></select></div><div class="action-row"><input data-offline-file type="file" multiple accept=".p2lrn-result,application/vnd.p2lrn-result+json" hidden><input data-offline-folder type="file" webkitdirectory multiple hidden><button class="icon-button" type="button" data-import-offline>Abrir resultados</button><button class="icon-button" type="button" data-import-folder>Abrir carpeta</button><button class="icon-button" type="button" data-refresh>Actualizar</button><button class="export-button" type="button" data-export="learners">Exportar</button></div></div><nav class="tabs" aria-label="Vistas de Analytics">'+this.#tabs()+'</nav>'+(this.#error?'<div class="error">'+esc(this.#error)+'</div>':'')+'<main class="main">'+this.#content()+this.#detail()+'</main><div class="footer-note"><span>Los resultados de archivos locales son informativos; la integridad SHA-256 no acredita quién los realizó.</span><span>P2LRN Analytics '+esc(P2LRN_ANALYTICS_VERSION)+'</span></div></div>';
+    this.#root.innerHTML='<style>'+css+'</style><div class="shell '+(this.#loading?'loading':'')+'"><div class="topbar"><div class="brand"><span class="mark" aria-hidden="true"></span><span class="brand-copy"><strong>P2LRN Analytics</strong><span>Centro de analítica</span></span></div><div class="top-status"><span class="live-dot"></span><span>'+esc(sourceLabel)+' · actualizado '+esc(updated)+'</span></div></div><div class="toolbar"><div class="control"><label for="pa-search">Buscar alumno</label><input id="pa-search" data-query type="search" placeholder="Nombre, correo, grupo..." value="'+attr(this.#query)+'"></div><div class="control"><label for="pa-course">Curso</label><select id="pa-course" data-course-filter>'+this.#courseOptions()+'</select></div><div class="control"><label for="pa-risk">Señal</label><select id="pa-risk" data-risk-filter><option value="all" '+(this.#risk==='all'?'selected':'')+'>Todas</option><option value="none" '+(this.#risk==='none'?'selected':'')+'>Normal</option><option value="watch" '+(this.#risk==='watch'?'selected':'')+'>Revisar</option><option value="high" '+(this.#risk==='high'?'selected':'')+'>Atención alta</option></select></div><div class="control"><label for="pa-period">Período de actividad</label><select id="pa-period" data-period><option value="7" '+(this.period==='7'?'selected':'')+'>7 días</option><option value="14" '+(this.period==='14'?'selected':'')+'>14 días</option><option value="30" '+(this.period==='30'?'selected':'')+'>30 días</option><option value="90" '+(this.period==='90'?'selected':'')+'>90 días</option></select></div><div class="action-row"><input data-offline-file type="file" multiple accept=".p2lrn-result,application/vnd.p2lrn-result+json" hidden><input data-offline-folder type="file" webkitdirectory multiple hidden><button class="icon-button" type="button" data-import-offline>Abrir resultados</button><button class="icon-button" type="button" data-import-folder>Abrir carpeta</button><button class="icon-button" type="button" data-refresh>Actualizar</button><button class="export-button" type="button" data-export="'+exportKind+'">'+exportLabel+'</button></div></div><p class="filter-note">Curso, búsqueda y señal se aplican a todo el panel. El período afecta al gráfico, los recuentos por categoría y los últimos eventos; no cambia las notas ni el progreso acumulado.</p><nav class="tabs" aria-label="Vistas de Analytics">'+this.#tabs()+'</nav>'+(this.#error?'<div class="error">'+esc(this.#error)+'</div>':'')+'<main class="main">'+this.#content()+this.#detail()+'</main><div class="footer-note"><span>Los resultados de archivos locales son informativos; la integridad SHA-256 no acredita quién los realizó.</span><span>P2LRN Analytics '+esc(P2LRN_ANALYTICS_VERSION)+'</span></div></div>';
     localizeAnalyticsInterface(this.#root,this.locale);
+    const next=focusId?this.#root.getElementById(focusId):focusView?
+      [...this.#root.querySelectorAll('[data-view]')].find(button=>button.dataset.view===focusView):null;
+    next?.focus({preventScroll:true});
   }
 }
 

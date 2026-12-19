@@ -620,6 +620,34 @@ export function computeAnalyticsSnapshot(input={},options={}){
   });
 }
 
+
+/** Filter the course-scoped snapshot using its original learner signals. */
+export function scopeAnalyticsSnapshot(snapshot,{query='',risk='all',locale='es-ES'}={}){
+  const fold=value=>String(value??'').toLocaleLowerCase(locale).normalize('NFD').replace(/\p{M}/gu,'');
+  const q=fold(query).trim();
+  if(!q&&risk==='all')return snapshot;
+  const allowed=new Set(snapshot.learners.filter(({learner,risk:signal})=>
+    (risk==='all'||signal.level===risk)&&(!q||
+    [learner.name,learner.email,learner.group,learner.cohort,learner.id].some(value=>fold(value).includes(q)))
+  ).map(item=>item.id));
+  const {dataset}=snapshot;
+  const byLearner=item=>allowed.has(item.learnerId);
+  const enrollments=dataset.enrollments.filter(byLearner);
+  const attempts=dataset.attempts.filter(byLearner);
+  const grades=dataset.grades.filter(byLearner);
+  const events=dataset.events.filter(byLearner);
+  const courseIds=new Set([enrollments,attempts,grades,events].flatMap(items=>items.map(item=>item.courseId)));
+  const scoped=normalizeAnalyticsDataset({
+    ...dataset,
+    learners:dataset.learners.filter(item=>allowed.has(item.id)),
+    courses:dataset.courses.filter(item=>courseIds.has(item.id)),
+    enrollments,attempts,grades,events,
+  });
+  return computeAnalyticsSnapshot(scoped,{
+    now:Date.parse(snapshot.generatedAt), activityDays:snapshot.activity.length, riskRules:snapshot.rules,
+  });
+}
+
 export function filterAnalyticsDataset(input={},filters={}){
   const dataset=input?.schema===ANALYTICS_DATASET_SCHEMA?input:normalizeAnalyticsDataset(input);
   const courseId=semantic(filters.courseId,'');
@@ -744,7 +772,7 @@ function csvCell(value){
   if(/^[\s\uFEFF\u200B-\u200D]*[=+\-@]/u.test(text)||/^[\t\r\n]/u.test(text))text="'"+text;
   return /[",\n\r]/.test(text)?'"'+text.replaceAll('"','""')+'"':text;
 }
-export function analyticsToCsv(snapshotOrDataset,{kind='learners',locale='es-ES'}={}){
+export function analyticsToCsv(snapshotOrDataset,{kind='learners',locale='es-ES',localizedHeaders=false}={}){
   const snapshot=snapshotOrDataset?.schema===ANALYTICS_SNAPSHOT_SCHEMA?snapshotOrDataset:computeAnalyticsSnapshot(snapshotOrDataset);
   const percent=(value)=>value==null?'':new Intl.NumberFormat(locale,{style:'percent',maximumFractionDigits:1}).format(value);
   const hours=(value)=>Number.isFinite(value)?(value/3_600_000).toFixed(2):'';
@@ -773,6 +801,13 @@ export function analyticsToCsv(snapshotOrDataset,{kind='learners',locale='es-ES'
         item.id,item.learner.name,item.learner.email,item.learner.group,item.courses,item.completedCourses,
         percent(item.progress),percent(item.gradeRatio),item.attempts,hours(item.activeTimeMs),item.lastActivity,item.risk.level,
       ])];
+  }
+  if(localizedHeaders&&/^en(?:-|$)/i.test(String(locale))){
+    rows[0]=kind==='courses'
+      ?['id','course','learners','started','completed','progress','grade','passed','attempts','active_hours','at_risk']
+      :kind==='grades'
+        ?['id','learner','course','value','maximum','percentage','passed','authoritative','updated']
+        :['id','learner','email','group','courses','completed','progress','grade','attempts','active_hours','last_activity','alert'];
   }
   return rows.map((row)=>row.map(csvCell).join(',')).join('\r\n')+'\r\n';
 }

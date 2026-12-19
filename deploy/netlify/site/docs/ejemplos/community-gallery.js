@@ -4,14 +4,17 @@
   const root=document.querySelector('[data-community-examples]');
   if(!root)return;
   const en=document.documentElement.lang.toLowerCase().startsWith('en');
+  const fallbackHeading=root.querySelector('.community-static-index h3');
   const labels=en?{
     filter:'Format',all:'All formats',search:'Find an example',count:n=>n+' packages',
+    heading:'Browse the example packages',fallbackAnchor:'examples-available-without-javascript',
     view:'Open in Player',download:'Download .p2lrn',original:'Original source',
     license:'Licence',package:'Package',pending:'Full playback and standards compliance not certified',technical:'Technical fixture · not a complete course',
     noResults:'No examples match these filters.',unavailable:'Catalog unavailable; please try again.',
     verified:'Browser playback verified',partial:'Partial or conditional playback',
   }:{
     filter:'Formato',all:'Todos los formatos',search:'Buscar un ejemplo',count:n=>n+' paquetes',
+    heading:'Explorar los paquetes de ejemplo',fallbackAnchor:'ejemplos-disponibles-sin-javascript',
     view:'Abrir en Player',download:'Descargar .p2lrn',original:'Fuente original',
     license:'Licencia',package:'Paquete',pending:'Reproducción completa y conformidad del estándar no certificadas',technical:'Prueba técnica · no es un curso completo',
     noResults:'No hay ejemplos con estos filtros.',unavailable:'Catálogo no disponible; inténtalo de nuevo.',
@@ -27,7 +30,7 @@
   const grid=document.createElement('div');grid.className='p2lrn-community-grid';
   const summary=document.createElement('p');summary.className='p2lrn-community-notice';
   const label=document.createElement('label');label.textContent=labels.filter+' ';label.append(filter);
-  controls.append(label,search,count);root.replaceChildren(controls,summary,grid);
+  controls.append(label,search,count);
   const sourceLink=(href,text)=>{
     try{
       const url=new URL(String(href),location.origin);
@@ -94,6 +97,22 @@
       summary.textContent=en?
         'Real third-party files imported and SHA-256 checked. Preserving a package does not certify complete standard compliance.':
         'Archivos reales de terceros importados y comprobados con SHA-256. Conservar un paquete no certifica la compatibilidad integral del estándar.';
+      // The documentation TOC already links to this exact heading. Keep
+      // its node and ID across hydration so existing hashes stay valid.
+      const content=[controls,summary,grid];
+      if(fallbackHeading){
+        fallbackHeading.id ||= labels.fallbackAnchor;
+        fallbackHeading.textContent=labels.heading;
+        for(const a of document.querySelectorAll('a[data-target-id]')){
+          if(a.dataset.targetId===fallbackHeading.id)a.textContent=labels.heading;
+        }
+        content.unshift(fallbackHeading);
+      }
+      root.replaceChildren(...content);
       display();
-    }).catch(()=>{summary.textContent=labels.unavailable;count.textContent='';grid.replaceChildren();});
+    }).catch(()=>{
+      summary.textContent=labels.unavailable;
+      if(fallbackHeading)root.append(summary);
+      else root.replaceChildren(summary);
+    });
 })();

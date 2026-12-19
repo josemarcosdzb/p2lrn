@@ -1,6 +1,20 @@
 // Reviewed UI copy for the Analytics web component. Only static interface
 // nodes are localized; course names, learner identities and datasets are not.
 const EN={
+  "Período de actividad": "Activity period",
+  "Curso, búsqueda y señal se aplican a todo el panel. El período afecta al gráfico, los recuentos por categoría y los últimos eventos; no cambia las notas ni el progreso acumulado.": "Course, search and alert apply across the dashboard. The period applies to the chart, category counts and latest events; grades and overall progress are unchanged.",
+  "Abrir resultados": "Open results",
+  "Abrir carpeta": "Open folder",
+  "Resultados importados": "Imported results",
+  "Datos de la fuente": "Source data",
+  "Archivo de resultados": "Results file",
+  "Dataset sin autorización de notas": "Dataset without grade authorization",
+  "No se seleccionaron archivos .p2lrn-result.": "No .p2lrn-result files were selected.",
+  "Un archivo .p2lrn-result no supera SHA-256.": "A .p2lrn-result file did not pass the SHA-256 integrity check.",
+  "Selecciona al menos un resultado P2LRN.": "Select at least one P2LRN result.",
+  "Máximo 500 resultados por importación.": "Up to 500 results per import.",
+  "Máximo 500 resultados acumulados en memoria.": "Up to 500 total results in memory.",
+  "Los resultados de archivos locales son informativos; la integridad SHA-256 no acredita quién los realizó.": "Results from local files are informational. SHA-256 integrity does not verify who completed them.",
   "Atención alta": "High priority",
   "Revisar": "Review",
   "Normal": "Normal",
@@ -21,6 +35,7 @@ const EN={
   "Anterior": "Previous",
   "Siguiente": "Next",
   "Todos los cursos": "All courses",
+  "Curso no disponible": "Course unavailable",
   "Resumen": "Overview",
   "Alumnos": "Learners",
   "Cursos": "Courses",
@@ -97,6 +112,9 @@ const EN={
   "Abrir resultado": "Open result",
   "Actualizar": "Refresh",
   "Exportar": "Export",
+  "Exportar alumnos": "Export learners",
+  "Exportar cursos": "Export courses",
+  "Exportar notas": "Export grades",
   "Vistas de Analytics": "Analytics views",
   "Cerrar": "Close",
   "Sin actividad reciente": "No recent activity",
@@ -128,19 +146,20 @@ export function analyticsUiText(value,locale='es-ES'){
   result=result.replace(/ calificaciones · oficiales e informativas diferenciadas$/g,' grades · official and informational shown separately');
   result=result.replace(/^(Dispositivo local: )/g,'Local device: ').replace(/^(Eventos P2LRN durante )/g,'P2LRN events over ');
   result=result.replace(/^(\d+ días)$/g,(_m,k)=>k.replace('días','days'));
-  result=result.replace(/ · actualizado /g,' · updated ');
+  result=result.replace(/^(P2LRN events over \d+) días$/u,'$1 days');
+  result=result.replace(/^(.+?) · actualizado /u,(_match,label)=>(EN[label]??label)+' · updated ');
   return result;
 }
 export function localizeAnalyticsInterface(root,locale){
   if(!root||!/^en(?:-|$)/i.test(String(locale)))return;
   const selectors=[
-    '.topbar','.toolbar label','.toolbar select[data-risk-filter]',
+    '.topbar','.error','.filter-note','.toolbar label','.toolbar select[data-risk-filter]',
     '.toolbar select[data-period]','.toolbar .action-row',
     '.tabs','.kpi','.panel-head','table thead','.pager',
     '.empty','.detail-stat','.detail-section h3','.detail-note',
     '.signal-list .badge','.risk-item .badge','.risk-item .item-copy span',
-    '.event-item .item-copy strong','.footer-note',
-    '.detail-section table thead','select[data-course-filter] option:first-child'
+    '.event-item .item-copy strong','.footer-note','tbody .badge',
+    '.detail-section table thead','select[data-course-filter] option:first-child,select[data-course-filter] option:disabled'
   ];
   const doc=root.host?.ownerDocument??globalThis.document;
   if(!doc?.createTreeWalker)return;
@@ -167,4 +186,4 @@ export function localizeAnalyticsInterface(root,locale){
     }
   }
 }
-export const ANALYTICS_UI_TRANSLATION_COUNT=110;
+export const ANALYTICS_UI_TRANSLATION_COUNT=Object.keys(EN).length;

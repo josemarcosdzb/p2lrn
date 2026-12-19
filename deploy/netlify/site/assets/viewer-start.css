@@ -9,3 +9,9 @@
 .viewer-more-content .viewer-controls.viewer-extra-controls label{min-width:0}
 @media(max-width:600px){.viewer-more-content .viewer-controls.viewer-extra-controls{grid-template-columns:minmax(0,1fr)}}
 html[data-p2lrn-embedded] .viewer-start-hint,html[data-p2lrn-embedded] .viewer-more{display:none}
+
+/* Start with the exercise; file and example selection remain available below it. */
+.viewer-start-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.viewer-page :is(#practice,#viewer-files){scroll-margin-top:78px}
+.viewer-page :is(#practice,#viewer-files):focus{outline:2px solid #215bc0;outline-offset:3px}
+@media(max-width:600px){.viewer-start-links .button{min-height:44px;padding-inline:12px}}

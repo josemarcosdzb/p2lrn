@@ -1,3 +1,5 @@
+import {promisify} from 'node:util';
+import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {cp, copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile} from 'node:fs/promises';
 import {dirname, join, relative, resolve} from 'node:path';
@@ -17,11 +19,32 @@ const root = resolve(process.cwd());
 await import('./build-cdn.mjs');
 
 const siteRoot = join(root,'deploy','netlify','site');
+const execFileAsync=promisify(execFile);
 const outputRoot = join(root,'.netlify-cdn');
 // Preserve immutable CDN/runtime headers: copying the marketing site would
 // otherwise overwrite _headers and silently remove cross-origin SRI/CSP rules.
 const cdnHeaders=await readFile(join(outputRoot,'_headers'),'utf8');
 await cp(siteRoot,outputRoot,{recursive:true,force:true});
+
+// Compile the website dashboard from this checkout. Its content-addressed URL
+// keeps the complete module graph together and leaves npm/CDN artifacts untouched.
+await execFileAsync(process.execPath,[join(root,'packages','analytics','scripts','build-dist.mjs')],{cwd:root,maxBuffer:4*1024*1024});
+const analyticsWebDist=join(root,'packages','analytics','dist');
+const analyticsWebHash=createHash('sha256');
+for(const file of (await readdir(analyticsWebDist)).sort()){
+  analyticsWebHash.update(file);
+  analyticsWebHash.update(createHash('sha256').update(await readFile(join(analyticsWebDist,file))).digest());
+}
+const analyticsWebChannel='web-'+analyticsWebHash.digest('hex').slice(0,16);
+await cp(analyticsWebDist,join(outputRoot,'analytics',analyticsWebChannel,'dist'),{recursive:true,force:true});
+for(const rel of ['analytics/index.html','en/analytics/index.html']){
+  const path=join(outputRoot,rel);
+  const html=await readFile(path,'utf8');
+  const old='/analytics/current/dist/p2lrn-analytics.js';
+  if(!html.includes(old))throw new Error('Analytics dashboard runtime script missing: '+rel);
+  await writeFile(path,html.replace(old,'/analytics/'+analyticsWebChannel+'/dist/p2lrn-analytics.js'),'utf8');
+}
+
 const siteHeaders=await readFile(join(outputRoot,'_headers'),'utf8');
 await writeFile(join(outputRoot,'_headers'),siteHeaders.trimEnd()+'\n\n'+cdnHeaders);
 // Validate every published versioned source snapshot before HTML transformations.
@@ -773,6 +796,17 @@ if (sidebarProblems.length) {
 // The distribution and Windows localhost use the same content revision
 // implementation, preventing different browser module graphs across deployments.
 const {runtimeRevision}=await reviseSiteBrowserAssets({siteRoot:outputRoot,htmlFiles});
+// Build identity is not evidence that the site was deployed or tested live.
+const siteCommit=/^[0-9a-f]{40}$/u.test(process.env.COMMIT_REF??'')?process.env.COMMIT_REF:null;
+await writeFile(join(outputRoot,'deployment-verification.json'),JSON.stringify({
+  schema:'https://p2lrn.org/schema/deployment-verification/1',
+  release:'p2lrn-'+correspondingVersion+'-'+runtimeRevision+'-'+analyticsWebChannel,
+  sourceBase:siteCommit,
+  runtimeVersion:correspondingVersion,
+  channels:['site','cdn','studio','player','analytics','downloadable-p2lrn-examples'],
+  validation:'build-manifest-only',
+}, null, 2)+'\n','utf8');
+
 // Keep the production CSP strict, while allowing only the known sandbox
 // bootstraps. The import-map CSP hash above must be finalized first.
 await authorizeOpaqueRuntimeBootstraps({outputRoot});

@@ -1,8 +1,9 @@
+import {tmpdir} from 'node:os';
 import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {cp, mkdir, readFile, readdir, rm, writeFile} from 'node:fs/promises';
+import {cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile} from 'node:fs/promises';
 import {promisify} from 'node:util';
-import {join, relative, resolve} from 'node:path';
+import {dirname, join, relative, resolve} from 'node:path';
 import {buildPlayerDistribution, H5P_STANDALONE_VERSION, THREE_VERSION, RAPIER3D_VERSION} from '../../packages/player/scripts/build-dist.mjs';
 import {cleanPlayerSourceSnapshot, preparePlayerSourceSnapshot} from '../../packages/player/scripts/prepare-source-snapshot.mjs';
 import {buildH5pLibraries, LUMI_H5P_LIBRARY_COMMIT} from '../../packages/h5p-libraries/scripts/build.mjs';
@@ -62,11 +63,6 @@ const studioPackageDist=join(root,'packages','studio','dist');
 await cp(studioPackageDist,join(outputRoot,'studio',version,'dist'),{recursive:true,force:true});
 await cp(studioPackageDist,join(outputRoot,'studio','current','dist'),{recursive:true,force:true});
 
-await execFileAsync(process.execPath,[join(root,'packages','analytics','scripts','build-dist.mjs')],{cwd:root,maxBuffer:4*1024*1024});
-const analyticsPackageDist=join(root,'packages','analytics','dist');
-await cp(analyticsPackageDist,join(outputRoot,'analytics',version,'dist'),{recursive:true,force:true});
-await cp(analyticsPackageDist,join(outputRoot,'analytics','current','dist'),{recursive:true,force:true});
-
 // The Toolkit npm prepack creates the icon; create the identical icon for
 // CDN corresponding-source snapshots before collecting files.
 await execFileAsync(process.execPath,[join(root,'scripts','build-windows-icon.mjs')],{cwd:root,maxBuffer:4*1024*1024});
@@ -74,7 +70,7 @@ await execFileAsync(process.execPath,[join(root,'scripts','build-windows-icon.mj
 // Publish inspectable, version-matched corresponding source for every first-party
 // npm/CDN component. Player already has its own full source snapshot above.
 const correspondingSource={};
-for(const name of ['toolkit','studio','analytics']){
+for(const name of ['toolkit','studio']){
   const result=await publishPackageCorrespondingSource({
     root,outputRoot,name,version,sourceRef:preparedSource.manifest.sourceRef,
   });
@@ -86,6 +82,43 @@ for(const name of ['toolkit','studio','analytics']){
     verifiedFiles:checked.fileCount,
   };
 }
+
+
+// The site dashboard can receive fixes without replacing a published CDN/npm release.
+// Reconstruct the frozen package from the release commit, without switching the checkout.
+async function withAnalyticsReleaseSource(run){
+  if(version!=='0.5.0-alpha.15')return run(root);
+  const release='99cd5968a9ce8003ab5863ef063e43503c5b7344';
+  const work=await mkdtemp(join(tmpdir(),'p2lrn-analytics-release-'));
+  try{
+    const options={cwd:root,maxBuffer:4*1024*1024};
+    const {stdout:list}=await execFileAsync('git',['ls-tree','-r','--name-only',release,'--','packages/analytics'],options);
+    const files=[...list.trim().split(/\r?\n/u),'LICENSE','NOTICE.md'];
+    if(!files.includes('packages/analytics/scripts/build-dist.mjs'))throw new Error('Missing frozen Analytics sources');
+    for(const file of files){
+      const target=join(work,file);
+      await mkdir(dirname(target),{recursive:true});
+      const {stdout}=await execFileAsync('git',['show',release+':'+file],{...options,encoding:'buffer'});
+      await writeFile(target,stdout);
+    }
+    return await run(work);
+  }finally{await rm(work,{recursive:true,force:true});}
+}
+
+await withAnalyticsReleaseSource(async(releaseRoot)=>{
+  const packageRoot=join(releaseRoot,'packages','analytics');
+  await execFileAsync(process.execPath,[join(packageRoot,'scripts','build-dist.mjs')],{cwd:releaseRoot,maxBuffer:4*1024*1024});
+  for(const channel of [version,'current'])
+    await cp(join(packageRoot,'dist'),join(outputRoot,'analytics',channel,'dist'),{recursive:true,force:true});
+  const result=await publishPackageCorrespondingSource({
+    root:releaseRoot,outputRoot,name:'analytics',version,sourceRef:preparedSource.manifest.sourceRef,
+  });
+  const checked=await verifyPackageCorrespondingSource({outputRoot,name:'analytics',version});
+  await cp(result.targetRoot,join(outputRoot,'analytics','current','source'),{recursive:true,force:true});
+  correspondingSource.analytics={
+    package:'@p2lrn/analytics',manifest:'/analytics/'+version+'/source/SOURCE-MANIFEST.json',verifiedFiles:checked.fileCount,
+  };
+});
 
 const h5pPackageDist = join(root, 'packages', 'h5p-libraries', 'dist');
 const h5pManifest = await buildH5pLibraries({output:h5pPackageDist});

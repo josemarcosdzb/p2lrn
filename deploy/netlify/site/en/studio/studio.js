@@ -82,6 +82,8 @@ let draftMetadata=null;
 let savedRevision=0;
 let exportedRevision=0;
 let sharedCommandBar=null;
+let packageOpenSequence=0;
+let packageReplacementInProgress=false;
 
 const titleOf=(entity)=>studio?.title(entity.id)??entity.id;
 const setStatus=(value)=>{status.textContent=studioUiText(value);sharedCommandBar?.setMessage(studioUiText(value));};
@@ -130,7 +132,7 @@ function sanitizeHtml(text){
   // Active SCORM/H5P/HTML runtimes remain supported by isolated Player iframes.
   const doc=new DOMParser().parseFromString(String(text),'text/html');
   const tags=new Set([
-    'html','head','body','main','article','section','header','footer','nav','aside',
+    'html','head','title','body','main','article','section','header','footer','nav','aside',
     'h1','h2','h3','h4','h5','h6','p','div','span','br','hr','blockquote',
     'strong','b','em','i','u','s',"of the",'ins','mark','small','sub','sup','pre','code',
     'ul','ol','li','dl','dt','dd','figure','figcaption','table','thead','tbody',
@@ -161,6 +163,8 @@ function sanitizeHtml(text){
     .forEach((node)=>node.remove());
   doc.querySelectorAll('*').forEach((node)=>{
     const tag=node.localName.toLowerCase();
+    // Keep head metadata as an element: head text leaks into the lesson on reparse.
+    if(tag==='title'&&node.parentElement!==doc.head){node.remove();return;}
     if(!tags.has(tag)){
       if(tag!=='html'&&tag!=='head'&&tag!=='body')
         node.replaceWith(doc.createTextNode(node.textContent??''));
@@ -458,8 +462,7 @@ async function setMode(next){
   editButton.classList.toggle('primary',!preview);previewButton.classList.toggle('primary',preview);
   if(preview)await refreshPreview();else setStatus("Editing course");
 }
-async function activateStudio(document,{name,recoveredSelectedId=null}={}){
-  sharedCommandBar?.resetHistory();
+async function activateStudio(document,{name,recoveredSelectedId=null,resetHistory=true}={}){
   studio=document;
   selectedId=recoveredSelectedId&&studio.entity(recoveredSelectedId)?recoveredSelectedId:studio.rootId;
   savedRevision=0;exportedRevision=0;
@@ -467,15 +470,47 @@ async function activateStudio(document,{name,recoveredSelectedId=null}={}){
   toolbar.hidden=false;workspace.hidden=false;
   sharedCommandBar?.setDocument(true,name||studio.sourceName||"P2LRN course");
   renderTree();await renderEditor();updateChanges();await setMode('edit');
+  if(resetHistory)sharedCommandBar?.resetHistory();
 }
-async function openPackage(pkg,{name,url,recoveredSelectedId=null}){
-  return activateStudio(new P2LRNStudioDocument(pkg,{sourceName:name,sourceUrl:url}),{name,recoveredSelectedId});
+async function openPackage(pkg,{name,url,objectUrl=null,recoveredSelectedId=null,request}){
+  try{
+    if(request!==packageOpenSequence)return false;
+    if(packageReplacementInProgress)throw new Error("Wait for the current course to finish opening.");
+    // Construct and validate the replacement before asking to discard any work.
+    const next=new P2LRNStudioDocument(pkg,{sourceName:name,sourceUrl:url});
+    if(hasUnsavedChanges()&&!confirm("There are unsaved changes. Discard them and open the other course?")){
+      setStatus("The current course and its edits were kept.");
+      return false;
+    }
+    const previous={document:studio,name:packageName.textContent,selectedId,savedRevision,exportedRevision,mode};
+    packageReplacementInProgress=true;
+    try{
+      await activateStudio(next,{name,recoveredSelectedId});
+    }catch(error){
+      if(previous.document){
+        try{
+          await activateStudio(previous.document,{name:previous.name,recoveredSelectedId:previous.selectedId,resetHistory:false});
+          savedRevision=previous.savedRevision;exportedRevision=previous.exportedRevision;
+          updateChanges();
+          if(previous.mode!==mode)await setMode(previous.mode);
+        }catch(restoreError){console.error('P2LRN Studio could not repaint the previous course',restoreError);}
+      }
+      throw error;
+    }finally{packageReplacementInProgress=false;}
+    // Import candidates never invalidate the visible course URLs on cancel or error.
+    revokeUrls();
+    sourceObjectUrl=objectUrl;
+    objectUrl=null;
+    return true;
+  }finally{if(objectUrl)URL.revokeObjectURL(objectUrl);}
 }
 async function createNewCourse({automatic=false}={}){
+  if(packageReplacementInProgress)throw new Error("Wait for the current course to finish opening.");
   // Preserve edits when the visitor deliberately starts a different course.
   const modified=studio && hasUnsavedChanges() &&
     !(studio.createdFromScratch && studio.changeCount===1);
   if(!automatic && modified && !confirm("Unsaved changes will be lost. Create another course?"))return;
+  ++packageOpenSequence;
   revokeUrls();
   const newDocument=createP2LRNStudioDocument({title:"New course",language:"en"});
   // Start inside a real editable lesson, not only the course metadata.
@@ -510,22 +545,28 @@ async function addLesson(){
   renderTree();await renderEditor();updateChanges();setStatus("Lesson added");
 }
 async function openLocal(file){
-  revokeUrls();
+  const request=++packageOpenSequence;
   setStatus("Verifying package…");
-  const bytes=await file.arrayBuffer();
-  const api=await window.P2LRNReady;
-  const pkg=await api.openPackageBytes(bytes);
-  sourceObjectUrl=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.p2lrn+zip'}));
-  await openPackage(pkg,{name:file.name||"course.p2lrn",url:sourceObjectUrl});
+  try{
+    const bytes=await file.arrayBuffer();
+    const api=await window.P2LRNReady;
+    const pkg=await api.openPackageBytes(bytes);
+    if(request!==packageOpenSequence)return false;
+    const objectUrl=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.p2lrn+zip'}));
+    return await openPackage(pkg,{name:file.name||"course.p2lrn",url:objectUrl,objectUrl,request});
+  }catch(error){if(request===packageOpenSequence)throw error;return false;}
 }
 async function openRemote(){
   const raw=urlInput.value.trim();if(!raw)return;
+  const request=++packageOpenSequence;
   setStatus("Verifying package…");
-  const url=new URL(raw,location.href).href;
-  if(!['http:','https:'].includes(new URL(url).protocol))throw new Error("Studio only opens HTTP/HTTPS URLs.");
-  const api=await window.P2LRNReady;
-  const pkg=await api.openPackageURL(url);
-  await openPackage(pkg,{name:new URL(url).pathname.split("/en/").filter(Boolean).at(-1)||"course.p2lrn",url});
+  try{
+    const url=new URL(raw,location.href);
+    if(!['http:','https:'].includes(url.protocol))throw new Error("Studio only opens http/https URLs.");
+    const api=await window.P2LRNReady;
+    const pkg=await api.openPackageURL(url.href);
+    return await openPackage(pkg,{name:url.pathname.split('/').filter(Boolean).at(-1)||"course.p2lrn",url:url.href,request});
+  }catch(error){if(request===packageOpenSequence)throw error;return false;}
 }
 function insertionParent(){
   const current=studio?.entity(selectedId);if(!current)return studio?.rootId??null;
@@ -686,18 +727,24 @@ function syncColorButton(input){
   const label=input?.closest('.format-color-button');if(label)label.style.setProperty('--format-color',input.value);
 }
 async function recoverLatestDraft(){
-  const record=await loadLatestDraft();
-  if(!record?.bytes)return;
-  revokeUrls();
-  const bytes=record.bytes instanceof ArrayBuffer?record.bytes:record.bytes.buffer;
-  const api=await window.P2LRNReady;
-  const pkg=await api.openPackageBytes(bytes);
-  sourceObjectUrl=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.p2lrn+zip'}));
-  draftMetadata=record;
-  await openPackage(pkg,{name:record.name||"draft.p2lrn",url:sourceObjectUrl,recoveredSelectedId:record.selectedId});
-  savedRevision=studio.changeCount;
-  updateChanges();
-  setStatus("Local draft restored");
+  const request=++packageOpenSequence;
+  try{
+    const record=await loadLatestDraft();
+    if(request!==packageOpenSequence)return false;
+    if(!record?.bytes){setStatus("There is no draft saved in this browser.");return false;}
+    const bytes=record.bytes instanceof ArrayBuffer?record.bytes:record.bytes.slice().buffer;
+    const api=await window.P2LRNReady;
+    const pkg=await api.openPackageBytes(bytes);
+    if(request!==packageOpenSequence)return false;
+    const objectUrl=URL.createObjectURL(new Blob([bytes],{type:'application/vnd.p2lrn+zip'}));
+    const opened=await openPackage(pkg,{name:record.name||"draft.p2lrn",url:objectUrl,objectUrl,recoveredSelectedId:record.selectedId,request});
+    if(!opened||request!==packageOpenSequence)return false;
+    draftMetadata=record;
+    savedRevision=studio.changeCount;
+    updateChanges();
+    setStatus("Local draft restored");
+    return true;
+  }catch(error){if(request===packageOpenSequence)throw error;return false;}
 }
 async function refreshDraftAvailability(){
   try{
@@ -980,6 +1027,8 @@ backColor.addEventListener('input',()=>{syncColorButton(backColor);command('hili
 syncColorButton(foreColor);syncColorButton(backColor);
 document.addEventListener('selectionchange',()=>{if(activeEditable)captureSelection();});
 exportButton.addEventListener('click',()=>void exportPackage().catch((error)=>setStatus(error.message)));
+const restoreFileMenuFocus=()=>toolbar.querySelector('.p2lrn-file-menu summary')?.focus();
+for(const dialog of [offlineDialog,offlineReviewDialog])dialog?.addEventListener('close',restoreFileMenuFocus);
 offlineButton?.addEventListener('click',()=>{offlineError.hidden=true;offlineError.textContent='';offlineDialog.showModal();});
 document.querySelector('[data-offline-cancel]')?.addEventListener('click',()=>offlineDialog.close());
 offlineForm?.addEventListener('submit',(event)=>{
@@ -1107,8 +1156,8 @@ async function initializeStudioWorkspace(){
   }
 }
 void initializeStudioWorkspace();
+window.addEventListener('pagehide',(event)=>{if(!event.persisted)revokeUrls();});
 window.addEventListener('beforeunload',(event)=>{
-  revokeUrls();
   if(hasUnsavedChanges()){
     event.preventDefault();
     event.returnValue='';

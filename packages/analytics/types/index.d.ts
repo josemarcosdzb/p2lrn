@@ -21,11 +21,12 @@ export declare function analyticsDatasetFromResultFiles(files:unknown[]):Promise
 export declare function mergeAnalyticsResultDatasets(datasets:P2LRNAnalyticsDataset[]):Readonly<P2LRNAnalyticsDataset>;
 export declare function loadAnalyticsResultSource(src:string,options?:{fetcher?:typeof fetch;baseURL?:string}):Promise<Readonly<P2LRNAnalyticsDataset>>;
 export declare function computeAnalyticsSnapshot(input?:Partial<P2LRNAnalyticsDataset>|P2LRNAnalyticsDataset,options?:{riskRules?:P2LRNAnalyticsRiskRules;activityDays?:number;now?:number}):any;
+export declare function scopeAnalyticsSnapshot(snapshot:ReturnType<typeof computeAnalyticsSnapshot>,options?:{query?:string;risk?:'all'|'none'|'watch'|'high';locale?:string}):ReturnType<typeof computeAnalyticsSnapshot>;
 export declare function filterAnalyticsDataset(input:P2LRNAnalyticsDataset,filters?:{courseId?:string;learnerId?:string;from?:string|Date;to?:string|Date}):P2LRNAnalyticsDataset;
 export declare function createAnalyticsStore(seed?:Partial<P2LRNAnalyticsDataset>):P2LRNAnalyticsStore;
 export declare function createMemoryAnalyticsDataSource(seed?:Partial<P2LRNAnalyticsDataset>):P2LRNAnalyticsDataSource&{store:P2LRNAnalyticsStore};
 export declare function createHttpAnalyticsDataSource(options?:{url?:string;fetch?:typeof fetch;headers?:HeadersInit|((filters:Record<string,unknown>)=>HeadersInit|Promise<HeadersInit>);credentials?:RequestCredentials}):P2LRNAnalyticsDataSource;
-export declare function analyticsToCsv(snapshotOrDataset:unknown,options?:{kind?:'learners'|'courses'|'grades';locale?:string}):string;
+export declare function analyticsToCsv(snapshotOrDataset:unknown,options?:{kind?:'learners'|'courses'|'grades';locale?:string;localizedHeaders?:boolean}):string;
 export declare class P2LRNAnalyticsElement extends HTMLElement {
   data:P2LRNAnalyticsDataset|null;
   dataSource:P2LRNAnalyticsDataSource|null;

@@ -3,7 +3,7 @@
   # Only the release commit containing the unique marker below builds.
   # Every subsequent Git push without that marker remains frozen.
   # Bash exit 1: build; exit 0: skip. No permanent auto-deployment.
-  ignore = "git log -1 --format=%B | grep -Fxq P2LRN_NETLIFY_DEPLOY_AUTHORIZED_20261219_DOCS_FOLLOWUP_1346 && exit 1 || exit 0"
+  ignore = "git log -1 --format=%B | grep -Fxq P2LRN_NETLIFY_DEPLOY_AUTHORIZED_20261219_WEB_QA_1510 && exit 1 || exit 0"
   # The website hotfix does not release a new immutable CDN runtime.
   command = "node -e \"const pkg=require('./packages/player/package.json'); if(pkg.version==='0.5.0-alpha.15')process.env.P2LRN_SOURCE_REF='99cd5968a9ce8003ab5863ef063e43503c5b7344'; import('./deploy/netlify/build-site.mjs')\""
   publish = ".netlify-cdn"

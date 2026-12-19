@@ -8,7 +8,10 @@ import {findChrome} from './verify-browser-from-npm.mjs';
 import {openP2LRNPackageBytes} from '../packages/toolkit/web/p2lrn-player.js';
 
 const origin=(process.env.P2LRN_PUBLIC_ORIGIN||'https://p2lrn.org').replace(/\/+$/,'');
-const release='p2lrn-0.5.0-alpha.10-2026-10-19';
+const release=process.env.P2LRN_PUBLIC_EXPECTED_RELEASE||
+  await readFile('.netlify-cdn/deployment-verification.json','utf8').then(json=>JSON.parse(json).release,()=>null);
+if(!release&&process.env.P2LRN_PUBLIC_CDN_NO_WAIT!=='1')
+  throw new Error('Build the expected site first or set P2LRN_PUBLIC_EXPECTED_RELEASE.');
 const output=join(process.env.USERPROFILE||homedir(),'Downloads','p2lrn-public-validation',String(process.env.GITHUB_RUN_ID||'manual'));
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
