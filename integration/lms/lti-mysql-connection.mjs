@@ -2,7 +2,9 @@
 // No local SQLite intermediary or data mirroring is involved.
 import {mysqlSchemas,mysqlTranslate} from './lti-mysql-dialect.mjs';
 
-export async function createMysqlEngine(engine,connectionString){
+import {readFileSync} from 'node:fs';
+
+export function mysqlConnectionConfig(engine,connectionString){
  if(engine!=='mysql'&&engine!=='mariadb')throw new TypeError('Invalid MySQL family engine');
  const uri=new URL(connectionString);
  if(!['mysql:','mariadb:'].includes(uri.protocol)||!uri.hostname||
@@ -14,7 +16,16 @@ export async function createMysqlEngine(engine,connectionString){
   charset:'utf8mb4'
  };
  const withTls=uri.searchParams.get('ssl')==='true';
- if(withTls)config.ssl={rejectUnauthorized:true};
+ if(withTls){
+  config.ssl={rejectUnauthorized:true, ...(engine==='mysql'?{verifyIdentity:true}:{})};
+  const caFile=uri.searchParams.get('sslCa');
+  if(caFile)config.ssl.ca=readFileSync(caFile,'utf8');
+ }else if(uri.searchParams.has('sslCa'))throw new Error('LTI_MYSQL_CA_REQUIRES_TLS');
+ return config;
+}
+
+export async function createMysqlEngine(engine,connectionString){
+ const config=mysqlConnectionConfig(engine,connectionString);
  // Avoid relying on a vendor-specific compatibility mode. Both connectors
  // return driver-native affected-row metadata, normalized below.
  let conn,kind=engine;

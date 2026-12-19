@@ -1,14 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,randomUUID} from 'node:crypto';
+import {generateKeyPairSync,randomBytes,randomUUID} from 'node:crypto';
+import {mysqlConnectionConfig} from './lti-mysql-connection.mjs';
 import {createLtiStore} from './lti-store.mjs';
 
 async function connectNative(engine,url){
- const uri=new URL(url),config={
-  host:uri.hostname,port:Number(uri.port||3306),
-  user:decodeURIComponent(uri.username),password:decodeURIComponent(uri.password),
-  database:decodeURIComponent(uri.pathname.slice(1))
- };
+ const config=mysqlConnectionConfig(engine,url);
  if(engine==='mysql'){
   const mysql=await import('mysql2/promise');
   const conn=await mysql.createConnection(config);
@@ -18,6 +15,15 @@ async function connectNative(engine,url){
  const conn=await mariadb.createConnection(config);
  return {async query(sql,args){return conn.query(sql,args)},close:()=>conn.end()};
 }
+test('MySQL TLS configuration preserves certificate and identity verification',()=>{
+ const url='mysql://test:password@127.0.0.1:3307/test';
+ assert.deepEqual(mysqlConnectionConfig('mysql',url+'?ssl=true').ssl,
+  {rejectUnauthorized:true,verifyIdentity:true});
+ assert.throws(()=>mysqlConnectionConfig('mysql',url+'?sslCa=missing.pem'),/CA_REQUIRES_TLS/);
+ assert.equal(mysqlConnectionConfig('mariadb',url).ssl,undefined);
+ assert.throws(()=>mysqlConnectionConfig('mysql',url+'?ssl=true&sslCa=missing.pem'),/ENOENT/);
+});
+
 for(const engine of ['mysql','mariadb']){
  const url=process.env['P2LRN_TEST_'+engine.toUpperCase()+'_URL'];
  test('real '+engine+' persists platform, published course, lesson state and official grade outbox',{
@@ -33,6 +39,10 @@ for(const engine of ['mysql','mariadb']){
    native=await connectNative(engine,url);
    const version=await native.query('SELECT VERSION() AS version');
    assert.ok(version[0]?.version,engine+' must answer actual SQL');
+   if(new URL(url).searchParams.get('ssl')==='true'){
+    const tls=await native.query("SHOW SESSION STATUS LIKE 'Ssl_cipher'");
+    assert.ok(tls[0]?.Value,'TLS cipher must be negotiated');
+   }
    store.upsertPlatform({
     id:registrationId,tenantId,issuer:'https://example.org/'+prefix,clientId:prefix,
     authUrl:'https://example.org/auth',launchUrl:'https://p2lrn.org/lti/launch',
@@ -52,11 +62,12 @@ for(const engine of ['mysql','mariadb']){
     learnerKey:'d'.repeat(64),platformSubject:'student',contextId:'context',
     resourceLinkId:'resource'};
    const expiry=Math.floor(Date.now()/1000)+3600;
+   const tokenHash=randomBytes(32).toString('hex'),csrfHash=randomBytes(32).toString('hex');
    const attempt=store.attachLaunch({launch,ags:null,
-    tokenHash:'1'.repeat(64),csrfHash:'2'.repeat(64),expiresAt:expiry,
+    tokenHash,csrfHash,expiresAt:expiry,
     canReadRoster:false,canReceiveGrades:true});
    assert.ok(attempt.attemptId);
-   assert.equal(store.getSession('1'.repeat(64)).attemptId,attempt.attemptId);
+   assert.equal(store.getSession(tokenHash).attemptId,attempt.attemptId);
    assert.equal(store.saveState(attempt.attemptId,'course','player',{completed:false}).revision,1);
    const event=store.appendEvent(attempt.attemptId,prefix,'course',{answer:'A'});
    assert.equal(event.saved,true);
@@ -69,7 +80,7 @@ for(const engine of ['mysql','mariadb']){
    assert.equal(Number(rows[0].approved),1);
    store.close();store=null;
    store=createLtiStore('/tmp/ignored-remote-db.sqlite',{engine,connectionString:url});
-   assert.equal(store.getSession('1'.repeat(64)).attemptId,attempt.attemptId);
+   assert.equal(store.getSession(tokenHash).attemptId,attempt.attemptId);
    assert.deepEqual(store.getState(attempt.attemptId,'course','player'),
     {value:{completed:false},revision:1});
    assert.equal(store.listPending(tenantId).includes(approved.id),true);
