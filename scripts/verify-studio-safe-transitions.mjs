@@ -173,6 +173,60 @@ try{
     assert(markup.includes('<title>'+title+'</title>'));
     const body=markup.split(/<body\b[^>]*>/i)[1];
     assert(body&&body.split(title).length-1===1&&body.includes('STUDIO-SAVED-TEXT'));
+    const editA='STUDIO-TRANSACTION-A-'+lang,editB='STUDIO-TRANSACTION-B-'+lang;
+    await type(editA);
+    await call(()=>{
+      const descriptor=Object.getOwnPropertyDescriptor(IDBTransaction.prototype,'oncomplete');
+      if(!descriptor?.set)throw Error('Missing native transaction event');
+      const gate=window.__p2lrnDraftCompletion={release:null};
+      Object.defineProperty(IDBTransaction.prototype,'oncomplete',{
+        ...descriptor,set(fn){
+          if(this.mode!=='readwrite'||!this.objectStoreNames.contains('drafts')||typeof fn!=='function')
+            return descriptor.set.call(this,fn);
+          Object.defineProperty(IDBTransaction.prototype,'oncomplete',descriptor);
+          return descriptor.set.call(this,function(event){
+            // The real IndexedDB write is complete; delay only the async
+            // continuation that would otherwise label the current editor.
+            gate.release=()=>fn.call(this,event);
+          });
+        }
+      });
+    });
+    await action('save');
+    await until(lang+' native write completed before edit B',()=>call(()=>typeof window.__p2lrnDraftCompletion?.release==='function'));
+    await type(editB);
+    assert((await state()).surface.includes(editB),'Editing remains available during the save');
+    await call(()=>{window.__p2lrnDraftCompletion.release();delete window.__p2lrnDraftCompletion;});
+    await until(lang+' async save continued',async()=>/borrador guardado|draft saved/i.test((await state()).status));
+    assert((await state()).dirty,lang+': B must remain unsaved after A is written');
+    await action('save');
+    await until(lang+' B saved',async()=>!(await state()).dirty);
+    // Reopen via the real draft command, not the live in-memory document.
+    await action('recoverDraft');
+    await until(lang+' B confirmed in stored draft',async()=>{
+      const next=await state();
+      return /borrador local recuperado|local draft restored/i.test(next.status)&&next.surface.includes(editB);
+    });
+
+    const originalDownloads=(await readdir(downloads)).length;
+    await type('STUDIO-EXPORT-BEFORE-'+lang);
+    await call(()=>{
+      const previous=window.P2LRNReady;
+      const gate=window.__p2lrnExportVerification={release:null};
+      window.P2LRNReady={then(resolve,reject){
+        window.P2LRNReady=previous;
+        gate.release=()=>previous.then(resolve,reject);
+      }};
+    });
+    await action('export');
+    await until(lang+' exported bytes waiting for verification',()=>call(()=>typeof window.__p2lrnExportVerification?.release==='function'));
+    await type('STUDIO-EXPORT-IN-FLIGHT-'+lang);
+    await call(()=>{window.__p2lrnExportVerification.release();delete window.__p2lrnExportVerification;});
+    await until(lang+' export reports a now-stale package',async()=>/cambió durante la exportación|changed during export/i.test((await state()).status));
+    assert((await state()).dirty,lang+': newer changes must not be marked exported');
+    assert.equal((await readdir(downloads)).length,originalDownloads,'A stale package must not download');
+    await action('save');
+    await until(lang+' newer edits saved for close test',async()=>!(await state()).dirty);
     await action('offline');
     await until(lang+' offline dialog opened',()=>call(()=>document.querySelector('[data-offline-dialog]')?.open));
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
@@ -182,7 +236,8 @@ try{
     await chooseFile(testFile);
     await until(lang+' valid file opened',async()=>(await state()).current===basename(testFile));
     assert.equal(dialogs.length,prevCount+4,'Clean state must not require confirmation');
-    results.push({lang,errorsPreservedEdits:true,cancelledUrlFileAndRecovery:true,confirmedDraftRestored:true,exportTitleAndBodyValid:true,modalKeyboardFocusRestored:true,cleanFileOpened:true});
+
+    results.push({lang,errorsPreservedEdits:true,cancelledUrlFileAndRecovery:true,confirmedDraftRestored:true,exportTitleAndBodyValid:true,modalKeyboardFocusRestored:true,cleanFileOpened:true,saveRaceProtected:true,exportRaceProtected:true});
   }
   assert.deepEqual(exceptions,[]);
   console.log(JSON.stringify({ok:true,viewport:'390x844 emulated Chromium',results}));

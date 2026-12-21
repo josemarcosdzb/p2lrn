@@ -395,7 +395,7 @@
     ["PLAY", [
       ['/docs/ejemplos/',"Course examples"],
     ]],
-    ["EXHIBITIONS", [
+    ["ANALYTICS", [
       ['/analytics/',"Open Analytics"],
     ]],
     ['DESARROLLADORES', [
@@ -413,7 +413,7 @@
       ['/docs/toolkit/',"Toolkit and Reader"],
       ['/docs/cli/',"Command-line tools"],
     ]],
-    ['INTEGRAR', [
+    ['INTEGRATE', [
       ['/docs/integracion/',"Host, identity and permissions"],
       ['/docs/player/',"Embedded Player"],
       ['/docs/desarrolladores/colaboracion/',"Collaboration and Host"],
@@ -546,8 +546,8 @@
     ]);
     const forTeachers=teacherRoutes.has(current)||current.startsWith('/docs/questionnaires/');
     const visibleSections=forTeachers
-      ?new Set(["GET STARTED","SOLUTIONS","CREATE","PLAY","EXHIBITIONS",'DESARROLLADORES',"RESOURCES"])
-      :new Set(["SOLUTIONS",'DESARROLLADORES',"INSTALL",'INTEGRAR',"CONNECTORS","REFERENCE","RESOURCES"]);
+      ?new Set(["GET STARTED","SOLUTIONS","CREATE","PLAY","ANALYTICS",'DESARROLLADORES',"RESOURCES"])
+      :new Set(["SOLUTIONS",'DESARROLLADORES',"INSTALL",'INTEGRATE',"CONNECTORS","REFERENCE","RESOURCES"]);
     for (const [section,items] of GLOBAL_SIDEBAR) {
       if(!visibleSections.has(section))continue;
       const label=document.createElement('span');

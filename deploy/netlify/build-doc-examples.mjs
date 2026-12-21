@@ -183,6 +183,91 @@ const specs = [
   {slug:'3d', title:'3D ordenar/relacionar/clasificar', renderer:THREE_D_RENDERER, payload:payloads.threeD},
 ];
 
+export const DOC_QUESTIONNAIRE_SLUGS=Object.freeze(specs.map(spec=>spec.slug));
+
+// Only translate learner-visible fields. Identifiers, scoring, and Spanish payloads stay stable.
+const englishTitles = Object.freeze({
+  standard:'Standard questionnaire', memory:'Memory', matching:'Matching',
+  ordering:'Ordering', classification:'Classification', 'true-false':'True or false',
+  'word-search':'Word search', crossword:'Crossword', rosco:'Word wheel', '3d':'3D activities',
+});
+const englishText = new Map([
+  ['Questionnaire estándar','Standard questionnaire'], ['Parejas inequívocas','Matching pairs'],
+  ['Ordenar secuencias','Put the steps in order'], ['Clasificación 2D','2D classification'],
+  ['Verdadero o falso','True or false'], ['Respuestas textuales','Solar system word search'],
+  ['Crucigrama conectado','Connected crossword'], ['Rosco de vocabulario','Vocabulary word wheel'],
+  ['Laboratorio 3D','3D activity lab'],
+  ['Capital de Portugal','What is the capital of Portugal?'], ['Lisboa','Lisbon'],
+  ['Madrid','Madrid'], ['Selecciona números pares','Select the even numbers'],
+  ['2','2'], ['3','3'], ['4','4'],
+  ['La Tierra orbita alrededor del Sol','Earth orbits the Sun.'],
+  ['Verdadero','True'], ['Falso','False'], ['Planeta rojo','Which planet is known as the Red Planet?'],
+  ['Marte','Mars'], ['Completa la frase','Complete the sentence'],
+  ['El agua hierve a ___ °C.','At sea level, water boils at ___ °C.'],
+  ['temperatura','Temperature'], ['100','100'],
+  ['Ordena el proceso','Put the stages in order'], ['Inicio','Start'],
+  ['Proceso','Process'], ['Final','Finish'], ['Relaciona','Match each pair'],
+  ['Sol','Sun'], ['Luna','Moon'], ['Estrella','Star'], ['Satélite','Satellite'],
+  ['Clasifica','Sort the items'], ['Perro','Dog'], ['Pino','Pine'],
+  ['Animal','Animal'], ['Planta','Plant'],
+  ['Tierra','Earth'], ['Gas principal de la atmósfera terrestre','Which gas makes up most of the atmosphere?'],
+  ['Nitrógeno','Nitrogen'], ['Oxígeno','Oxygen'],
+  ['Ordena el ciclo simplificado del agua','Put the steps of the water cycle in order'],
+  ['Evaporación','Evaporation'], ['Condensación','Condensation'], ['Precipitación','Precipitation'],
+  ['Ordena un flujo de trabajo','Put the workflow in order'], ['Planificar','Plan'], ['Ejecutar','Do'], ['Revisar','Review'],
+  ['Clasifica los seres vivos','Sort the living things'], ['Roble','Oak'], ['Gato','Cat'],
+  ['Clasifica los materiales','Sort the materials'], ['Hierro','Iron'], ['Madera','Wood'],
+  ['Cobre','Copper'], ['Metal','Metal'], ['Orgánico','Organic'],
+  ['El agua pura hierve a 100 °C a nivel del mar','Pure water boils at 100 °C at sea level.'],
+  ['Marte es una estrella','Mars is a star.'],
+  ['Planeta más cercano al Sol','Planet closest to the Sun'], ['MERCURIO','MERCURY'],
+  ['Segundo planeta del Sistema Solar','Second planet from the Sun'], ['VENUS','VENUS'],
+  ['Nuestro planeta','The planet we live on'], ['TIERRA','EARTH'], ['MARTE','MARS'],
+  ['Lugar donde se vive','Place where you live'], ['CASA','HOME'],
+  ['Anfibio que salta','Hopping amphibian'], ['SAPO','TOAD'],
+  ['Ave acuática','Waterbird that quacks'], ['PATO','DUCK'],
+  ['Recipiente con asa','Cup with a handle'], ['TAZA','MUG'],
+  ['Vivienda','Place where you live'], ['Animal doméstico que ladra','Pet that barks'], ['PERRO','DOG'],
+  ['Mueble para comer o trabajar','Furniture you can eat or work at'], ['MESA','TABLE'],
+  ['Satélite natural de la Tierra','Natural satellite of Earth'], ['LUNA','MOON'],
+  ['Felino doméstico','Domestic feline'], ['GATO','CAT'],
+  ['Embarcación pequeña','Small vessel'], ['BARCO','BOAT'],
+  ['Ordena las fases del ciclo del agua','Put the stages of the water cycle in order'],
+  ['Relaciona cada estado con su descripción','Match each state of matter to its description'],
+  ['Sólido','Solid'], ['Líquido','Liquid'], ['Gas','Gas'],
+  ['Forma propia','Keeps its own shape'], ['Adopta el recipiente','Takes the shape of its container'],
+  ['Se expande','Expands to fill the container'],
+]);
+const learnerFields = new Set(['title','text','prompt','body','label','acceptedAnswers','answers']);
+// A translated set of literal equivalents is not guaranteed to form a complete grid.
+const englishCrossword = new Map([
+  ['Lugar donde se vive','Liquid that fills rivers and lakes'], ['CASA','WATER'],
+  ['Anfibio que salta','The planet we live on'], ['SAPO','EARTH'],
+  ['Ave acuática','Energy transferred from a warmer object to a cooler one'], ['PATO','HEAT'],
+  ['Recipiente con asa','Drops of water falling from clouds'], ['TAZA','RAIN'],
+]);
+function localizeEnglish(value, learnerField = false, overrides) {
+  if (typeof value === 'string') {
+    if (!learnerField) return value;
+    if (overrides?.has(value)) return overrides.get(value);
+    if (!englishText.has(value)) throw new Error('Missing EN demo translation: ' + value);
+    return englishText.get(value);
+  }
+  if (Array.isArray(value)) return value.map(item => localizeEnglish(item, learnerField, overrides));
+  if (value && typeof value === 'object')
+    return Object.fromEntries(Object.entries(value).map(([key,item]) =>
+      [key,localizeEnglish(item, learnerField || learnerFields.has(key), overrides)]));
+  return value;
+}
+const advancedSpecs = specs.flatMap(spec => {
+  const titleEn = englishTitles[spec.slug];
+  if (!titleEn) throw new Error('Missing EN demo title: ' + spec.slug);
+  const related = {es:'/examples/generated/questionnaire-'+spec.slug+'.p2lrn',
+    en:'/examples/generated/questionnaire-'+spec.slug+'-en.p2lrn'};
+  return [{...spec,titleEn,related}, {...spec,slug:spec.slug+'-en',title:titleEn,titleEn,
+    language:'en',related,payload:{...localizeEnglish(spec.payload, false, spec.slug==='crossword' ? englishCrossword : undefined),language:'en'}}];
+});
+
 // Short localized practice for visitors; leave the technical samples untouched.
 const beginnerSpecs = [
   {lang:'es', title:'El ciclo del agua', titleEn:'The water cycle (Spanish)', prompt:'Ordena tres pasos del ciclo del agua', stages:['Evaporación','Condensación','Precipitación']},
@@ -212,6 +297,7 @@ async function buildQuestionnairePackage(dir, spec) {
   const resource = 'urn:p2lrn:docs:' + spec.slug + ':resource';
   const representation = 'urn:p2lrn:docs:' + spec.slug + ':representation';
   const language = spec.language ?? 'es';
+  if(spec.payload.language!==language) throw new Error('Demo payload language mismatch: '+spec.slug);
   const localizedTitle = {[language]:spec.title};
   const graph = {
     graphVersion: FORMAT_VERSION,
@@ -259,8 +345,10 @@ async function buildQuestionnairePackage(dir, spec) {
   return {
     title:spec.title,
     category:spec.category ?? 'generated-questionnaire',
+    titleEn:spec.titleEn,contentLanguage:language,
+    ...(spec.related ? {localizedUrls:spec.related} : {}),
     ...(spec.category==='beginner-questionnaire' ? {
-      titleEn:spec.titleEn,contentLanguage:language,
+      localizedUrls:{es:'/examples/generated/quick-practice-es.p2lrn',en:'/examples/generated/quick-practice-en.p2lrn'},
       descriptionEs:'Una práctica introductoria para ordenar tres pasos.',
       descriptionEn:'An introductory practice activity with three steps to order.',
     } : {}),
@@ -392,7 +480,7 @@ async function buildExternalRuntimeDemos(dir) {
     await rm(source,{force:true});
     await verifyOuter(new Uint8Array(await readFile(output)));
     return {
-      title,
+      title, contentLanguage:fixture==='scorm12-demo' ? 'es' : undefined,
       category:'generated-external',
       url:'/examples/generated/' + slug + '.p2lrn',
       source:'deploy/netlify/fixtures/' + fixture,
@@ -422,7 +510,7 @@ export async function buildDocExamples({outputRoot}) {
   await rm(generated,{recursive:true,force:true});
   await mkdir(generated,{recursive:true});
   const entries = [];
-  for (const spec of [...beginnerSpecs,...specs]) entries.push(await buildQuestionnairePackage(generated,spec));
+  for (const spec of [...beginnerSpecs,...advancedSpecs]) entries.push(await buildQuestionnairePackage(generated,spec));
   entries.push(...await buildExternalRuntimeDemos(generated));
   entries.push(await buildMultipartExample(outputRoot));
   return entries;

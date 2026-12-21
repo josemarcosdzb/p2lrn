@@ -2,6 +2,7 @@ import {readFile,readdir} from 'node:fs/promises';
 import {join,relative,resolve} from 'node:path';
 import {load} from 'cheerio';
 import {parseJs,walkAst} from './site-i18n-ast.mjs';
+import {DOC_QUESTIONNAIRE_SLUGS} from '../deploy/netlify/build-doc-examples.mjs';
 import {englishRouteFor,ENGLISH_ANCHORS,LEGACY_ENGLISH_ROUTES} from '../deploy/netlify/site-routes.mjs';
 
 const root=resolve(process.cwd());
@@ -99,7 +100,14 @@ function expectedEnglishHref(href){
   if(href.startsWith('#'))return fragment(href);
   if(!href.startsWith('/')||href.startsWith('//')||href.startsWith('/en/'))return href;
   const match=/^([^?#]*)([?#].*)?$/.exec(href);
-  const path=match?.[1]??href,suffix=fragment(match?.[2]??'');
+  const path=match?.[1]??href;
+  let suffix=fragment(match?.[2]??'');
+  // A native demo in each language is the same activity, not the same archive.
+  // Match only the exact, known source; still reject missing/reordered links.
+  if(path==='/demo/'&&suffix.startsWith('?')){
+    suffix=suffix.replace(/([?&]src=(?:%2Fexamples%2Fgenerated%2F|\/examples\/generated\/)questionnaire-)([a-z0-9-]+)(\.p2lrn)(?=[&#]|$)/u,
+      (all,prefix,slug,ext)=>DOC_QUESTIONNAIRE_SLUGS.includes(slug)?prefix+slug+'-en'+ext:all);
+  }
   if(path==='/search-index.json')return '/en/search-index.json'+suffix;
   const normalized=normalizeRoute(path);
   if(!routes.has(normalized))return href;

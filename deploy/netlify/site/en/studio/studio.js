@@ -80,6 +80,7 @@ let savedSelectionRange=null;
 let mode='edit';
 let draftMetadata=null;
 let savedRevision=0;
+let draftSaveInProgress=false;
 let exportedRevision=0;
 let sharedCommandBar=null;
 let packageOpenSequence=0;
@@ -108,19 +109,37 @@ const updateChanges=()=>{
   if(unsavedWarning)unsavedWarning.hidden=!unsaved;
 };
 async function persistDraft(){
-  if(!studio)return;
+  if(!studio||draftSaveInProgress)return;
+  const target=studio;
+  const revision=target.changeCount;
+  const selection=selectedId;
+  draftSaveInProgress=true;
   setStatus("Saving local draft…");
-  const exported=await exportP2LRNPackage(studio);
-  draftMetadata=await saveLatestDraft({
-    name:exported.filename,
-    bytes:exported.bytes,
-    selectedId,
-    contentRoot:exported.manifest.integrity?.contentRoot??null,
-  });
-  savedRevision=studio.changeCount;
-  if(draftMenu)draftMenu.hidden=false;
-  updateChanges();
-  setStatus("Draft saved in this browser only");
+  try{
+    const exported=await exportP2LRNPackage(target);
+    if(studio!==target)return;
+    // The exporter reads editable payloads asynchronously. Do not write an
+    // archive assembled while the authoring document itself was changing.
+    if(target.changeCount!==revision){
+      setStatus("The course changed while preparing the draft. Click Save again.");
+      return;
+    }
+    const record=await saveLatestDraft({
+      name:exported.filename,
+      bytes:exported.bytes,
+      selectedId:selection,
+      contentRoot:exported.manifest.integrity?.contentRoot??null,
+    });
+    draftMetadata=record;
+    if(draftMenu)draftMenu.hidden=false;
+    // IndexedDB completion acknowledges only the exact revision in its ZIP.
+    if(studio!==target)return;
+    savedRevision=revision;
+    updateChanges();
+    setStatus(target.changeCount===revision
+      ?"Draft saved in this browser only"
+      :"Draft saved; newer changes are not saved yet.");
+  }finally{draftSaveInProgress=false;}
 }
 
 function revokeUrls(){
@@ -421,8 +440,8 @@ async function renderEditor(){
   sharedCommandBar?.refresh();
 }
 
-async function buildVerifiedPreview(){
-  const exported=await exportP2LRNPackage(studio);
+async function buildVerifiedPreview(target=studio){
+  const exported=await exportP2LRNPackage(target);
   const api=await window.P2LRNReady;
   const buffer=exported.bytes.buffer.slice(exported.bytes.byteOffset,exported.bytes.byteOffset+exported.bytes.byteLength);
   await api.openPackageBytes(buffer);
@@ -740,7 +759,6 @@ async function recoverLatestDraft(){
     const opened=await openPackage(pkg,{name:record.name||"draft.p2lrn",url:objectUrl,objectUrl,recoveredSelectedId:record.selectedId,request});
     if(!opened||request!==packageOpenSequence)return false;
     draftMetadata=record;
-    savedRevision=studio.changeCount;
     updateChanges();
     setStatus("Local draft restored");
     return true;
@@ -925,9 +943,12 @@ async function reviewOfflineDelivery(file){
 async function exportPackage(){
   if(!studio)return;
   setStatus("Building package…");
-  const exported=await buildVerifiedPreview();
+  const target=studio,revision=target.changeCount;
+  const exported=await buildVerifiedPreview(target);
+  if(studio!==target||target.changeCount!==revision)
+    throw new Error("The course changed during export. Export it again.");
   downloadStudioBytes(exported.bytes,exported.filename,'application/vnd.p2lrn+zip');
-  exportedRevision=studio.changeCount;
+  exportedRevision=revision;
   updateChanges();
   setStatus("Package exported and verified");
   globalThis.P2LRNRecordConversion?.('studio_package_exported');
@@ -935,9 +956,12 @@ async function exportPackage(){
 
 async function exportMultipartBundle(options={}){
   if(!studio)throw new Error('Create or open a course first.');
-  const bundle=await exportMultipartP2LRNBundle(studio,options);
+  const target=studio,revision=target.changeCount;
+  const bundle=await exportMultipartP2LRNBundle(target,options);
+  if(studio!==target||target.changeCount!==revision)
+    throw new Error("The course changed during export. Export it again.");
   downloadStudioBytes(bundle.bytes,bundle.filename,'application/zip');
-  exportedRevision=studio.changeCount;
+  exportedRevision=revision;
   updateChanges();
   setStatus(document.documentElement.lang.startsWith('en')
     ?'Multipart exported: '+bundle.partCount+' parts'

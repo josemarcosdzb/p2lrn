@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import {load} from 'cheerio';
 import {join,dirname} from 'node:path';
 import recordConversion from '../netlify/functions/p2lrn-conversion.mjs';
 import {STUDIO_RUNTIME_SHARED_FILES} from '../deploy/netlify/studio-runtime-assets.mjs';
@@ -53,13 +54,21 @@ test('Studio in both languages opens itself and keeps drafts, controls and inten
   }
 });
 
-test('homepage offers direct Studio, Player and AI Skill actions in both locales',()=>{
-  for(const [lang,prefix] of [['',''],['en/','/en']]){
-    const html=file('deploy/netlify/site/'+lang+'index.html');
-    assert.match(html,new RegExp('class="button primary" href="'+prefix+'/studio/"'));
-    assert.match(html,new RegExp('href="'+prefix+'/demo/"'));
-    assert.match(html,new RegExp('href="'+prefix+'/skills/#descargar"'));
-    const tracker=file('deploy/netlify/site/'+lang+'p2lrn.js');
+test('homepage provides the beginner, Studio, Player and AI Skills paths in both locales',()=>{
+  for(const [lang,prefix,quick] of [['','','/docs/empezar-facil/'],['en/','/en','/en/docs/quickstart/']]){
+    const site='deploy/netlify/site/'+lang;
+    const home=load(file(site+'index.html'));
+    assert.equal(home('.hero-actions .primary').attr('href'),quick);
+    assert.equal(home('.hero-actions a[href="'+prefix+'/demo/"]').length,1);
+    assert.equal(home('nav a[href="'+prefix+'/studio/"]').length,1);
+    assert.equal(home('main a[href="'+prefix+'/skills/"]').length>0,true);
+    if(!lang)assert.equal(home('nav a[href="/docs/empezar/"]').text().trim(),'Guía rápida');
+    const guide=load(file(site+'docs/empezar-facil/index.html'));
+    assert.equal(guide('main a.button.primary[href="'+prefix+'/studio/"]').length>0,true);
+    const skills=load(file(site+'skills/index.html'));
+    assert.equal(skills('main a.button.primary[href="#descargar"]').length>0,true);
+    assert.equal(skills('[id="descargar"]').length,1);
+    const tracker=file(site+'p2lrn.js');
     assert.match(tracker,/globalThis\.P2LRNRecordConversion=emit/);
     assert.match(tracker,/skill_download_clicked/);
     assert.match(tracker,/navigator\.sendBeacon/);

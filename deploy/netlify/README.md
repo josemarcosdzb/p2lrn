@@ -12,6 +12,16 @@ The Netlify production site is connected to this repository and builds from `mai
 
 El workflow `.github/workflows/p2lrn-site-i18n.yml` valida el candidato **sin consultar el sitemap público**. La auditoría externa permanece disponible para aceptación **posterior** al despliegue. La aprobación del CI **no equivale** a publicación ni a indexación en Google.
 
+## Machine-readable reference endpoints
+
+The Native Questionnaire and Native Composite JSON Schemas and the Native
+Questionnaire profile are served at their own IDs with a JSON content type
+and an X-Robots-Tag of noindex. The build copies the original definitions
+without rewriting their identity or changing the HTML sitemap.
+The renderer preference URIs under /renderer/questionnaire/ identify local
+registry entries; they are not JavaScript download locations or landing pages.
+Do not add them to the sitemap or redirect them to the homepage.
+
 ## Production build
 
 Netlify runs:

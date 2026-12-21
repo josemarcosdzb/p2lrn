@@ -45,8 +45,41 @@ for(const rel of ['analytics/index.html','en/analytics/index.html']){
   await writeFile(path,html.replace(old,'/analytics/'+analyticsWebChannel+'/dist/p2lrn-analytics.js'),'utf8');
 }
 
+// Publish the original machine-readable definitions at their own canonical IDs.
+const definitionEndpoints=[
+  ['/schema/native-questionnaire/0.4.0','schemas/native-questionnaire.schema.json','$id','application/schema+json'],
+  ['/schema/native-composite/0.1','schemas/native-composite.schema.json','$id','application/schema+json'],
+  ['/profile/native-questionnaire','profiles/native-questionnaire-0.4.0/profile.json','id','application/json'],
+];
+const definitionHeaders=[];
+for(const [url,source,idField,mediaType] of definitionEndpoints){
+  const bytes=await readFile(join(root,...source.split('/')));
+  if(JSON.parse(bytes.toString('utf8'))[idField]!=='https://p2lrn.org'+url)
+    throw new Error('Public specification identity mismatch: '+source);
+  const target=join(outputRoot,...url.slice(1).split('/'));
+  await mkdir(dirname(target),{recursive:true});
+  await writeFile(target,bytes);
+  definitionHeaders.push(url+'\n  Content-Type: '+mediaType+'; charset=utf-8\n  X-Robots-Tag: noindex');
+}
+
+// Only the fictitious website demo uses localized course labels.
+const demoData=JSON.parse(await readFile(join(siteRoot,'analytics','demo-data.json'),'utf8'));
+if(demoData.metadata?.demo!==true)throw new Error('Expected the Analytics demonstration dataset');
+const demoCourseTitles=new Map([
+  ['matematicas','Applied Mathematics'],['ciencias','Science and Lab'],['historia','Contemporary History'],
+]);
+for(const course of demoData.courses){
+  if(!demoCourseTitles.has(course.id))throw new Error('Missing EN Analytics demo title: '+course.id);
+  course.title=demoCourseTitles.get(course.id);
+}
+for(const learner of demoData.learners){
+  if(typeof learner.group==='string')learner.group=learner.group.replace(/^Grupo ([A-Z])$/u,'Group $1');
+}
+demoData.metadata.label='P2LRN Analytics sample data';
+await writeFile(join(outputRoot,'en','analytics','demo-data.json'),JSON.stringify(demoData,null,2)+'\n','utf8');
+
 const siteHeaders=await readFile(join(outputRoot,'_headers'),'utf8');
-await writeFile(join(outputRoot,'_headers'),siteHeaders.trimEnd()+'\n\n'+cdnHeaders);
+await writeFile(join(outputRoot,'_headers'),siteHeaders.trimEnd()+'\n\n'+definitionHeaders.join('\n\n')+'\n\n'+cdnHeaders);
 // Validate every published versioned source snapshot before HTML transformations.
 const correspondingVersion=JSON.parse(await readFile(join(root,'packages','player','package.json'),'utf8')).version;
 for(const component of ['toolkit','studio','analytics']){
@@ -177,6 +210,10 @@ if(await exists(freeProvenancePath)){
 }
 const freeSamplesSeen=new Set();
 const canonicalEntries = [];
+// The original Moodle SCORM fixture is incomplete. Keep its exact bytes for
+// interoperability tests, but do not present it as a playable course.
+const incompleteScormFixture='external/scorm12-bilan-moodle.p2lrn';
+const workingScormExample='/examples/canonical/external/scorm12-golf.p2lrn';
 for (const path of (await walk(join(canonicalSource,'external'))).filter((item)=>item.endsWith('.p2lrn')).sort()) {
   const rel = relative(canonicalSource,path).replaceAll('\\','/');
   const publishedPath = join(canonicalOutput,...rel.split('/'));
@@ -207,6 +244,12 @@ for (const path of (await walk(join(canonicalSource,'external'))).filter((item)=
       } : {}),
       provenance:'/examples/canonical/external/free/provenance.json',
     } : {}),
+    ...(rel===incompleteScormFixture ? {
+      sampleRole:'technical-fixture',browserVerified:false,
+      sampleNoteEs:'El paquete SCORM original no incluye javascript/hand-1.3.8.js y no puede completar la actividad. Se conserva solo para comprobar el diagnóstico.',
+      sampleNoteEn:'The original SCORM package is missing javascript/hand-1.3.8.js and cannot complete the activity. It is kept to verify the diagnostic.',
+      sampleAlternativeUrl:workingScormExample,
+    } : {}),
     url:'/examples/canonical/' + rel,
     source:'examples/canonical/' + rel,
     rendererId:null,
@@ -217,6 +260,8 @@ for (const path of (await walk(join(canonicalSource,'external'))).filter((item)=
     bytes:inspected.bytes,
   });
 }
+
+if(!canonicalEntries.some(entry=>entry.url===workingScormExample))throw new Error('Missing playable SCORM alternative');
 
 if(freeSamplesSeen.size!==freeProvenanceMap.size)
   throw new Error('Community sample provenance includes files absent from the public corpus: '+
@@ -255,7 +300,7 @@ for(const item of showcaseMetadata.courses){
   if(!(await readFile(destination)).equals(bytes))throw new Error('Showcase bytes changed: '+item.file);
   showcaseEntries.push({
     title:item.title,titleEn:item.titleEn,descriptionEs:item.descriptionEs,
-    descriptionEn:item.descriptionEn,category:'creator-course',
+    descriptionEn:item.descriptionEn,category:'creator-course',contentLanguage:'es',
     url:'/examples/showcase/'+item.file,source:'examples/showcase/'+item.file,
     sourceSha256:item.sha256,rendererId:null,profiles:inspected.profiles,
     entrypoints:inspected.entrypoints,packageId:inspected.packageId,
@@ -308,18 +353,24 @@ if(beginnerEntries.length!==expectedBeginnerExamples.size ||
 for(const url of expectedBeginnerExamples.values()){
   await inspectPackage(join(examplesOutput,...url.slice('/examples/'.length).split('/')));
 }
-const questionnaireTitlesEn=Object.freeze({"standard":"Standard questionnaire","memory":"Memory","matching":"Matching","ordering":"Ordering","classification":"Classification","true-false":"True or false","word-search":"Word search","crossword":"Crossword","rosco":"Word wheel","3d":"3D activities"});
 const generatedQuestionnaireEntries=documentationExamples
   .filter(entry=>entry.category==='generated-questionnaire')
-  .map(entry=>{
-    const slug=/^\/examples\/generated\/questionnaire-([a-z0-9-]+)\.p2lrn$/u.exec(entry.url)?.[1];
-    if(!slug||!Object.hasOwn(questionnaireTitlesEn,slug))
-      throw new Error('Unexpected native questionnaire demo: '+entry.url);
-    return {...entry,titleEn:questionnaireTitlesEn[slug],
-      descriptionEs:'Actividad individual de demostración generada y verificada en la compilación.',
-      descriptionEn:'Single-activity demonstration generated and validated at build time.',
-      browserVerified:false};
-  });
+  .map(entry=>({...entry,
+    descriptionEs:'Actividad individual de demostración generada y verificada en la compilación.',
+    descriptionEn:'Single-activity demonstration generated and validated at build time.',
+    browserVerified:false,
+  }));
+const demoByUrl=new Map(generatedQuestionnaireEntries.map(entry=>[entry.url,entry]));
+if(demoByUrl.size!==20 || generatedQuestionnaireEntries.length!==20 ||
+   generatedQuestionnaireEntries.some(entry=>
+     !entry.titleEn || entry.localizedUrls?.[entry.contentLanguage]!==entry.url ||
+     !['es','en'].every(lang=>{
+       const variant=demoByUrl.get(entry.localizedUrls?.[lang]);
+       return variant?.contentLanguage===lang && variant.localizedUrls.es===entry.localizedUrls.es &&
+         variant.localizedUrls.en===entry.localizedUrls.en && variant.rendererId===entry.rendererId;
+     }))){
+  throw new Error('Public activities must contain ten reciprocal ES/EN demo pairs');
+}
 
 const requiredExecutableExamples = ['scorm12-browser-demo.p2lrn','qti3-interactive-demo.p2lrn'];
 for (const name of requiredExecutableExamples) {

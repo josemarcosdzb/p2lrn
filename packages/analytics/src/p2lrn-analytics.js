@@ -10,7 +10,7 @@ import {
   mergeAnalyticsResultDatasets,
   loadAnalyticsResultSource,
 } from './model.js';
-import {localizeAnalyticsInterface} from './locale.js';
+import {analyticsUiText,localizeAnalyticsInterface} from './locale.js';
 
 const HTMLElementBase=globalThis.HTMLElement??class{};
 const esc=(value)=>String(value??'').replace(/[&<>"']/g,(char)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -114,7 +114,7 @@ function learnerCourses(dataset,learnerId){
 
 export class P2LRNAnalyticsElement extends HTMLElementBase{
   static p2lrnAnalyticsVersion=P2LRN_ANALYTICS_VERSION;
-  static get observedAttributes(){return['src','view','course-id','period','locale','page-size'];}
+  static get observedAttributes(){return['src','view','course-id','period','locale','page-size','data-demo-reference-date'];}
   #dataset=normalizeAnalyticsDataset({});
   #dataSource=null;
   #importedResults=[];
@@ -247,7 +247,13 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
   #recompute(render=true){
     const selectedCourse=this.courseId;
     const filtered=selectedCourse?filterAnalyticsDataset(this.#dataset,{courseId:selectedCourse}):this.#dataset;
-    this.#baseSnapshot=computeAnalyticsSnapshot(filtered,{activityDays:Number(this.period)});
+    // The website demonstration is explicitly historical. Real data (including
+    // imports) must continue to use the current clock for all activity windows.
+    const demoNow=this.hasAttribute?.('data-demo-reference-date')&&this.src&&
+      !this.#dataSource&&this.#importedResults.length===0&&filtered.metadata?.demo===true
+      ? Date.parse(filtered.generatedAt) : NaN;
+    this.#baseSnapshot=computeAnalyticsSnapshot(filtered,{activityDays:Number(this.period),
+      ...(Number.isFinite(demoNow)?{now:demoNow}:{})});
     this.#applyFilters();
     if(render)this.#render();
   }
@@ -360,7 +366,7 @@ export class P2LRNAnalyticsElement extends HTMLElementBase{
     const chart='<section class="panel"><div class="panel-head"><div><h2>Distribución de notas</h2><p>Sólo calificaciones autoritativas del Host</p></div></div><div class="panel-body"><div class="grade-grid">'+bins.map((bin)=>'<div class="grade-bin"><div class="column" style="height:'+Math.max(4,Math.round((bin.count/max)*130))+'px"></div><strong>'+integer(bin.count,this.locale)+'</strong><span>'+esc(bin.key)+'%</span></div>').join('')+'</div></div></section>';
     const allGrades=[...gradeSnapshot.dataset.grades].sort((a,b)=>new Date(b.updatedAt??0)-new Date(a.updatedAt??0));
     const page=this.#paginate(allGrades,'grades'),grades=page.items;
-    const table='<section class="panel"><div class="panel-head"><div><h2>Libro de notas</h2><p>'+integer(allGrades.length,this.locale)+' calificaciones · oficiales e informativas diferenciadas</p></div><button class="icon-button" type="button" data-export="grades">CSV</button></div><div class="table-wrap"><table><thead><tr><th>Alumno</th><th>Curso</th><th>Elemento</th><th>Nota</th><th>Estado</th><th>Fuente</th><th>Actualizada</th></tr></thead><tbody>'+grades.map((grade)=>{const learner=learnerFor(gradeSnapshot.dataset,grade.learnerId),course=courseFor(gradeSnapshot.dataset,grade.courseId);const value=Number.isFinite(grade.value)&&Number.isFinite(grade.maxValue)?decimal(grade.value,this.locale)+' / '+decimal(grade.maxValue,this.locale):'—';return '<tr><td>'+esc(learner?.name??grade.learnerId)+'</td><td>'+esc(course?.title??grade.courseId)+'</td><td>'+esc(grade.entityId&&grade.entityId!==grade.courseId?grade.entityId:'Curso')+'</td><td><strong>'+esc(value)+'</strong></td><td><span class="badge '+(grade.authoritative?'good':'muted')+'">'+(grade.authoritative?'Oficial':'Informativa')+'</span></td><td>'+esc(grade.source)+'</td><td>'+esc(dateText(grade.updatedAt,this.locale))+'</td></tr>';}).join('')+'</tbody></table></div>'+this.#pager('grades',page)+'</section>';
+    const table='<section class="panel"><div class="panel-head"><div><h2>Libro de notas</h2><p>'+integer(allGrades.length,this.locale)+' calificaciones · oficiales e informativas diferenciadas</p></div><button class="icon-button" type="button" data-export="grades">CSV</button></div><div class="table-wrap"><table><thead><tr><th>Alumno</th><th>Curso</th><th>Elemento</th><th>Nota</th><th>Estado</th><th>Fuente</th><th>Actualizada</th></tr></thead><tbody>'+grades.map((grade)=>{const learner=learnerFor(gradeSnapshot.dataset,grade.learnerId),course=courseFor(gradeSnapshot.dataset,grade.courseId);const value=Number.isFinite(grade.value)&&Number.isFinite(grade.maxValue)?decimal(grade.value,this.locale)+' / '+decimal(grade.maxValue,this.locale):'—';return '<tr><td>'+esc(learner?.name??grade.learnerId)+'</td><td>'+esc(course?.title??grade.courseId)+'</td><td>'+esc(grade.entityId&&grade.entityId!==grade.courseId?grade.entityId:analyticsUiText('Curso',this.locale))+'</td><td><strong>'+esc(value)+'</strong></td><td><span class="badge '+(grade.authoritative?'good':'muted')+'">'+(grade.authoritative?'Oficial':'Informativa')+'</span></td><td>'+esc(grade.source)+'</td><td>'+esc(dateText(grade.updatedAt,this.locale))+'</td></tr>';}).join('')+'</tbody></table></div>'+this.#pager('grades',page)+'</section>';
     return '<div class="grid-2">'+chart+table+'</div>';
   }
   #eventList(limit=20){

@@ -79,14 +79,18 @@
     // Share only catalog assets on this site, not local blobs, external
     // URLs, or arbitrary query parameters from the current address.
     const url=new URL(src,location.href);
-    const inCatalog=url.origin===location.origin&&!url.search&&!url.hash&&
-      url.pathname.startsWith('/examples/')&&catalog.some(item=>item.url===url.pathname||item.url===url.href);
+    const entry=url.origin===location.origin&&!url.search&&!url.hash&&url.pathname.startsWith('/examples/')
+      ? catalog.find(item=>item.url===url.pathname||item.url===url.href) : null;
     for(const link of document.querySelectorAll('.language-switch a[hreflang]')){
       const target=new URL(link.href,location.href);
       if(target.origin!==location.origin||!['/demo/','/en/demo/'].includes(target.pathname))continue;
       target.search='';
-      if(inCatalog){
-        target.searchParams.set('src',url.pathname);
+      if(entry){
+        const lang=target.pathname.startsWith('/en/')?'en':'es';
+        const candidate=entry.localizedUrls?.[lang];
+        const localized=typeof candidate==='string' && candidate.startsWith('/examples/') &&
+          catalog.some(item=>item.url===candidate&&item.contentLanguage===lang);
+        target.searchParams.set('src',localized?candidate:url.pathname);
         if(renderer)target.searchParams.set('renderer',renderer);
       }
       link.href=target.pathname+target.search+target.hash;
@@ -113,8 +117,15 @@
   function refreshCatalog(){
     sample.replaceChildren();
     const groups=new Map();
+    // Show the local version, while keeping an explicitly opened shared URL selectable.
+    const pageLanguage=document.documentElement.lang.startsWith('en')?'en':'es';
+    let selectedPath;
+    try{
+      const active=new URL(currentSource||initialSrc||beginnerSource,location.href);
+      if(active.origin===location.origin)selectedPath=active.pathname;
+    }catch{}
     for(const item of catalog){
-      if(item.category==='beginner-questionnaire'&&item.contentLanguage!==document.documentElement.lang)continue;
+      if(item.localizedUrls && item.contentLanguage!==pageLanguage && selectedPath!==item.url)continue;
       const key=item.sampleRole==='technical-fixture'?'Pruebas técnicas de formatos (no cursos completos)':categoryLabel(item.category);
       if(!groups.has(key)){
         const group=document.createElement('optgroup');
@@ -125,6 +136,7 @@
       const option=document.createElement('option');
       option.value=item.url;
       option.textContent=(document.documentElement.lang.startsWith('en')?(item.titleEn||item.title):item.title)||item.url;
+      if(item.contentLanguage==='en')option.textContent+=' (contenido en inglés)';
       option.dataset.renderer=item.rendererId||'';
       groups.get(key).append(option);
     }
@@ -167,13 +179,17 @@
       'Verified integrity confirms that the package has not been altered; it does not certify pedagogical completeness or full standard conformance.':
       'La integridad verificada confirma que el paquete no ha sido alterado; no certifica que sea un curso desarrollado ni la conformidad completa del estándar.';
     const children=[heading,description,integrity];
-    const fullCourse=catalog.find(row=>row.url==='/examples/canonical/external/common-cartridge-topkit.p2lrn')??{url:'/examples/canonical/external/common-cartridge-topkit.p2lrn'};
+    const alternate=typeof item.sampleAlternativeUrl==='string' && item.sampleAlternativeUrl.startsWith('/examples/')
+      ? catalog.find(row=>row.url===item.sampleAlternativeUrl) : null;
+    const fullCourse=alternate || catalog.find(row=>row.url==='/examples/canonical/external/common-cartridge-topkit.p2lrn')
+      || {url:'/examples/canonical/external/common-cartridge-topkit.p2lrn'};
     if(fullCourse){
       const link=document.createElement('a');
       const dest=new URL(en?'/en/demo/':'/demo/',location.origin);
       dest.searchParams.set('src',fullCourse.url);
       link.href=dest.pathname+dest.search;
-      link.textContent=en?'Open the more extensive TOPkit course':'Abrir el curso TOPkit, con más contenido';
+      link.textContent=alternate?(en?'Try the playable SCORM example':'Probar el ejemplo SCORM funcional'):
+        (en?'Open the more extensive TOPkit course':'Abrir el curso TOPkit, con más contenido');
       const note=document.createElement('p');
       note.append(link);
       if(Number.isSafeInteger(fullCourse.bytes)&&fullCourse.bytes>0)
