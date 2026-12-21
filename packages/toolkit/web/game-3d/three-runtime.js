@@ -1,3 +1,4 @@
+import {makeStand,makeTile,makePicture,makeLetters,fitModel,mountainSky} from './presentation.js';
 import * as THREE from '../vendor/three.module.js';
 import {GLTFLoader} from '../vendor/loaders/GLTFLoader.js';
 import {clone as cloneRig} from '../vendor/utils/SkeletonUtils.js';
@@ -74,26 +75,28 @@ function simulateRope(state,from,to,delta){
   setPoint(0,from);setPoint(count-1,to);
 }
 
-function labelTexture(text,{background='#f8fafc',foreground='#0f172a',border='#38bdf8'}={}) {
+function labelTexture(text,{background='#f8fafc',foreground='#0f172a',border='#38bdf8',square=false}={}) {
   // High-resolution opaque ink laid directly onto the geometry's vertical
   // faces, not a camera-facing sprite floating above the game piece.
   const canvas=document.createElement('canvas');
-  canvas.width=1280;
+  canvas.width=square?480:1280;
   canvas.height=480;
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
-  ctx.fillStyle=background;
-  ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.strokeStyle=border;
-  ctx.lineWidth=16;
-  ctx.strokeRect(9,9,canvas.width-18,canvas.height-18);
+  if(background){
+    ctx.fillStyle=background;
+    ctx.beginPath();
+    ctx.roundRect(0,0,canvas.width,canvas.height,65);
+    ctx.fill();
+    if(border){ctx.lineWidth=16;ctx.strokeStyle=border;ctx.stroke();}
+  }
   const content=String(text??'').trim()||'—';
   const words=content.split(/\s+/u);
-  const maxWidth=canvas.width-130;
-  let fontSize=178;
+  const maxWidth=canvas.width-74;
+  let fontSize=310;
   let lines=[];
   // Preserve whole authored labels and expand short words substantially.
-  for(let size=178;size>=68;size-=5){
+  for(let size=310;size>=45;size-=5){
     ctx.font=`800 ${size}px system-ui, sans-serif`;
     const candidate=[];
     let line='';
@@ -105,9 +108,14 @@ function labelTexture(text,{background='#f8fafc',foreground='#0f172a',border='#3
     if(line)candidate.push(line);
     fontSize=size;
     lines=candidate;
-    if(candidate.length<=4&&candidate.length*size*1.12<=canvas.height-54)break;
+    const longest=Math.max(...candidate.map(line=>ctx.measureText(line).width));
+    if(longest<=maxWidth*1.4&&candidate.length<=4&&candidate.length*size*1.12<=canvas.height-54)break;
   }
   ctx.font=`800 ${fontSize}px system-ui, sans-serif`;
+  if(lines.length>7){
+    lines=lines.slice(0,7);
+    lines[6]+='…';
+  }
   ctx.fillStyle=foreground;
   ctx.textAlign='center';
   ctx.textBaseline='middle';
@@ -153,12 +161,14 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   }
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio||1,2));
   renderer.shadowMap.enabled=true;
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type=THREE.PCFShadowMap;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
 
   const scene=new THREE.Scene();
   const horizon=authoring?'#050b16':'#102741';
   scene.background=new THREE.Color(horizon);
+  const sky=authoring?null:mountainSky();
+  if(sky)scene.add(sky);
   scene.fog=authoring?null:new THREE.Fog(horizon,24,62);
 
   const camera=new THREE.PerspectiveCamera(48,2,0.1,120);
@@ -204,6 +214,20 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   playerHead.position.y=1.55;
   playerHead.castShadow=true;
   player.add(playerBody,playerHead);
+  // A small explorer with a helmet band, shoulder pods and a lit backpack.
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.31,.31,.16,24),new THREE.MeshStandardMaterial({color:'#123259'}));
+  band.position.y=1.56;
+  const pack=new THREE.Mesh(new THREE.BoxGeometry(.52,.63,.24),new THREE.MeshStandardMaterial({color:'#2550aa'}));
+  pack.position.set(0,.84,.42);
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(.32,.08,.04),new THREE.MeshBasicMaterial({color:'#8affec'}));
+  lamp.position.set(0,.98,.55);
+  player.add(band,pack,lamp);
+  for(const sign of [-1,1]){
+    const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.145,.36,5,12),new THREE.MeshStandardMaterial({color:'#c6ecff'}));
+    arm.position.set(sign*.51,.85,0);
+    arm.rotation.z=sign*.12;
+    player.add(arm);
+  }
   player.position.set(0,0,6.5);
   player.visible=!authoring;
   scene.add(player);
@@ -375,7 +399,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     const texture=labelTexture(text,options);
     if(!texture)return;
     const material=new THREE.MeshBasicMaterial({
-      map:texture,side:THREE.DoubleSide,toneMapped:false,
+      map:texture,alphaTest:.5,side:THREE.DoubleSide,toneMapped:false,
       polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
     });
     const add=(width,height,x,y,z,angleY=0)=>{
@@ -395,14 +419,15 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   }
 
   function addPlatformLabel(parent,text,size,options={}) {
-    const texture=labelTexture(text,options);
+    const ordered=parent.userData.p2lrnInteraction?.kind==='ordering-slot';
+    const texture=labelTexture(ordered?String(parent.userData.p2lrnInteraction.index+1):text,{...options,square:ordered});
     if(!texture)return;
     const face=new THREE.Mesh(
-      new THREE.PlaneGeometry(size[0]*0.88,size[2]*0.78),
-      new THREE.MeshBasicMaterial({map:texture,side:THREE.DoubleSide,toneMapped:false}),
+      new THREE.PlaneGeometry(ordered?1.1:size[0]*.91,ordered?1.1:1.04),
+      new THREE.MeshBasicMaterial({map:texture,alphaTest:.5,side:THREE.DoubleSide,toneMapped:false}),
     );
-    face.rotation.x=-Math.PI/2;
-    face.position.y=size[1]/2+0.018;
+    face.rotation.x=-.37;
+    face.position.set(0,size[1]/2+.51,-size[2]*.4);
     face.name='p2lrn-platform-surface-label';
     face.renderOrder=1;
     parent.add(face);
@@ -418,7 +443,13 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     mesh.castShadow=true;
     mesh.receiveShadow=true;
     mesh.userData.p2lrnInteraction=interaction;
-    addFaceLabel(mesh,text,size);
+    if(!authoring&&['ordering-object','classification-object'].includes(interaction?.kind)){
+      decoratePiece(mesh,text,size,material.color);
+    }else{
+      addFaceLabel(mesh,text,size);
+      if(['assembly-piece','assembly-editor-piece'].includes(interaction?.kind))
+        mesh.userData.piece={assembly:true,size,color:material.color,text};
+    }
     stage.add(mesh);
     meshes.set(keyId,mesh);
     if (interaction) interactables.push(mesh);
@@ -436,6 +467,9 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     mesh.receiveShadow=true;
     mesh.userData.p2lrnInteraction=interaction;
     addPlatformLabel(mesh,text,size,{border:color});
+    if(interaction?.kind==='classification-category'){
+      mesh.userData.piece={zone:true,size:[3,1.12,1],color,text};
+    }
     stage.add(mesh);
     meshes.set(String(id),mesh);
     if (interaction) interactables.push(mesh);
@@ -455,7 +489,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     mesh.castShadow=true;
     mesh.receiveShadow=true;
     mesh.userData.p2lrnInteraction=interaction;
-    addFaceLabel(mesh,text,size,{border:color});
+    decoratePiece(mesh,text,size,color);
     stage.add(mesh);
     meshes.set(String(id),mesh);
     if (interaction) interactables.push(mesh);
@@ -465,7 +499,54 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
   }
 
 
-  async function addModel({id,assetId,bytes,nodeId=null,position=[0,0.9,0],rotation=[0,0,0,1],scale=[1,1,1],interaction=null,opacity=1}={}) {
+  function decoratePiece(mesh,text,size,color) {
+    // The original box is retained solely for interaction and physics.
+    mesh.material.visible=false;
+    mesh.castShadow=false;
+    const stand=makeStand(size,color);
+    const tile=makeTile(labelTexture(text,{border:null}),size,color);
+    mesh.add(stand,tile);
+    mesh.userData.piece={stand,tile,size,color,text};
+  }
+
+  async function setPieceVisual(id,visual,bytes) {
+    const mesh=meshes.get(String(id));
+    const piece=mesh?.userData.piece;
+    if(!piece)return;
+    const {size,color,text,tile,zone}=piece;
+    let art;
+    if(visual.kind==='letters'){
+      const map=labelTexture(text,{background:null,foreground:'#ffffff',border:null});
+      art=makeLetters(map,size,color);
+    }else if(visual.kind==='image'){
+      art=await makePicture(bytes,size);
+    }else{
+      const model=await loadModel(visual.path,bytes,null);
+      if(!model)return;
+      art=fitModel(model,size);
+    }
+    if(!alive||meshes.get(id)!==mesh){disposeObject(art);return;}
+    if(zone){
+      art.position.y+=size[1]/2+1.18;
+      art.position.z=-.97;
+    }else if(piece.assembly){
+      // Keep the original bounds, authored transform and picking shape.
+      mesh.material.visible=false;
+      mesh.castShadow=false;
+      for(const face of mesh.children)face.visible=false;
+      art.position.y=0;
+      art.rotation.x=0;
+    }else{
+      mesh.remove(tile);
+      disposeObject(tile);
+    }
+    // The existing proxy owns picking, including when a GLB contains metadata.
+    art.traverse(child=>{child.raycast=()=>{};});
+    mesh.add(art);
+    if(authoring)requestFrame();
+  }
+
+  async function loadModel(assetId,bytes,nodeId){
     const requestedEpoch=sceneEpoch;
     if(!bytes || !assetId)throw new Error('Modelo 3D no disponible dentro del paquete');
     let loading=modelCache.get(assetId);
@@ -480,7 +561,6 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     const source=nodeId===null?gltf.scene:await gltf.parser.getDependency('node',Number(nodeId));
     if(!source)throw new Error('Submalla GLB inexistente: '+String(nodeId));
     if(!alive||requestedEpoch!==sceneEpoch)return null;
-    const root=new THREE.Group();
     // SkeletonUtils preserves the internal skeleton references for skinned GLBs.
     const visible=cloneRig(source);
     visible.traverse((part)=>{if(part.isMesh){
@@ -490,6 +570,13 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       part.material=Array.isArray(part.material)?part.material.map(m=>m.clone()):part.material.clone();
     }});
     visible.updateMatrixWorld(true);
+    return visible;
+  }
+
+  async function addModel({id,assetId,bytes,nodeId=null,position=[0,0.9,0],rotation=[0,0,0,1],scale=[1,1,1],interaction=null,opacity=1}={}) {
+    const visible=await loadModel(assetId,bytes,nodeId);
+    if(!visible)return null;
+    const root=new THREE.Group();
     const localBox=new THREE.Box3().setFromObject(visible);
     if(!localBox.isEmpty()&&[...localBox.min,...localBox.max].every(Number.isFinite)){
       root.userData.p2lrnLocalBounds={min:localBox.min.toArray(),max:localBox.max.toArray()};
@@ -812,6 +899,11 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
 
   function highlight(id,active=true) {
     const mesh=meshes.get(String(id));
+    const piece=mesh?.userData.piece;
+    if(piece?.stand){
+      piece.stand.children[0].material.color.set(active?'#ffcd42':'#c6f4ff');
+      piece.stand.material.emissive.set(active?'#f59e0b':'#000000');
+    }
     const material=mesh?.material;
     if(material&&!Array.isArray(material)&&'emissive' in material){material.emissive.set(active?'#1d4ed8':'#000000');material.emissiveIntensity=active?0.55:0;}
     else mesh?.traverse?.(part=>{if(!part.isMesh)return;for(const mat of (Array.isArray(part.material)?part.material:[part.material])){if(mat?.emissive){mat.emissive.set(active?'#0e7490':'#000000');mat.emissiveIntensity=active?0.35:0;}}});
@@ -1115,6 +1207,8 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     addNode,
     addCage,
     addModel,
+    setPieceVisual,
+    pieceAt:event=>raycastInteraction(event,{dispatch:false})?.meta,
     setTransform,
     updateCage,
     getObjectLocalBounds,
@@ -1158,6 +1252,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       clearStage();
       physicsWorld.destroy?.();
       renderer.dispose();
+      if(sky)disposeObject(sky);
       disposeObject(ground);
       disposeObject(grid);
       disposeObject(player);

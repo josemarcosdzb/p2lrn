@@ -1,3 +1,4 @@
+import {visualsFor,readPieceAsset} from '../game-3d-visuals.js';
 import {createMatchingLinks} from '../matching-links.js';
 import {playerUiText} from './ui-i18n.js';
 import {THREE_D_RENDERER} from '../renderer-registry.js';
@@ -717,7 +718,7 @@ function createAccessibleOnlyScene() {
 }
 
 export async function render(options) {
-  const {game,runtime,shell}=await setupGame({...options,rendererId:THREE_D_RENDERER});
+  const {game,runtime,shell,payload}=await setupGame({...options,rendererId:THREE_D_RENDERER});
   const packageSource=options.package;
   shell.classList.add('p2lrn-3d-game');
   const layout=el('div',{class:'p2lrn-3d-layout'});
@@ -754,7 +755,7 @@ export async function render(options) {
     playerUiText('Haz clic en la escena para entrar'));
   entryHint.append(el('small',{},playerUiText('Usa WASD o las flechas para caminar y arrastra el fondo para mirar.')));
   stage.append(entryHint);
-  const enterScene=()=>{stage.classList.add('is-entered');entryHint.setAttribute('aria-hidden','true');};
+  const enterScene=()=>{readHint.hidden=false;stage.classList.add('is-entered');entryHint.setAttribute('aria-hidden','true');};
   canvas.addEventListener('focus',enterScene);
   canvas.addEventListener('pointerdown',enterScene);
   canvas.addEventListener('click',enterScene);
@@ -797,7 +798,53 @@ export async function render(options) {
     :playerUiText('En móvil, mueve la bola para caminar y arrastra el fondo para mirar. En PC, haz clic en la escena y usa WASD o las flechas.'));
   controls.append(technology,help);
 
+  // A readable name at viewing distance, without moving or intercepting the canvas.
+  const caption=el('div',{class:'p2lrn-3d-caption',dir:'auto'});
+  const readHint=el('span',{class:'p2lrn-3d-read-hint'},playerUiText('Señala o toca una pieza para leer su nombre.'));
+  stage.append(caption,readHint);
+  let hoverFrame=0;
+  const describePiece=event=>{
+    const meta=scene.pieceAt?.(event);
+    if(!meta)return;
+    const trial=game.data.trials[trialIndex];
+    const groups={
+      'ordering-object':trial.objects,'classification-object':trial.objects,
+      'classification-category':trial.categories,'matching-left':trial.left,'matching-right':trial.right,
+      'assembly-piece':trial.scene?.pieces,'assembly-target':trial.scene?.targets,
+    };
+    const label=meta.kind==='ordering-slot'?playerUiText('Posición '+(meta.index+1)):
+      groups[meta.kind]?.find(item=>item.id===meta.id)?.text;
+    if(label&&caption.textContent!==label)caption.textContent=label;
+  };
+  const hoverPiece=event=>{
+    if(event.buttons||event.pointerType==='touch'||hoverFrame)return;
+    hoverFrame=requestAnimationFrame(()=>{hoverFrame=0;describePiece(event);});
+  };
+  canvas.addEventListener('pointermove',hoverPiece);
+  canvas.addEventListener('pointerdown',describePiece);
+
+  let revision=0;
+  async function applyVisuals(trial,version) {
+    const question=payload.questions.find(q=>q.id===trial.questionId);
+    if(!question||!scene.setPieceVisual)return;
+    const keys={items:question.assembly3d?'assembly':question.type==='ordering'?'order':'classify',left:'left',right:'right',categories:'category'};
+    for(const visual of visualsFor(payload,question)){
+      if(version!==revision)return;
+      if(question.assembly3d&&(visual.kind==='model'||trial.scene.pieces.find(p=>p.id===visual.itemId)?.assetId))continue;
+      try{
+        const bytes=visual.kind==='letters'?null:await readPieceAsset(packageSource,visual);
+        if(version!==revision)return;
+        await scene.setPieceVisual(keys[visual.group]+':'+visual.itemId,visual,bytes);
+      }catch{
+        if(version===revision)warning.textContent=playerUiText('No se pudo mostrar algún recurso. Se conserva la ficha de texto.');
+      }
+    }
+  }
+  const warning=el('p',{class:'p2lrn-game-status',role:'status'});
   const renderTrial=async()=>{
+    const version=++revision;
+    caption.textContent='';
+    warning.textContent='';
     joystick?.reset();
     scene.reset();
     scene.resetPlayer?.();
@@ -805,6 +852,9 @@ export async function render(options) {
     controls.querySelectorAll('.p2lrn-3d-trial').forEach((node)=>node.remove());
     const trial=game.data.trials[trialIndex];
     const assembly=trial.type==='assembly-3d';
+    const names={'ordering-3d':'Ordenar','matching-3d':'Relacionar','classification-3d':'Clasificar','assembly-3d':'Ensamblar'};
+    shell.querySelector('.p2lrn-game-kicker').textContent=playerUiText(names[trial.type])+' · 3D';
+    readHint.hidden=!assembly&&!stage.classList.contains('is-entered')&&!matchMedia('(hover:none) and (pointer:coarse)').matches;
     scene.setAssemblyMode?.(assembly);
     // The joystick is a touch-only aid in ALL four 3D modes. Desktop uses
     // keyboard and canvas gestures without the mobile ball overlay.
@@ -830,10 +880,11 @@ export async function render(options) {
     else if(trial.type==='assembly-3d') controller=await buildAssemblyControls({trial,runtime,scene,status,pkg:packageSource,onProgress});
     else throw new Error(`Unsupported P2LRN 3D trial: ${trial.type}`);
 
+    if(!accessibleOnly)void applyVisuals(trial,version);
     const instructions={
-      'ordering-3d':'Haz clic en una caja y después en el pedestal numerado, o arrastra la caja hasta él.',
-      'matching-3d':'Haz clic en una caja azul y luego en su pareja morada para enlazarlas, o arrastra la cuerda.',
-      'classification-3d':'Haz clic en una caja y después en su categoría, o arrastra la caja hasta la zona correcta.',
+      'ordering-3d':'Haz clic en una pieza y después en el pedestal numerado, o arrastra la pieza hasta él.',
+      'matching-3d':'Haz clic en una pieza azul y luego en su pareja morada para enlazarlas, o arrastra la cuerda.',
+      'classification-3d':'Haz clic en una pieza y después en su categoría, o arrastra la pieza hasta la zona correcta.',
       'assembly-3d':'Todas las piezas empiezan desordenadas; arrástralas desde su zona de salida hasta los destinos correctos.',
     };
     setText(directions,playerUiText(instructions[trial.type]));
@@ -855,10 +906,11 @@ export async function render(options) {
     nav.append(previous,next);
     if(game.data.trials.length>1)wrap.append(nav);
     controls.append(wrap);
-    setText(status,controller.summary??playerUiText('Toca o arrastra las cajas en la escena para responder.'));
+    setText(status,controller.summary??playerUiText('Toca o arrastra las piezas en la escena para responder.'));
   };
 
   await renderTrial();
+  controls.prepend(warning);
   layout.append(heading,directions,stage,controls);
   shell.append(layout);
   // For a single-trial assembly the canvas is only attached now. Frame it
@@ -883,6 +935,10 @@ export async function render(options) {
 
   const originalDestroy=runtime.destroy.bind(runtime);
   runtime.destroy=()=>{
+    revision++;
+    cancelAnimationFrame(hoverFrame);
+    canvas.removeEventListener('pointermove',hoverPiece);
+    canvas.removeEventListener('pointerdown',describePiece);
     joystick?.destroy();
     document.removeEventListener('fullscreenchange',updateFullscreen);
     if(getFullscreen())void document.exitFullscreen().catch(()=>{});

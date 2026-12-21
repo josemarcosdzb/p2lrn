@@ -1,3 +1,4 @@
+import {checkGamePng,IMAGE_LIMIT} from '../game-3d-visuals.js';
 import {getCourseRights,setCourseRights} from '../course-rights.js';
 import {questionnaireForLearner} from './questionnaire-grading.js';
 import {defaultAssembly,inspectAssemblyGLB} from '../assembly-3d-core.js';
@@ -590,8 +591,33 @@ export class P2LRNStudioDocument{
   async addAssemblyAsset({bytes,filename='modelo.glb'}={}){
     const data=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes??[]);
     const inspected=inspectAssemblyGLB(data);
+    return this.#storePieceResource({data,filename,inspected,extension:'glb',mediaType:'model/gltf-binary'});
+  }
+
+  async addGameImage(file){
+    if (!['image/png','image/jpeg','image/webp'].includes(file.type) || file.size > IMAGE_LIMIT)
+      throw new Error('PNG, JPEG, WebP · 8 MB');
+    const bitmap = await createImageBitmap(file);
+    try {
+      const scale = Math.min(1, 1024 / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const png = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      const data = new Uint8Array(await png.arrayBuffer());
+      return this.addGamePng(data,file.name);
+    } finally { bitmap.close(); }
+  }
+
+  async addGamePng(data,filename){
+    checkGamePng(data);
+    return this.#storePieceResource({data,filename,extension:'png',mediaType:'image/png'});
+  }
+
+  async #storePieceResource({data,filename,inspected,extension,mediaType}){
     const digest='sha256:'+Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),n=>n.toString(16).padStart(2,'0')).join('');
-    for(const existing of this.manifest.files.filter(entry=>entry.path.endsWith('.glb'))){
+    for(const existing of this.manifest.files.filter(entry=>entry.mediaType===mediaType&&entry.path.endsWith('.'+extension))){
       const current=existing.byteDigest!=='sha256:'+'0'.repeat(64)?existing.byteDigest:null;
       let actual=current;
       if(!actual&&this.payloadOverrides.has(existing.path)){
@@ -602,11 +628,11 @@ export class P2LRNStudioDocument{
       const resource=this.graph.entities.find(entity=>entity.type==='resource'&&entity.representations?.some(rep=>rep.location?.path===existing.path));
       if(resource)return{id:resource.id,path:existing.path,size:data.byteLength,name:String(filename),digest,inspected};
     }
-    const id='urn:uuid:'+crypto.randomUUID(),token=crypto.randomUUID(),path='content/resources/'+token+'.glb';
-    const resource={id,type:'resource',title:{es:String(filename)},representations:[{id:'urn:uuid:'+crypto.randomUUID(),role:'primary',location:{type:'embedded',path},originalName:String(filename),mediaType:'model/gltf-binary'}]};
+    const id='urn:uuid:'+crypto.randomUUID(),token=crypto.randomUUID(),path='content/resources/'+token+'.'+extension;
+    const resource={id,type:'resource',title:{es:String(filename)},representations:[{id:'urn:uuid:'+crypto.randomUUID(),role:'primary',location:{type:'embedded',path},originalName:String(filename),mediaType}]};
     this.graph.entities.push(resource);this.entities.set(id,resource);
     const zero='sha256:'+'0'.repeat(64);
-    this.manifest.files.push({path,mediaType:'model/gltf-binary',size:data.byteLength,byteDigest:zero,contentDigest:zero});
+    this.manifest.files.push({path,mediaType,size:data.byteLength,byteDigest:zero,contentDigest:zero});
     this.payloadOverrides.set(path,data);
     this.changeCount+=1;
     return{id,path,size:data.byteLength,name:String(filename),digest,inspected};

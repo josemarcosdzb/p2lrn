@@ -1,3 +1,5 @@
+import {VISUALS_3D,IMAGE_LIMIT,visualsFor,pieceGroups,updateVisual} from '../game-3d-visuals.js';
+import {ASSEMBLY_MAX_ASSET_BYTES} from '../assembly-3d-core.js';
 import {fillBlankDistractors,fillBlankInputMode,fillBlankTemplate} from '../fill-blanks-core.js';
 import {studioUiText,studioNewDefaults,studioLanguage} from './studio-ui-i18n.js';
 import {questionnaireForLearner} from './questionnaire-grading.js';
@@ -288,15 +290,130 @@ function renderClassificationEditor(box,question,commit,rerender,manual=false){
   });
   items.append(rowButton('+ Añadir elemento',()=>{question.items.push({id:uid('i'),text:'Nuevo elemento'});ensureSolution(question);commit();rerender();}));box.append(items);
 }
+const questionnaireStyle=`
+/* Only the native questionnaire editor, not structured content editors. */
+.questionnaire-visual-editor:not(.structured-visual-editor) {
+  --q-accent:#214fbd;
+  color:#182c47;
+  container:question-editor / inline-size;
+}
+.questionnaire-visual-editor:not(.structured-visual-editor) .q-label {font:600 12px/1.35 system-ui,sans-serif;color:#405471}
+.questionnaire-visual-editor:not(.structured-visual-editor) .q-editor-head {border-radius:14px;background:#edf5ff;padding:16px}
+.questionnaire-visual-editor:not(.structured-visual-editor) .q-kicker {color:#17479f;letter-spacing:.08em}
+.questionnaire-visual-editor:not(.structured-visual-editor) .q-card {background:#fff;border-radius:14px;border-color:#cddced;padding:clamp(12px,2.4cqi,20px)}
+.questionnaire-visual-editor:not(.structured-visual-editor) .q-card-head {align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.questionnaire-visual-editor:not(.structured-visual-editor) :is(.q-card-actions,.q-add-row) {flex-wrap:wrap}
+.questionnaire-visual-editor:not(.structured-visual-editor) :is(.q-field,.q-option-row,.q-pair-row,.q-class-row,.q-visual-row) :is(input,textarea,select) {border-radius:8px;accent-color:var(--q-accent);font:inherit}
+.questionnaire-visual-editor:not(.structured-visual-editor) :is(input,textarea,select,button,summary):focus-visible {outline:3px solid #2563eb;outline-offset:2px}
+.q-visuals {min-width:0;background:#f4f8ff;border:1px solid #c8dbf4;border-radius:12px;padding:12px}
+.q-visuals summary {cursor:pointer;font-weight:700;color:#194595;padding:4px}
+.q-visuals > strong {display:block;margin:14px 0 6px}
+.q-visual-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(8rem,1fr);align-items:center;gap:8px;padding:10px;border-radius:8px;background:white;margin-block:6px;overflow-wrap:anywhere}
+.q-visual-row select,.q-visual-row input {min-width:0;width:100%;min-height:38px;border:1px solid #859ab9;background:white;padding:6px}
+.q-visual-row input,.q-visual-status {grid-column:1/-1}
+.q-visual-status {color:#415777;font-size:.85rem}
+.q-visual-status:empty,.q-visual-row input[hidden] {display:none}
+@container question-editor (max-width:440px) {
+  .questionnaire-visual-editor:not(.structured-visual-editor) .q-basic-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .q-visual-row {grid-template-columns:minmax(0,1fr)}
+}
+`;
+
+function renderPieceOptions(box, {payload, question, model, commit, report, piece=null}) {
+  const panel = node('details', 'q-visuals');
+  if(piece){
+    const style=document.createElement('style');
+    style.textContent=questionnaireStyle;
+    panel.append(style);
+  }
+  panel.append(node('summary', null, 'Aspecto de las piezas 3D'),
+    node('p', 'q-help', 'El texto se conserva para identificar cada pieza y para los controles accesibles.'));
+  const labels = {items:'Elementos', categories:'Categorías', left:'Izquierda', right:'Derecha'};
+  for (const group of pieceGroups(question)) {
+    if(!piece)panel.append(node('strong', null, labels[group]));
+    for (const item of question[group]) {
+      if(piece && piece.id!==item.id)continue;
+      const row = node('div', 'q-visual-row');
+      const current = () => visualsFor(payload, question).find(v => v.group === group && v.itemId === item.id);
+      const caption = node('span', 'q-visual-label');
+      const mode = selectInput(current()?.kind ?? 'tile', [
+        ['tile','Ficha'], ['letters','Letras 3D'], ['image','Imagen'], ...(piece ? [] : [['model','Modelo GLB']]),
+      ]);
+      const file = document.createElement('input');
+      file.type = 'file';
+      const status = node('span', 'q-visual-status');
+      status.setAttribute('role','status');
+      const refresh = () => {
+        caption.textContent = item.text;
+        mode.setAttribute('aria-label', studioUiText('Aspecto de la pieza') + ' · ' + item.text);
+        file.setAttribute('aria-label', mode.selectedOptions[0].textContent + ' · ' + item.text);
+        file.hidden = !['image','model'].includes(mode.value);
+        file.accept = mode.value === 'image' ? 'image/png,image/jpeg,image/webp' : '.glb,model/gltf-binary';
+        const visual = current();
+        status.textContent = file.hidden ? '' : (visual?.kind === mode.value
+          ? visual.name : studioUiText('Selecciona un archivo para aplicar el cambio.'));
+      };
+      mode.addEventListener('change', () => {
+        if (mode.value === 'tile' || mode.value === 'letters') {
+          updateVisual(payload, question, group, item.id, mode.value === 'tile' ? null : {kind:'letters'});
+          commit();
+        }
+        refresh();
+      });
+      file.addEventListener('change', async () => {
+        const input = file.files?.[0];
+        if (!input) return;
+        const kind = mode.value;
+        file.disabled = mode.disabled = true;
+        try {
+          if (input.size > (kind === 'image' ? IMAGE_LIMIT : ASSEMBLY_MAX_ASSET_BYTES))
+            throw new Error(studioUiText('Archivo demasiado grande. Máximo 8 MB para imágenes y 24 MB para GLB.'));
+          const asset = kind === 'model'
+            ? await model.addAssemblyAsset({bytes:new Uint8Array(await input.arrayBuffer()), filename:input.name})
+            : await model.addGameImage(input);
+          if (!payload.questions.includes(question) || !question[group]?.some(entry=>entry.id===item.id)) return;
+          updateVisual(payload, question, group, item.id, {kind, path:asset.path, size:asset.size, name:input.name});
+          commit();
+          refresh();
+        } catch (error) {
+          status.textContent = studioUiText('No se pudo importar el archivo. Se conserva el aspecto anterior.');
+          report(error.message);
+        } finally {
+          file.value = '';
+          file.disabled = mode.disabled = false;
+        }
+      });
+      refresh();
+      panel.addEventListener('toggle', refresh);
+      row.append(caption, mode, file, status);
+      panel.append(row);
+    }
+  }
+  box.append(panel);
+}
+
 export function renderQuestionnaireVisualEditor(container,{model,activityId,payload,renderer,onChange,onStatus,createScene=null,singleQuestion=false,allowedTypes=null}={}){
   const report=(message)=>onStatus?.(studioUiText(message));
   const currentJson=()=>JSON.stringify(questionnaireForLearner(payload),null,2);
   let advancedView=null,advancedText=null,advancedBase=null,advancedOpen=false;
   const save=(...args)=>{
+    if (Array.isArray(payload.extensions?.[VISUALS_3D])) {
+      const current = payload.questions.flatMap(q => visualsFor(payload,q));
+      if (current.length) payload.extensions[VISUALS_3D] = current;
+      else delete payload.extensions[VISUALS_3D];
+    }
     const learner=persistQuestionnaire(...args);
     if(advancedText===null&&advancedView)advancedView.value=JSON.stringify(learner,null,2);
     return learner;
   };
+  const assemblyAppearance = question => ({
+    list: () => visualsFor(payload,question),
+    restore: list => {
+      for(const v of visualsFor(payload,question))updateVisual(payload,question,v.group,v.itemId,null);
+      for(const v of list)updateVisual(payload,question,v.group,v.itemId,v);
+    },
+    render: (box,piece,commit) => renderPieceOptions(box,{payload,question,model,commit,report,piece}),
+  });
   // A native assembly is ONE 3D activity. Rendering it inside the generic
   // questionnaire question-card produced a second full editor above the 3D
   // workspace, and pushed the actual mesh out of view. Keep a single editor
@@ -306,7 +423,7 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
     ensureSolution(question);
     const root=node('div','q-assembly-only');
     const commit=()=>{ensureSolution(question);save(model,activityId,payload,onChange);};
-    renderAssembly3DEditor(root,{question,model,commit,onStatus:report,createScene});
+    renderAssembly3DEditor(root,{question,model,commit,onStatus:report,createScene,appearance:assemblyAppearance(question)});
     const toolbar=root.querySelector('.a3-toolbar');
     const details=document.createElement('details');
     details.className='a3-activity-settings';
@@ -349,6 +466,10 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
   const render=()=>{
     container.replaceChildren();
     const root=node('div','questionnaire-visual-editor');
+    // Keep the web and embedded Studio editor in sync, including Shadow DOM.
+    const style=document.createElement('style');
+    style.textContent=questionnaireStyle;
+    root.append(style);
     const manual=payload.grading?.mode==='host';
     const hero=node('div','q-editor-head');
     const copy=node('div');copy.append(node('span','q-kicker',GAME_LABELS[renderer]??'Cuestionario / juego'),node('h2',null,payload.title||'Cuestionario'),node('p',null,renderer==='https://p2lrn.org/renderer/questionnaire/3d-order-match'?'Cada pregunta puede ser Ordenar, Relacionar o Clasificar en 3D. Cambia su modalidad desde «Tipo».':'Edita preguntas y respuestas con controles normales. No necesitas tocar JSON.'));
@@ -397,7 +518,7 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
     payload.questions.forEach((question,index)=>{
       ensureSolution(question);
       const card=node('section','q-card');
-      const top=node('div','q-card-head');top.append(node('strong',null,'Pregunta '+(index+1)));const actions=node('div','q-card-actions');actions.append(rowButton('Duplicar',()=>{const copy=structuredClone(question);copy.id=uid('q');payload.questions.splice(index+1,0,copy);save(model,activityId,payload,onChange);render();}),rowButton('Eliminar',()=>{if(payload.questions.length<=1){report('El cuestionario necesita al menos una pregunta');return;}payload.questions.splice(index,1);save(model,activityId,payload,onChange);render();},true));if(!singleQuestion){top.append(actions);card.append(top);}
+      const top=node('div','q-card-head');top.append(node('strong',null,'Pregunta '+(index+1)));const actions=node('div','q-card-actions');actions.append(rowButton('Duplicar',()=>{const copy=structuredClone(question);copy.id=uid('q');for(const v of visualsFor(payload,question))updateVisual(payload,copy,v.group,v.itemId,v);payload.questions.splice(index+1,0,copy);save(model,activityId,payload,onChange);render();}),rowButton('Eliminar',()=>{if(payload.questions.length<=1){report('El cuestionario necesita al menos una pregunta');return;}payload.questions.splice(index,1);save(model,activityId,payload,onChange);render();},true));if(!singleQuestion){top.append(actions);card.append(top);}
       const basic=node('div','q-basic-grid');const prompt=textAreaInput(question.prompt,'Escribe el enunciado completo de la pregunta',4);prompt.className='q-prompt-input';prompt.addEventListener('input',()=>{question.prompt=prompt.value;save(model,activityId,payload,onChange);});const promptField=labeled('Enunciado',prompt);promptField.classList.add('q-field--prompt');const allowed=allowedTypes??RENDERER_TYPES[renderer]??Object.keys(TYPE_LABELS);let typeControl;if(allowed.length===1){typeControl=node('div','q-fixed-type',TYPE_LABELS[allowed[0]]??allowed[0]);if(question.type!==allowed[0]){switchType(question,allowed[0]);save(model,activityId,payload,onChange);}}else{typeControl=selectInput(question.type,allowed.map((key)=>[key,TYPE_LABELS[key]??key]));typeControl.title=studioUiText('Cambiar de modalidad reemplaza los elementos y soluciones de esta pregunta, conservando título, tiempo y puntuación.');typeControl.addEventListener('change',()=>{switchType(question,typeControl.value);save(model,activityId,payload,onChange);render();});}
       const points=numberInput(question.points,0);points.addEventListener('input',()=>{question.points=Math.max(0,Number(points.value)||0);save(model,activityId,payload,onChange);});
       const questionTime=numberInput(question.timeLimitSeconds??null,1,1);questionTime.placeholder=studioUiText('Sin límite');questionTime.addEventListener('input',()=>{const value=questionTime.value.trim();if(!value)delete question.timeLimitSeconds;else question.timeLimitSeconds=Math.max(1,Math.floor(Number(value)||1));save(model,activityId,payload,onChange);});
@@ -413,8 +534,10 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
       else if(question.type==='fill-blanks')renderBlankEditor(body,question,commit,render,manual);
       else if(question.type==='ordering')renderOrderingEditor(body,question,commit,render);
       else if(question.type==='matching')renderMatchingEditor(body,question,commit,render,manual);
-      else if(question.type==='classification'&&question.assembly3d)renderAssembly3DEditor(body,{question,model,commit,onStatus:report,createScene});
+      else if(question.type==='classification'&&question.assembly3d)renderAssembly3DEditor(body,{question,model,commit,onStatus:report,createScene,appearance:assemblyAppearance(question)});
       else if(question.type==='classification')renderClassificationEditor(body,question,commit,render,manual);
+      if(renderer==='https://p2lrn.org/renderer/questionnaire/3d-order-match' && !question.assembly3d && pieceGroups(question).length)
+        renderPieceOptions(body,{payload,question,model,commit,report});
       if(renderer==='https://p2lrn.org/renderer/questionnaire/rosco'&&question.type==='text'){
         const rosco=node('div','q-rosco-metadata');
         const current=question.roscoLetter??'';

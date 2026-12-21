@@ -1,7 +1,14 @@
+import {activityArt} from './renderers/activity-art.js';
 import {fillBlankInputMode,fillBlankParts,fillBlankPromptLeaksAnswer,fillBlankWordBank} from './fill-blanks-core.js';
 import {answerIsMeaningful, QuestionnaireSession} from './questionnaire-session.js';
 import {playerUiText} from './renderers/ui-i18n.js';
 import {createMatchingLinks,matchingLinkColor} from './matching-links.js';
+
+const questionLabels = {
+  'single-choice': 'Elección única', 'multiple-choice': 'Elección múltiple',
+  'true-false': 'Verdadero/Falso', text: 'Respuesta escrita', 'fill-blanks': 'Rellenar huecos',
+  ordering: 'Ordenar', matching: 'Relacionar', classification: 'Clasificar',
+};
 
 function el(tag, attrs = {}, text = null) {
   const node = document.createElement(tag);
@@ -133,6 +140,7 @@ export class QuestionnaireRuntime {
       if (timing.questionRemainingSeconds !== null) parts.push(playerUiText('Pregunta: ')+`${timing.questionRemainingSeconds}s`);
       header.append(el('p', {class: 'p2lrn-q-timer', role: 'timer', 'aria-live': 'polite'}, parts.join(' · ')));
     }
+    header.append(activityArt('quiz'));
     shell.append(header);
     if (this.notice) shell.append(el('p', {class: 'p2lrn-q-notice', role: 'alert'}, this.notice));
 
@@ -168,7 +176,12 @@ export class QuestionnaireRuntime {
 
   #renderQuestion(question, index) {
     const card = el('article', {class: 'p2lrn-q-card'});
-    const meta = el('div', {class: 'p2lrn-q-meta'}, `${index + 1}. ${question.type} · ${question.points} pt${Number(question.points) === 1 ? '' : 's'}`);
+    const meta = el('div', {class: 'p2lrn-q-meta'});
+    meta.append(
+      el('span', {class: 'p2lrn-q-index'}, index + 1),
+      el('span', {}, playerUiText(questionLabels[question.type] ?? question.type)),
+      el('span', {class: 'p2lrn-q-points'}, question.points + (Number(question.points) === 1 ? ' pt' : ' pts')),
+    );
     const fill = question.type === 'fill-blanks' ? fillBlankParts(question) : null;
     const visiblePrompt = fill && (fill.usesPrompt || fillBlankPromptLeaksAnswer(question)) ? playerUiText('Completa los huecos') : question.prompt;
     card.append(meta, el('h3', {class: 'p2lrn-q-prompt'}, visiblePrompt));
@@ -463,7 +476,7 @@ export class QuestionnaireRuntime {
       const list = el('ol', {class: 'p2lrn-q-results'});
       this.session.questionsInOrder().forEach((q) => {
         const result = resultById.get(q.id);
-        const item = el('li');
+        const item = el('li', {class: result?.graded && result.correct ? 'is-correct' : ''});
         let status = playerUiText('Sin corrección local');
         if (result?.graded) status = result.correct ? playerUiText('Correcta') : `${result.pointsAwarded} / ${result.pointsPossible} pts`;
         item.append(el('strong', {}, q.prompt), el('span', {}, status));
