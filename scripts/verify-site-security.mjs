@@ -8,6 +8,25 @@ for(const d of ['X-Content-Type-Options: nosniff','Referrer-Policy:','Permission
 assert.ok(headers.includes('/player/')===false,'Runtime headers must not inherit restrictive iframe policy');
 assert.ok(headers.includes('/docs/*')&&headers.includes('/studio/*')&&headers.includes('/demo/*')&&headers.includes('/analytics/*'),'Missing protected web sections');
 const sections=headers.replaceAll('\r\n','\n').split('\n');
+function parseHeaderRules(lines){
+  return lines.flatMap((line,index)=>{
+    if(!line.startsWith('/'))return [];
+    const end=lines.findIndex((entry,pos)=>pos>index&&entry.startsWith('/'));
+    const pattern='^'+line.split('*').map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*')+'$';
+    return [[new RegExp(pattern,'u'),lines.slice(index+1,end<0?undefined:end)]];
+  });
+}
+const routeRules=parseHeaderRules(sections);
+function verifyCanonicalHeaders(canonical,rules){
+  const {origin,pathname}=new URL(canonical);
+  assert.equal(origin,'https://p2lrn.org','Unexpected canonical origin: '+canonical);
+  const covered=rules.some(([route,policy])=>route.test(pathname)
+    &&policy.some(line=>line.startsWith('  Content-Security-Policy: '))
+    &&policy.includes('  X-Frame-Options: SAMEORIGIN')
+    &&policy.includes('  Cross-Origin-Opener-Policy: same-origin'));
+  assert.ok(covered,'Missing security headers for canonical URL: '+pathname);
+  return pathname;
+}
 // Netlify headers require explicit route coverage: never rely on a catch-all
 // page CSP because executable Player iframes need their separate policies.
 for(const route of ["/skills/*","/crear-cursos-interactivos/*","/cursos-offline/*","/juegos-educativos-3d/*","/en/","/en/docs/*","/en/analytics/*","/en/skills/*","/en/crear-cursos-interactivos/*","/en/cursos-offline/*","/en/juegos-educativos-3d/*","/en/aviso-legal/*","/en/cookies/*","/en/licencia/*","/en/privacidad/*","/en/terminos/*","/en/contacto/*","/en/contact/*","/en/create-interactive-courses/*","/en/offline-courses/*","/en/3d-educational-games/*"]){
@@ -52,6 +71,7 @@ for(const [page,marker] of [['studio/index.html','data-studio-status'],['demo/in
   assert.ok(html.includes(marker),'Application status element missing from '+page);
 }
 let pages=0;
+const canonicalPages=new Set();
 function scan(dir){
   for(const e of readdirSync(dir,{withFileTypes:true})){
     const f=join(dir,e.name);
@@ -59,6 +79,10 @@ function scan(dir){
     if(!e.name.endsWith('.html'))continue;
     pages++;
     const h=readFileSync(f,'utf8');
+    // Translated URLs may be different from their source directory (e.g.
+    // en/licencia → en/license). Check the public canonical, not that directory.
+    const canonical=/<link\b[^>]*\brel=["']canonical["'][^>]*\bhref=["']([^"']+)["'][^>]*>/iu.exec(h)?.[1];
+    if(canonical)canonicalPages.add(verifyCanonicalHeaders(canonical,routeRules));
     for(const m of h.matchAll(/<script\b([^>]*)>/gi)){
       if(/\bsrc\s*=/i.test(m[1]))continue;
       // application/ld+json is inert structured data, never executable JS.
@@ -131,5 +155,14 @@ function scan(dir){
     assert.ok(!/\son(?:load|error|click|submit|change|input)\s*=/i.test(h),'Inline handler: '+f);
   }
 }
-scan(site);assert.ok(pages>=30,'Unexpected HTML coverage');
-console.log('Website CSP and '+pages+' HTML pages verified');
+scan(site);assert.ok(pages>=30&&canonicalPages.size>=10,'Unexpected HTML coverage');
+console.log('Website CSP and '+pages+' HTML pages verified ('+canonicalPages.size+' canonical routes)');
+if(process.argv[2]){
+  const output=resolve(process.argv[2]);
+  const builtRules=parseHeaderRules(readFileSync(join(output,'_headers'),'utf8').split(/\r?\n/u));
+  const sitemap=readFileSync(join(output,'sitemap.xml'),'utf8');
+  const urls=[...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)];
+  assert.ok(urls.length>=30,'Unexpected built sitemap coverage');
+  for(const [,canonical] of urls)verifyCanonicalHeaders(canonical,builtRules);
+  console.log('Built CSP and '+urls.length+' sitemap routes verified');
+}

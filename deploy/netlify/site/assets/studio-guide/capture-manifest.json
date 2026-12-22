@@ -1,5 +1,5 @@
 {
-  "status": "dev_branch_reference_not_production_certification",
+  "status": "historical_reference_with_alpha17_refresh_not_production_certification",
   "gitHead": "baf75a867d4e143a75fb754f624d9125a34b143c",
   "screens": [
     {
@@ -13,39 +13,47 @@
     },
     {
       "name": "acciones-superiores",
-      "captureSource": "reports/studio-preview-evidence/site-guide/02-header-controls.png",
-      "captureSha256": "0a93030539281f55afbb92e045740a2e57c47ce4acc3782c21fb7a70beb36682",
-      "publicationSha256": "022ad97f9b4d026d903297674325a98100da6bcdd463f6a422249ec6c1fe545a",
-      "width": 1410,
-      "height": 100,
-      "bytes": 5038
+      "publicationSha256": "851d9e47960229476e4c69ac7fec51b3e1644fbff5fc0eea0c0ce3c35be06d41",
+      "width": 534,
+      "height": 42,
+      "bytes": 4152,
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/02-header-controls.png",
+      "historicalCaptureSha256": "0a93030539281f55afbb92e045740a2e57c47ce4acc3782c21fb7a70beb36682",
+      "historicalPublicationSha256": "022ad97f9b4d026d903297674325a98100da6bcdd463f6a422249ec6c1fe545a",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "barra-formato",
-      "captureSource": "reports/studio-preview-evidence/site-guide/03-format-toolbar.png",
-      "captureSha256": "0db5fa855f21a625610fbf4a6abc0bf3c7c2127bfe969884b4ef21cd2cd1f107",
-      "publicationSha256": "c8c8aaeb2d6f89d3d40af958ace07c8b1043c9e0a4a7095287b6bd3a7a93e089",
-      "width": 1050,
-      "height": 126,
-      "bytes": 6002
+      "publicationSha256": "4ce0631c558964985a8dcc81e907b07b04ae470247dee70e348785d04b5855f5",
+      "width": 1406,
+      "height": 86,
+      "bytes": 6522,
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/03-format-toolbar.png",
+      "historicalCaptureSha256": "0db5fa855f21a625610fbf4a6abc0bf3c7c2127bfe969884b4ef21cd2cd1f107",
+      "historicalPublicationSha256": "c8c8aaeb2d6f89d3d40af958ace07c8b1043c9e0a4a7095287b6bd3a7a93e089",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "arbol-lecciones",
-      "captureSource": "reports/studio-preview-evidence/site-guide/04-course-tree.png",
-      "captureSha256": "55b7aa6d9a5c9e09d8eea16d9698a640b7b36b9444c7b2b3e2bf523eee628f96",
-      "publicationSha256": "13f09214fb6c5cf1cfc513244c5ed49f00f301c3d6f54aef3e06e1d56af3fe30",
-      "width": 262,
-      "height": 400,
-      "bytes": 11854
+      "publicationSha256": "9025bddac008821983288aa279d95b1b265f78ef050be45108166775a52102a8",
+      "width": 215,
+      "height": 555,
+      "bytes": 12290,
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/04-course-tree.png",
+      "historicalCaptureSha256": "55b7aa6d9a5c9e09d8eea16d9698a640b7b36b9444c7b2b3e2bf523eee628f96",
+      "historicalPublicationSha256": "13f09214fb6c5cf1cfc513244c5ed49f00f301c3d6f54aef3e06e1d56af3fe30",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "edicion-leccion",
-      "captureSource": "reports/studio-preview-evidence/site-guide/05-lesson-canvas.png",
-      "captureSha256": "226b5e079c152aa0764a5873492db492450a1688c066b3fddf52e756811bc923",
-      "publicationSha256": "48ee33be9764a00c5097bad1fb3cf08183c80021135d4d08e1f3a0121816422a",
-      "width": 1110,
-      "height": 510,
-      "bytes": 32134
+      "publicationSha256": "0938d106a920bb2841a7a9eabd24463930e1ca5f85b63796b4a15b72d2999ce5",
+      "width": 872,
+      "height": 554,
+      "bytes": 32040,
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/05-lesson-canvas.png",
+      "historicalCaptureSha256": "226b5e079c152aa0764a5873492db492450a1688c066b3fddf52e756811bc923",
+      "historicalPublicationSha256": "48ee33be9764a00c5097bad1fb3cf08183c80021135d4d08e1f3a0121816422a",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "menu-insertar",
@@ -58,70 +66,84 @@
     },
     {
       "name": "vista-alumno",
-      "captureSource": "reports/studio-preview-evidence/site-guide/08-student-view.png",
-      "captureSha256": "9213c7c31399e10848b8c7292f20aed027258b6135c91b3d465f2abc421fb2e4",
-      "publicationSha256": "e5ad007c92d954eba073a02347bafe4fc25a931f6ebff5ab1cd68795d196e8fe",
+      "publicationSha256": "2009f2c5f6daeaafd72849ec9a0742439478819aac7f742d0542ab58088bce56",
       "width": 1408,
-      "height": 850,
-      "bytes": 60252
+      "height": 595,
+      "bytes": 58440,
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/08-student-view.png",
+      "historicalCaptureSha256": "9213c7c31399e10848b8c7292f20aed027258b6135c91b3d465f2abc421fb2e4",
+      "historicalPublicationSha256": "e5ad007c92d954eba073a02347bafe4fc25a931f6ebff5ab1cd68795d196e8fe",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "studio-movil",
-      "captureSource": "reports/studio-preview-evidence/site-guide/10-studio-mobile.png",
-      "captureSha256": "8c9a7ece18eacf24bb044658aeb6e93b7ee2e566e9221de9926dca7f860787d6",
-      "publicationSha256": "0f85ade345dab9d713ff67b7f8446e6bec2679af384abc734e776e2759cd4c40",
+      "publicationSha256": "41b5c8aef4ed0c7c121f798ae5394cb4ee110f100ae7fad20507860e20e82cc8",
       "width": 390,
       "height": 844,
-      "bytes": 19204
+      "bytes": 26772,
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/10-studio-mobile.png",
+      "historicalCaptureSha256": "8c9a7ece18eacf24bb044658aeb6e93b7ee2e566e9221de9926dca7f860787d6",
+      "historicalPublicationSha256": "0f85ade345dab9d713ff67b7f8446e6bec2679af384abc734e776e2759cd4c40",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "menu-archivo",
-      "captureSource": "reports/studio-preview-evidence/site-guide/11-file-menu.png",
-      "captureSha256": "1d654ad5e3448712129099a88b094962559ccdcfa65e8786d6f807174fd41150",
-      "publicationSha256": "7c6b24569799a62c0165c10f9f80d32b9a07de60d9694634a726a0b7add1b423",
-      "width": 365,
-      "height": 520,
-      "bytes": 11090
+      "publicationSha256": "a243c7eed65271a17487d0f2a7727366ee435aef52b613448c4313005e25ec28",
+      "width": 236,
+      "height": 505,
+      "bytes": 10964,
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/11-file-menu.png",
+      "historicalCaptureSha256": "1d654ad5e3448712129099a88b094962559ccdcfa65e8786d6f807174fd41150",
+      "historicalPublicationSha256": "7c6b24569799a62c0165c10f9f80d32b9a07de60d9694634a726a0b7add1b423",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "juego-3d-ordenar-menu",
-      "captureSource": "reports/studio-preview-evidence/site-guide/14-3d-option.png",
-      "captureSha256": "c66141fa0a51429e63e54c31d352b8bc2d19775f91af55ec96183d667a27516c",
-      "publicationSha256": "451eafa6aa82c8ca1c1b9229397712818b6aa40ff0392e2d6336388066fe2783",
+      "publicationSha256": "9b90471760b0e4b6ebfd0558fbb566e8287ac2a4bdee93fa9887802fa6d183ba",
       "width": 202,
-      "height": 82,
-      "bytes": 1492,
-      "scope": "menu-option-only-not-a-3d-session"
+      "height": 84,
+      "bytes": 2102,
+      "scope": "menu-option-only-not-a-3d-session",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/14-3d-option.png",
+      "historicalCaptureSha256": "c66141fa0a51429e63e54c31d352b8bc2d19775f91af55ec96183d667a27516c",
+      "historicalPublicationSha256": "451eafa6aa82c8ca1c1b9229397712818b6aa40ff0392e2d6336388066fe2783",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "juego-3d-relacionar-menu",
-      "captureSource": "reports/studio-preview-evidence/site-guide/14-3d-matching-option.png",
-      "captureSha256": "f306e3da39297697b1a79a4d212590e860cf2a468a7e4925a71bc7eb6712e784",
-      "publicationSha256": "462fc5a60b5570ffb1421886f993f4620ff26800d4d7bcebbb2128ae729f794f",
+      "publicationSha256": "aaaf48979ae84c453d25ae869d269b66e4c0901edfc15974de7802f319432147",
       "width": 202,
-      "height": 82,
-      "bytes": 1662,
-      "scope": "menu-option-only-not-a-3d-session"
+      "height": 84,
+      "bytes": 2294,
+      "scope": "menu-option-only-not-a-3d-session",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/14-3d-matching-option.png",
+      "historicalCaptureSha256": "f306e3da39297697b1a79a4d212590e860cf2a468a7e4925a71bc7eb6712e784",
+      "historicalPublicationSha256": "462fc5a60b5570ffb1421886f993f4620ff26800d4d7bcebbb2128ae729f794f",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "juego-3d-clasificar-menu",
-      "captureSource": "reports/studio-preview-evidence/site-guide/14-3d-classification-option.png",
-      "captureSha256": "a540b1f523c0261bf513d3b95fbaf2d2929addd42edd2a63bcf0c315dbf59b4d",
-      "publicationSha256": "7576f265038797eacc34dca51263ec47db2d792bed0793cffc7ae58fd8c52d64",
+      "publicationSha256": "2b63a08b029c765e11545e90aaa4dbb031e7bc11d09a4805455dac29ba735239",
       "width": 201,
-      "height": 82,
-      "bytes": 1648,
-      "scope": "menu-option-only-not-a-3d-session"
+      "height": 84,
+      "bytes": 2252,
+      "scope": "menu-option-only-not-a-3d-session",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/14-3d-classification-option.png",
+      "historicalCaptureSha256": "a540b1f523c0261bf513d3b95fbaf2d2929addd42edd2a63bcf0c315dbf59b4d",
+      "historicalPublicationSha256": "7576f265038797eacc34dca51263ec47db2d792bed0793cffc7ae58fd8c52d64",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "juego-3d-ensamblar-menu",
-      "captureSource": "reports/studio-preview-evidence/site-guide/14-assembly-3d-option.png",
-      "captureSha256": "4e6b0ff4f67d2e9d669cf7c0f85651aa540b706f2954c391c82495491b7e3497",
-      "publicationSha256": "670d2905af15c82316907f21b2845052f9a0834e9957b395292e4b82ff86eb21",
+      "publicationSha256": "1ce4b53fa583ecfd634dc15aed8ccd080d7dd5fb9756401bda319757ae16aab0",
       "width": 201,
-      "height": 82,
-      "bytes": 2864,
-      "scope": "menu-option-only-not-a-3d-session"
+      "height": 101,
+      "bytes": 3706,
+      "scope": "menu-option-only-not-a-3d-session",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/14-assembly-3d-option.png",
+      "historicalCaptureSha256": "4e6b0ff4f67d2e9d669cf7c0f85651aa540b706f2954c391c82495491b7e3497",
+      "historicalPublicationSha256": "670d2905af15c82316907f21b2845052f9a0834e9957b395292e4b82ff86eb21",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "selector-actividades",
@@ -145,63 +167,75 @@
     },
     {
       "name": "en-new-open",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-new-open.png",
-      "captureSha256": "e6f0e9f04d0f7bdbe27ab9d3cfdb386e401d41e469e5b69284d1f6b8b9dc4d2d",
-      "publicationSha256": "21398c75379bdb22810fcb2a2cb794080cd230914e166c6a6802a914bf2bdd7e",
-      "width": 765,
-      "height": 80,
-      "bytes": 3928,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "019b430d378c1e7c068b3e999ec130732fa11a2827ba105b7690035ca6d2df82",
+      "width": 235,
+      "height": 103,
+      "bytes": 1742,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-new-open.png",
+      "historicalCaptureSha256": "e6f0e9f04d0f7bdbe27ab9d3cfdb386e401d41e469e5b69284d1f6b8b9dc4d2d",
+      "historicalPublicationSha256": "21398c75379bdb22810fcb2a2cb794080cd230914e166c6a6802a914bf2bdd7e",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-action-toolbar",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-action-toolbar.png",
-      "captureSha256": "4c5701a00cf969ddd706f0eb23528c633294ce8aeedef6fa2dc5a9b0675e789e",
-      "publicationSha256": "de78cfae78f231180e1c738917741cb7d9e882639b9fec3496d0f3302839e68c",
-      "width": 1408,
-      "height": 65,
-      "bytes": 8878,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "59e3f3d40fccb475328650f82c48f9760dd85b35128063b8ee4e29f70164335a",
+      "width": 485,
+      "height": 42,
+      "bytes": 3788,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-action-toolbar.png",
+      "historicalCaptureSha256": "4c5701a00cf969ddd706f0eb23528c633294ce8aeedef6fa2dc5a9b0675e789e",
+      "historicalPublicationSha256": "de78cfae78f231180e1c738917741cb7d9e882639b9fec3496d0f3302839e68c",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-format-toolbar",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-format-toolbar.png",
-      "captureSha256": "bbac91b08d08d2e4932e021b1998bf6d1cc8f2fa6643d9e2b1293c761a63bc04",
-      "publicationSha256": "1d235004e2af7ea0830ea0d149af6139f3ad229039df38c75294bc733f1491f0",
-      "width": 1408,
-      "height": 64,
-      "bytes": 4030,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "e69be7ad84fc2bb6f5a3855428c0f5efb53b4918a48550122fc57dfd8f5f2645",
+      "width": 1406,
+      "height": 86,
+      "bytes": 6464,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-format-toolbar.png",
+      "historicalCaptureSha256": "bbac91b08d08d2e4932e021b1998bf6d1cc8f2fa6643d9e2b1293c761a63bc04",
+      "historicalPublicationSha256": "1d235004e2af7ea0830ea0d149af6139f3ad229039df38c75294bc733f1491f0",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-course-tree",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-course-tree.png",
-      "captureSha256": "eb4b8e5f098653ca9102a2b68f0d2754d337375a82d938fa6679b71553df7497",
-      "publicationSha256": "69929e73e04180cc3204aeb55dd740f280bc58757217dd854703f973c4d9065c",
-      "width": 280,
-      "height": 285,
-      "bytes": 3620,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "f60de29330eb0fc51f606b75b3749ccbe1da26dda9a95766885858b6cf21a0fd",
+      "width": 215,
+      "height": 268,
+      "bytes": 4912,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-course-tree.png",
+      "historicalCaptureSha256": "eb4b8e5f098653ca9102a2b68f0d2754d337375a82d938fa6679b71553df7497",
+      "historicalPublicationSha256": "69929e73e04180cc3204aeb55dd740f280bc58757217dd854703f973c4d9065c",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-lesson-canvas",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-lesson-canvas.png",
-      "captureSha256": "4342746d47cb2cab09d03d422d50deeda323bc5e491072ecb7b661571e0d5eda",
-      "publicationSha256": "1296fd8cb7119ab854d600ad43033423e40489aa2a7a5b3df300401bbc19ae1f",
-      "width": 1114,
-      "height": 285,
-      "bytes": 8428,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "a474798ddb4d3b6157143a97d87701b83df7f1a3ab9983dc603d9d37f518fc0e",
+      "width": 872,
+      "height": 368,
+      "bytes": 10262,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-lesson-canvas.png",
+      "historicalCaptureSha256": "4342746d47cb2cab09d03d422d50deeda323bc5e491072ecb7b661571e0d5eda",
+      "historicalPublicationSha256": "1296fd8cb7119ab854d600ad43033423e40489aa2a7a5b3df300401bbc19ae1f",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-save-export",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-save-export.png",
-      "captureSha256": "0da135499b6aabc0b0466f573338d67bfeac6963ef651d316bf345a4180ebb9f",
-      "publicationSha256": "88e1404e523db6a7530c80be14604642e818b251a615f2c31b4064296ce46e9f",
-      "width": 532,
-      "height": 65,
-      "bytes": 3930,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "44f6b20c4009c30642374d61f427fb62d14bcb32abc3807938d04c9a330ea906",
+      "width": 235,
+      "height": 275,
+      "bytes": 6588,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-save-export.png",
+      "historicalCaptureSha256": "0da135499b6aabc0b0466f573338d67bfeac6963ef651d316bf345a4180ebb9f",
+      "historicalPublicationSha256": "88e1404e523db6a7530c80be14604642e818b251a615f2c31b4064296ce46e9f",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-add-content-dialog",
@@ -215,43 +249,51 @@
     },
     {
       "name": "en-learner-preview",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-learner-preview.png",
-      "captureSha256": "0f3fc1e3df98949aa413515a3eed286a8726a57aeaad2813afb7513ee6c6240f",
-      "publicationSha256": "29aedc8bb0e98e580621c9864899eac952491c2a12a2a73616f734876e92c0eb",
+      "publicationSha256": "c2f9c3dff296b85ef3b302121f4d0dc7eb6f34413b331b5a5c7a488f3de5d977",
       "width": 1408,
-      "height": 590,
-      "bytes": 35924,
-      "scope": "real-english-Studio-interface"
+      "height": 595,
+      "bytes": 24270,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-learner-preview.png",
+      "historicalCaptureSha256": "0f3fc1e3df98949aa413515a3eed286a8726a57aeaad2813afb7513ee6c6240f",
+      "historicalPublicationSha256": "29aedc8bb0e98e580621c9864899eac952491c2a12a2a73616f734876e92c0eb",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-3d-sort-menu",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-3d-sort-menu.png",
-      "captureSha256": "d1064ae14469550f88d9706439404833e271c3b6f76ffa3ed1161bc08e29f00c",
-      "publicationSha256": "183d843c16c2f4c756b26f3a8c119d3fc4b14c961a0eda17ec2b7cd59a5d7fee",
-      "width": 170,
-      "height": 59,
-      "bytes": 1270,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "48dc58f12e7a67b237a76d2e0f4a48b143663c63c3a3b0908d9e1bd6f17b826a",
+      "width": 202,
+      "height": 84,
+      "bytes": 1970,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-3d-sort-menu.png",
+      "historicalCaptureSha256": "d1064ae14469550f88d9706439404833e271c3b6f76ffa3ed1161bc08e29f00c",
+      "historicalPublicationSha256": "183d843c16c2f4c756b26f3a8c119d3fc4b14c961a0eda17ec2b7cd59a5d7fee",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-3d-match-menu",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-3d-match-menu.png",
-      "captureSha256": "6b6569dcb3201d13f073ab9dbc5be3153aee4b1c1ef80786942708ad4846b0e1",
-      "publicationSha256": "c251b63baf6f39a5cd7810d5d9346ef4dfedffc30c3ea53fb035c4298491c2ac",
-      "width": 170,
-      "height": 59,
-      "bytes": 1098,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "212a9a9b6ee8a54bcd4a3751bb2ed7d0b6fe437c84617a5d0f688077805ff15d",
+      "width": 202,
+      "height": 84,
+      "bytes": 2756,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-3d-match-menu.png",
+      "historicalCaptureSha256": "6b6569dcb3201d13f073ab9dbc5be3153aee4b1c1ef80786942708ad4846b0e1",
+      "historicalPublicationSha256": "c251b63baf6f39a5cd7810d5d9346ef4dfedffc30c3ea53fb035c4298491c2ac",
+      "refreshedIn": "alpha17Refresh"
     },
     {
       "name": "en-3d-classify-menu",
-      "captureSource": "reports/studio-preview-evidence/site-guide/en-3d-classify-menu.png",
-      "captureSha256": "4967c05c7dab28a8534f4c00e060ae4aebb137a0b72b511b5fed8049c0dc8633",
-      "publicationSha256": "c4909ea9ffaccf0075e2301a91e21cba1daf104907112c64a1240a6cdd1d6dfb",
-      "width": 170,
-      "height": 59,
-      "bytes": 1484,
-      "scope": "real-english-Studio-interface"
+      "publicationSha256": "cf7762f183a3887c52a249fe945e366c13b0b7faac30d8d1e233354b8a41cccc",
+      "width": 201,
+      "height": 84,
+      "bytes": 2204,
+      "scope": "real-english-Studio-interface",
+      "historicalCaptureSource": "reports/studio-preview-evidence/site-guide/en-3d-classify-menu.png",
+      "historicalCaptureSha256": "4967c05c7dab28a8534f4c00e060ae4aebb137a0b72b511b5fed8049c0dc8633",
+      "historicalPublicationSha256": "c4909ea9ffaccf0075e2301a91e21cba1daf104907112c64a1240a6cdd1d6dfb",
+      "refreshedIn": "alpha17Refresh"
     }
   ],
   "video": {
@@ -292,5 +334,374 @@
     ],
     "englishAssemblyOptionVisible": false,
     "source": "actual Chrome capture of /en/studio/; no Spanish screenshot reused to describe English controls"
+  },
+  "alpha17Refresh": {
+    "sourceBase": "835d726ac8c5da7038459be742b54cec992c8aee",
+    "runtimeVersion": "0.5.0-alpha.17",
+    "captureSource": "Chromium, built candidate (local cloud)",
+    "notes": "These 0.5.0-alpha.17 screenshots supersede the corresponding historical download at the same path. Other entries in screens retain the historical provenance. A screenshot does not establish scoring, hardware support, or production deployment.",
+    "screens": [
+      {
+        "name": "acciones-superiores.webp",
+        "route": "/studio/",
+        "description": "Cabecera de Studio",
+        "width": 534,
+        "height": 42,
+        "bytes": 4152,
+        "publicationSha256": "851d9e47960229476e4c69ac7fec51b3e1644fbff5fc0eea0c0ce3c35be06d41"
+      },
+      {
+        "name": "arbol-lecciones.webp",
+        "route": "/studio/",
+        "description": "Árbol de un curso abierto en Studio",
+        "width": 215,
+        "height": 555,
+        "bytes": 12290,
+        "publicationSha256": "9025bddac008821983288aa279d95b1b265f78ef050be45108166775a52102a8"
+      },
+      {
+        "name": "barra-formato.webp",
+        "route": "/studio/",
+        "description": "Barra de Formato",
+        "width": 1406,
+        "height": 86,
+        "bytes": 6522,
+        "publicationSha256": "4ce0631c558964985a8dcc81e907b07b04ae470247dee70e348785d04b5855f5"
+      },
+      {
+        "name": "edicion-leccion.webp",
+        "route": "/studio/",
+        "description": "Lienzo de la lección seleccionada",
+        "width": 872,
+        "height": 554,
+        "bytes": 32040,
+        "publicationSha256": "0938d106a920bb2841a7a9eabd24463930e1ca5f85b63796b4a15b72d2999ce5"
+      },
+      {
+        "name": "en-3d-assembly-menu.webp",
+        "route": "/en/studio/",
+        "description": "Opción assembly-3d del catálogo lateral",
+        "width": 201,
+        "height": 101,
+        "bytes": 3590,
+        "publicationSha256": "fbfae38931d588d91c9b62c79d07dd6d1f2a5eea8d9cac02d09fcc218c607b4b"
+      },
+      {
+        "name": "en-3d-classify-menu.webp",
+        "route": "/en/studio/",
+        "description": "Opción 3d-classification del catálogo lateral",
+        "width": 201,
+        "height": 84,
+        "bytes": 2204,
+        "publicationSha256": "cf7762f183a3887c52a249fe945e366c13b0b7faac30d8d1e233354b8a41cccc"
+      },
+      {
+        "name": "en-3d-match-menu.webp",
+        "route": "/en/studio/",
+        "description": "Opción 3d-matching del catálogo lateral",
+        "width": 202,
+        "height": 84,
+        "bytes": 2756,
+        "publicationSha256": "212a9a9b6ee8a54bcd4a3751bb2ed7d0b6fe437c84617a5d0f688077805ff15d"
+      },
+      {
+        "name": "en-3d-sort-menu.webp",
+        "route": "/en/studio/",
+        "description": "Opción 3d del catálogo lateral",
+        "width": 202,
+        "height": 84,
+        "bytes": 1970,
+        "publicationSha256": "48dc58f12e7a67b237a76d2e0f4a48b143663c63c3a3b0908d9e1bd6f17b826a"
+      },
+      {
+        "name": "en-action-toolbar.webp",
+        "route": "/en/studio/",
+        "description": "Cabecera de Studio",
+        "width": 485,
+        "height": 42,
+        "bytes": 3788,
+        "publicationSha256": "59e3f3d40fccb475328650f82c48f9760dd85b35128063b8ee4e29f70164335a"
+      },
+      {
+        "name": "en-course-tree.webp",
+        "route": "/en/studio/",
+        "description": "Árbol de un curso abierto en Studio",
+        "width": 215,
+        "height": 268,
+        "bytes": 4912,
+        "publicationSha256": "f60de29330eb0fc51f606b75b3749ccbe1da26dda9a95766885858b6cf21a0fd"
+      },
+      {
+        "name": "en-format-toolbar.webp",
+        "route": "/en/studio/",
+        "description": "Barra de Formato",
+        "width": 1406,
+        "height": 86,
+        "bytes": 6464,
+        "publicationSha256": "e69be7ad84fc2bb6f5a3855428c0f5efb53b4918a48550122fc57dfd8f5f2645"
+      },
+      {
+        "name": "en-learner-preview.webp",
+        "route": "/en/studio/",
+        "description": "Vista alumno en Player integrado",
+        "width": 1408,
+        "height": 595,
+        "bytes": 24270,
+        "publicationSha256": "c2f9c3dff296b85ef3b302121f4d0dc7eb6f34413b331b5a5c7a488f3de5d977"
+      },
+      {
+        "name": "en-lesson-canvas.webp",
+        "route": "/en/studio/",
+        "description": "Lienzo de la lección seleccionada",
+        "width": 872,
+        "height": 368,
+        "bytes": 10262,
+        "publicationSha256": "a474798ddb4d3b6157143a97d87701b83df7f1a3ab9983dc603d9d37f518fc0e"
+      },
+      {
+        "name": "en-new-open.webp",
+        "route": "/en/studio/",
+        "description": "Menú Archivo: creación y apertura de curso",
+        "width": 235,
+        "height": 103,
+        "bytes": 1742,
+        "publicationSha256": "019b430d378c1e7c068b3e999ec130732fa11a2827ba105b7690035ca6d2df82"
+      },
+      {
+        "name": "en-save-export.webp",
+        "route": "/en/studio/",
+        "description": "Menú File: guardado y exportación",
+        "width": 235,
+        "height": 275,
+        "bytes": 6588,
+        "publicationSha256": "44f6b20c4009c30642374d61f427fb62d14bcb32abc3807938d04c9a330ea906"
+      },
+      {
+        "name": "exercise-editor-en.webp",
+        "route": "/en/studio/",
+        "description": "Editor en Studio",
+        "width": 1440,
+        "height": 1350,
+        "bytes": 73588,
+        "publicationSha256": "62e8375cd8f687d54f99cc0bfc89b372d6fdcb17453562492d23d1a7e997a30a"
+      },
+      {
+        "name": "exercise-editor-es.webp",
+        "route": "/studio/",
+        "description": "Editor en Studio",
+        "width": 1440,
+        "height": 1350,
+        "bytes": 76880,
+        "publicationSha256": "dba0211f3469547e8760959fc4f543d3ea4172170105a7ae707eb59fbf89de4a"
+      },
+      {
+        "name": "exercise-game-en.webp",
+        "route": "/en/demo/",
+        "description": "Actividad en Player",
+        "width": 1440,
+        "height": 1350,
+        "bytes": 76424,
+        "publicationSha256": "5d8aaa43eadcfed76e1a1b4e36937c00b054efdcf5274ad460710ba98bd7f0e8"
+      },
+      {
+        "name": "exercise-game-es.webp",
+        "route": "/demo/",
+        "description": "Actividad en Player",
+        "width": 1440,
+        "height": 1350,
+        "bytes": 85782,
+        "publicationSha256": "9adde6bafe76635239167b39c819b785d982123a95a9e49cc67d779850e4a45a"
+      },
+      {
+        "name": "exercise-mobile-en.webp",
+        "route": "/en/demo/",
+        "description": "Actividad en Player",
+        "width": 390,
+        "height": 844,
+        "bytes": 24446,
+        "publicationSha256": "d5ad94406c26c0248134f907940369d1d71f480bfc4a4d23e3e0ded49d4edf7b"
+      },
+      {
+        "name": "exercise-mobile-es.webp",
+        "route": "/demo/",
+        "description": "Actividad en Player",
+        "width": 390,
+        "height": 844,
+        "bytes": 25698,
+        "publicationSha256": "a9be47d7ef4844d15fcabb8a7be425380fcb0485684d3ca64fc5b1ead86944f4"
+      },
+      {
+        "name": "exercise-player-en.webp",
+        "route": "/en/demo/",
+        "description": "Actividad en Player",
+        "width": 1390,
+        "height": 940,
+        "bytes": 54340,
+        "publicationSha256": "fa9e9024c3eb01afb4a282b47b2187e20917ad52f87158e0085043f619fd16ad"
+      },
+      {
+        "name": "exercise-player-es.webp",
+        "route": "/demo/",
+        "description": "Actividad en Player",
+        "width": 1390,
+        "height": 940,
+        "bytes": 55600,
+        "publicationSha256": "8088a87481c64e46093a5139626fd1c435d8e143899aa4009e52a3cb251232de"
+      },
+      {
+        "name": "exercise-studio-en.webp",
+        "route": "/en/studio/",
+        "description": "Editor en Studio",
+        "width": 1390,
+        "height": 940,
+        "bytes": 64888,
+        "publicationSha256": "a9cb31cd531e097c9fac5f91587a485fdbf19ff83931ca5e769412c3179df2e4"
+      },
+      {
+        "name": "exercise-studio-es.webp",
+        "route": "/studio/",
+        "description": "Editor en Studio",
+        "width": 1390,
+        "height": 940,
+        "bytes": 69178,
+        "publicationSha256": "7296f2401b2b42b26c342bae9d0482c59a67e447b30328984ffa251935cde02d"
+      },
+      {
+        "name": "juego-3d-clasificar-menu.webp",
+        "route": "/studio/",
+        "description": "Opción 3d-classification del catálogo lateral",
+        "width": 201,
+        "height": 84,
+        "bytes": 2252,
+        "publicationSha256": "2b63a08b029c765e11545e90aaa4dbb031e7bc11d09a4805455dac29ba735239"
+      },
+      {
+        "name": "juego-3d-ensamblar-menu.webp",
+        "route": "/studio/",
+        "description": "Opción assembly-3d del catálogo lateral",
+        "width": 201,
+        "height": 101,
+        "bytes": 3706,
+        "publicationSha256": "1ce4b53fa583ecfd634dc15aed8ccd080d7dd5fb9756401bda319757ae16aab0"
+      },
+      {
+        "name": "juego-3d-ordenar-menu.webp",
+        "route": "/studio/",
+        "description": "Opción 3d del catálogo lateral",
+        "width": 202,
+        "height": 84,
+        "bytes": 2102,
+        "publicationSha256": "9b90471760b0e4b6ebfd0558fbb566e8287ac2a4bdee93fa9887802fa6d183ba"
+      },
+      {
+        "name": "juego-3d-relacionar-menu.webp",
+        "route": "/studio/",
+        "description": "Opción 3d-matching del catálogo lateral",
+        "width": 202,
+        "height": 84,
+        "bytes": 2294,
+        "publicationSha256": "aaaf48979ae84c453d25ae869d269b66e4c0901edfc15974de7802f319432147"
+      },
+      {
+        "name": "menu-archivo.webp",
+        "route": "/studio/",
+        "description": "Menú Archivo: creación y apertura de curso",
+        "width": 236,
+        "height": 505,
+        "bytes": 10964,
+        "publicationSha256": "a243c7eed65271a17487d0f2a7727366ee435aef52b613448c4313005e25ec28"
+      },
+      {
+        "name": "multipart-studio-field-en.png",
+        "route": "/en/studio/",
+        "description": "Formulario para elegir tamaño de parte en MiB",
+        "width": 520,
+        "height": 454,
+        "bytes": 38914,
+        "publicationSha256": "bf1372a2c1ace94fc0d1c101466251e65add8773443cda21544b8b844a9bc644"
+      },
+      {
+        "name": "multipart-studio-field-es.png",
+        "route": "/studio/",
+        "description": "Formulario para elegir tamaño de parte en MiB",
+        "width": 520,
+        "height": 454,
+        "bytes": 41110,
+        "publicationSha256": "981350404021e3a59d78fe8323f6a4c1c2cbe443014f0c594ef7a5653d289319"
+      },
+      {
+        "name": "multipart-studio-menu-en.png",
+        "route": "/en/studio/",
+        "description": "Opción multipart en el menú Archivo",
+        "width": 236,
+        "height": 505,
+        "bytes": 19728,
+        "publicationSha256": "088fc730d7adc0c35ecc92bb3a4ccbc74289e4922c2bc1816efe03e1fb573550"
+      },
+      {
+        "name": "multipart-studio-menu-es.png",
+        "route": "/studio/",
+        "description": "Opción multipart en el menú Archivo",
+        "width": 236,
+        "height": 505,
+        "bytes": 18637,
+        "publicationSha256": "3a45da9d1f68f6e9aeba1c1b6b5c9655c5f70c6d76aaa631cc2d99a72f52a034"
+      },
+      {
+        "name": "offline-delivery-form-en.png",
+        "route": "/en/studio/",
+        "description": "Formulario de configuración sin datos personales ni firma",
+        "width": 720,
+        "height": 794,
+        "bytes": 96304,
+        "publicationSha256": "b06a083117b981bfed0c9fdcdf39105c15e5d77102a432bb38cea0464ab6b6a7"
+      },
+      {
+        "name": "offline-delivery-form-es.png",
+        "route": "/studio/",
+        "description": "Formulario de configuración sin datos personales ni firma",
+        "width": 720,
+        "height": 794,
+        "bytes": 98603,
+        "publicationSha256": "d69cd1427a7be43f47cf949595aa758671ac1080c9acbafc904d9023352d616d"
+      },
+      {
+        "name": "selector-colaboracion-en.webp",
+        "route": "/en/studio/",
+        "description": "Votación, Pizarra y Revisión entre pares",
+        "width": 830,
+        "height": 128,
+        "bytes": 6700,
+        "publicationSha256": "6b096749a9237ec268bdd9ed13199b3318e2d8a6efb7088a461bd26c9516bd5d"
+      },
+      {
+        "name": "selector-colaboracion-es.webp",
+        "route": "/studio/",
+        "description": "Votación, Pizarra y Revisión entre pares",
+        "width": 830,
+        "height": 130,
+        "bytes": 8830,
+        "publicationSha256": "5a3809a38099732d8a65fed732ad41d480068dd05cc1b5c108d2f3baa17735a0"
+      },
+      {
+        "name": "studio-movil.webp",
+        "route": "/studio/",
+        "description": "Studio al ancho móvil exacto de 390 píxeles",
+        "width": 390,
+        "height": 844,
+        "bytes": 26772,
+        "publicationSha256": "41b5c8aef4ed0c7c121f798ae5394cb4ee110f100ae7fad20507860e20e82cc8"
+      },
+      {
+        "name": "vista-alumno.webp",
+        "route": "/studio/",
+        "description": "Vista alumno en Player integrado",
+        "width": 1408,
+        "height": 595,
+        "bytes": 58440,
+        "publicationSha256": "2009f2c5f6daeaafd72849ec9a0742439478819aac7f742d0542ab58088bce56"
+      }
+    ],
+    "englishAssemblyOptionVisible": true
   }
 }
