@@ -29,12 +29,15 @@ const copy=en?{
   downloading:'Download requested. Open the .p2lrn file in Player to play or in Studio to edit.',
   downloadError:'Could not start the download. Your puzzle is still here. Try again.',
   board:'Word search grid',
+  touchHint:'Swipe to see more columns. To select a word, tap its first and last letters.',
   cell:(r,c,l)=>'Row '+r+', column '+c+', '+l,
   linear:'Linear view',
   readRow:'Row to read',
   col:c=>'Column '+c,
   controls:['Start row','Start column','End row','End column'],
   choose:'Select the two coordinates',
+  same:'Choose two different cells.',
+  straight:'Choose a horizontal, vertical or diagonal line.',
   cancelled:'Selection cancelled.',
   zero:n=>'0 of '+n+' found.',
 }:{
@@ -58,12 +61,15 @@ const copy=en?{
   downloading:'Descarga iniciada. Abre el .p2lrn en Player para jugar o en Studio para editar.',
   downloadError:'No se pudo iniciar la descarga. Tu tablero sigue aquí. Vuelve a intentarlo.',
   board:'Cuadrícula de la sopa de letras',
+  touchHint:'Desliza para ver más columnas. Para seleccionar una palabra, toca su primera y última letra.',
   cell:(r,c,l)=>'Fila '+r+', columna '+c+', '+l,
   linear:'Vista lineal',
   readRow:'Fila para leer',
   col:c=>'Columna '+c,
   controls:['Fila de origen','Columna de origen','Fila de destino','Columna de destino'],
   choose:'Seleccionar las dos coordenadas',
+  same:'Elige dos celdas distintas.',
+  straight:'Elige una línea horizontal, vertical o diagonal.',
   cancelled:'Selección cancelada.',
   zero:n=>'0 de '+n+' encontradas.',
 };
@@ -73,8 +79,8 @@ function validate(raw){
   const words=[],problems=[],seen=new Map();
   const lines=raw.entries.split(/\r\n|\n|\r/);
   const title=raw.title.normalize('NFC').trim()||copy.defaultTitle;
-  if([...title].length>100)problems.push(copy.titleLength);
-  if(lines.length>24)return {words,title,problems:[...problems,copy.maximum]};
+  if([...title].length>100)problems.push({field:'title',message:copy.titleLength});
+  if(lines.length>24)return {words,title,problems:[...problems,{field:'entries',message:copy.maximum}]};
   lines.forEach((value,i)=>{
     const word=value.normalize('NFC').trim(),key=normalizeWord(word),line=i+1;
     const excerpt=word.length>40?word.slice(0,40)+'…':word;
@@ -84,10 +90,10 @@ function validate(raw){
     else if(key.length<3||key.length>16)cause=copy.length;
     else if(generic.has(key))cause=copy.generic;
     else if(seen.has(key))cause=copy.duplicate(seen.get(key));
-    if(cause)problems.push(copy.line(line,excerpt,cause));
+    if(cause)problems.push({field:'entries',line,message:copy.line(line,excerpt,cause)});
     else{seen.set(key,line);words.push(word);}
   });
-  if(words.length<3)problems.push(copy.minimum);
+  if(words.length<3)problems.push({field:'entries',message:copy.minimum});
   return {title,words,problems};
 }
 
@@ -174,7 +180,13 @@ function addAccess(mount){
       case 'ArrowRight':col++;break;
       case 'Home':col=0;if(event.ctrlKey)row=0;break;
       case 'End':col=rows[row].length-1;if(event.ctrlKey)row=rows.length-1;break;
-      case 'Escape':event.preventDefault();clear();return;
+      case 'Escape':
+        if(table.querySelector('.is-start')){
+          event.preventDefault();
+          event.stopPropagation();
+          clear();
+        }
+        return;
       default:return;
     }
     event.preventDefault();
@@ -199,13 +211,16 @@ function addAccess(mount){
   controls.append(...fields.map(([label])=>label));
   const selectWord=node('button',copy.choose);selectWord.type='button';
   selectWord.addEventListener('click',()=>{
-    clear();
     const [r1,c1,r2,c2]=fields.map(([,input])=>Number(input.value));
-    if(r1===r2&&c1===c2){status.textContent=en?'Choose two different cells.':'Elige dos celdas distintas.';return;}
+    const dr=Math.abs(r2-r1),dc=Math.abs(c2-c1);
+    if(!dr&&!dc){status.textContent=copy.same;return;}
+    if(dr&&dc&&dr!==dc){status.textContent=copy.straight;return;}
+    clear();
     activate(rows[r1][c1]);activate(rows[r2][c2]);
   });
   details.append(summary,readerLabel,list,controls,selectWord);
-  scroll.before(details);
+  const touchHint=node('p',copy.touchHint);touchHint.className='p2lrn-builder-touch-hint';
+  scroll.before(details,touchHint);
   return ()=>watcher.disconnect();
 }
 

@@ -2,18 +2,9 @@ import {ORDERING_RENDERER} from '../renderer-registry.js';
 
 import {el, finishPanel, setupGame, statusNode, stylesheets} from './game-common.js';
 import {playerUiText} from './ui-i18n.js';
+import {presentOrderingItems} from '../questionnaire-games-core.js';
 export {stylesheets};
 
-function mixed(items,variant=0){
-  if(items.length<=1)return [...items];
-  if(items.length===2)return [...items].reverse();
-  const perTurn=items.length-1;
-  const offset=1+(Math.abs(variant)%perTurn);
-  let result=[...items.slice(offset),...items.slice(0,offset)];
-  if(Math.floor(Math.abs(variant)/perTurn)%2===0)result=result.reverse();
-  if(result.every((item,index)=>item.id===items[index].id))[result[0],result[1]]=[result[1],result[0]];
-  return result;
-}
 function move(items,from,to){
   const next=[...items];
   const [item]=next.splice(from,1);
@@ -26,6 +17,8 @@ export async function render(options){
   const sequences=game.data.sequences;
   let index=0;
   let mixVariant=0;
+  const seedSource=String(options.context?.contentRoot??'')+'|'+String(options.context?.activityId??'');
+  const present=(item,variant,previous=null)=>presentOrderingItems(item.items,seedSource+'|'+item.questionId,variant,previous);
   const restoreOrder=(item)=>{
     const items=item?.items??[];
     if(!item)return items;
@@ -33,7 +26,7 @@ export async function render(options){
     const byId=new Map(items.map(entry=>[entry.id,entry]));
     const valid=Array.isArray(saved)&&saved.length===items.length&&
       new Set(saved).size===items.length&&saved.every(id=>byId.has(id));
-    return valid?saved.map(id=>byId.get(id)):mixed(items,0);
+    return valid?saved.map(id=>byId.get(id)):present(item,0);
   };
   let current=restoreOrder(sequences[0]);
   let dragging=null;
@@ -41,7 +34,7 @@ export async function render(options){
   const board=el('div',{class:'p2lrn-game-board'});
   const tabs=el('div',{class:'p2lrn-game-actions',role:'tablist','aria-label':playerUiText('Secuencias de ordenación')});
   const list=el('div');
-  const status=statusNode('Arrastra y suelta los elementos hasta reconstruir el orden correcto.');
+  const status=statusNode(playerUiText('Arrastra y suelta los elementos hasta reconstruir el orden correcto.'));
 
   const sequence=()=>sequences[index];
   const sync=()=>runtime.replaceAnswer(sequence().questionId,{order:current.map((item)=>item.id)});
@@ -110,14 +103,8 @@ export async function render(options){
     status.textContent=playerUiText('Orden registrado. La corrección se realizará al finalizar la actividad.');
   });
   reshuffle.addEventListener('click',()=>{
-    let next=current;
-    const maxAttempts=Math.max(2,sequence().items.length*2);
-    for(let attempt=0;attempt<maxAttempts;attempt+=1){
-      mixVariant+=1;
-      const candidate=mixed(sequence().items,mixVariant);
-      if(!candidate.every((item,pos)=>item.id===current[pos]?.id)){next=candidate;break;}
-    }
-    current=next;dragging=null;pointerStart=null;sync();redraw();
+    current=present(sequence(),++mixVariant,current);
+    dragging=null;pointerStart=null;sync();redraw();
     status.textContent=playerUiText('Elementos mezclados de nuevo. Arrástralos para ordenar.');
   });
   actions.append(check,reshuffle);

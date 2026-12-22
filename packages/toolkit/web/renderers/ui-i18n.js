@@ -1,6 +1,7 @@
 // Player/interactive renderer UI labels, reviewed for both site languages.
 // This is used only at the call site of generated UI, never on course content.
 const EN={
+  "Sopa completada. Actividad enviada.": "Word search complete. Activity submitted.",
   "Ensamblar": "Assembly",
   "Señala o toca una pieza para leer su nombre.": "Point to or tap a piece to read its name.",
   "No se pudo mostrar algún recurso. Se conserva la ficha de texto.": "A resource could not be displayed. The text tile is still available.",
