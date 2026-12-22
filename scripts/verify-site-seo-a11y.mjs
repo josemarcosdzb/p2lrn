@@ -394,7 +394,7 @@ if(landing&&englishLanding){
        !h1.includes(heading)||description.length<110||description.length>180)
       errors.push(lang+' compiled Skills landing has insufficient SEO metadata');
     if(!html.includes('skill-capabilities-title')||
-       !html.includes('src="/assets/hero/player.png"')||
+       !html.includes('src="/assets/studio-guide/alpha17-player-water-'+lang+'.webp"')||
        (faq.match(/<div><strong>/g)||[]).length<6)
       errors.push(lang+' compiled Skills landing has no useful static course creation content');
     if(html.includes('noindex'))errors.push(lang+' compiled Skills landing has unintended noindex');

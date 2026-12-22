@@ -163,7 +163,7 @@ function encodeRgb(px){
   return Buffer.concat([SIGNATURE,pngChunk('IHDR',ihdr),pngChunk('IDAT',deflateSync(raw,{level:9})),pngChunk('IEND',Buffer.alloc(0))]);
 }
 export async function buildSocialImage({siteRoot,outputRoot}){
-  const source=await readFile(join(siteRoot,'assets','hero','studio.png'));
+  const source=await readFile(join(siteRoot,'assets','studio-guide','alpha17-social-source.png'));
   const image=decodePng(source);
   const canvas=makeCanvas();
   fill(canvas,46,86,80,6,[74,130,255]);
