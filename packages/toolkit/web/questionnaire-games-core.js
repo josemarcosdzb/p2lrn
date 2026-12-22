@@ -510,6 +510,22 @@ function buildTrueFalse(payload) {
 }
 
 function rotate(items, offset) { if(!items.length)return[]; const n=((offset%items.length)+items.length)%items.length; return [...items.slice(n),...items.slice(0,n)]; }
+// A fresh package gets a different starting presentation. Reopening the same
+// package is deterministic, and the caller restores any saved learner answer.
+export function presentOrderingItems(items, seedSource, variant=0, previous=null){
+  if(items.length<2)return [...items];
+  const same=(a,b)=>a.length===b.length&&a.every((item,i)=>item.id===b[i]?.id);
+  const shuffled=shuffleDeterministic(items,hashText(String(seedSource)+'|ordering-display|'+String(variant)));
+  let fallback=null;
+  for(let offset=0;offset<shuffled.length;offset++){
+    const candidate=rotate(shuffled,offset);
+    if(same(candidate,items))continue;
+    fallback??=candidate;
+    if(!previous||!same(candidate,previous))return candidate;
+  }
+  return fallback??[...items].reverse();
+}
+
 function shuffledOrderNotSolved(items, correct, seed){let out=shuffleDeterministic(items,seed);if(out.length>1&&out.every((item,index)=>item.id===correct[index]))out=rotate(out,1);return out;}
 function rightWithoutFacing(left,right,connections,seed){if(right.length<2)return[...right];const byLeft=new Map();const useRight=new Map();for(const c of connections){byLeft.set(c.leftId,[...(byLeft.get(c.leftId)??[]),c.rightId]);useRight.set(c.rightId,(useRight.get(c.rightId)??0)+1);}const oneToOne=left.length===right.length&&left.every((item)=>(byLeft.get(item.id)??[]).length===1)&&right.every((item)=>useRight.get(item.id)===1);if(oneToOne){const map=new Map(right.map((item)=>[item.id,item]));const solved=left.map((item)=>map.get(byLeft.get(item.id)[0]));if(solved.every(Boolean))return rotate(solved,1+(seed%Math.max(1,right.length-1)));}const base=shuffleDeterministic(right,seed);const set=new Set(connections.map((c)=>`${c.leftId}\0${c.rightId}`));let best=base,bestHits=Infinity;for(let off=0;off<base.length;off+=1){let hits=0;for(let i=0;i<left.length;i+=1){const dest=base[(i+off)%base.length];if(dest&&set.has(`${left[i].id}\0${dest.id}`)){hits+=1;if(hits>=bestHits)break;}}if(hits<bestHits){best=rotate(base,off);bestHits=hits;if(!hits)break;}}return best;}
 
