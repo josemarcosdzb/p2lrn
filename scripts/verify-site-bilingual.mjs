@@ -141,13 +141,23 @@ for(const file of sourceHtml){
      !enHtmlText.includes('alpha17-workspace-en.webp')||!esHtml.includes('alpha17-file-es.webp')||
      !esHtml.includes('alpha17-workspace-es.webp')||!esHtml.includes('studio-movil.webp')))
     errors.push(rel+': documented locale-specific Studio interface evidence is missing.');
-  // Never substitute Spanish screenshots for English UI evidence. Their
-  // documented asymmetry is intentional until the real English menu adds
-  // assembly; the browser verifies actual images and their descriptions.
-  if(localizedGallery&&es('img').length!==en('img').length&&
-     (!esHtml.includes('<h3>Ensamblaje 3D</h3>')||
-      !enHtmlText.includes('Assembly 3D was not present in the actual English menu.')))
-    errors.push(rel+': locale-specific Studio screenshots have no factual explanation.');
+  // The actual alpha.17 catalogs now contain all four options in both
+  // locales. Audit the eight distinct, described menu captures directly:
+  // the rest of the galleries intentionally use different crops.
+  if(localizedGallery){
+    const cards=[
+      [es,['juego-3d-ordenar-menu','juego-3d-relacionar-menu','juego-3d-clasificar-menu','juego-3d-ensamblar-menu']],
+      [en,['en-3d-sort-menu','en-3d-match-menu','en-3d-classify-menu','en-3d-assembly-menu']],
+    ];
+    for(const [$,names] of cards){
+      const images=$('.studio-guide-3d-grid img');
+      const captured=images.map((_,image)=>$(image).attr('src')).get().sort();
+      const expected=names.map(name=>'/assets/studio-guide/'+name+'.webp').sort();
+      if(JSON.stringify(captured)!==JSON.stringify(expected)||
+         images.toArray().some(image=>!$(image).attr('alt')?.trim()||!$(image).closest('article').find('h3').text().trim()))
+        errors.push(rel+': each locale needs four distinct and described Studio 3D catalog screenshots.');
+    }
+  }
   for(const selector of PARITY_SELECTORS){
     if((localizedGallery||localizedStudio)&&['h3','a','img'].includes(selector))continue;
     // Inline code references are prose; executable <pre> examples and copy
