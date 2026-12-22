@@ -3,13 +3,13 @@
   "apiVersion": 1,
   "format": "0.4.0",
   "packages": {
-    "toolkit": "0.5.0-alpha.15",
-    "player": "0.5.0-alpha.15",
-    "studio": "0.5.0-alpha.15",
-    "analytics": "0.5.0-alpha.15"
+    "toolkit": "0.5.0-alpha.16",
+    "player": "0.5.0-alpha.16",
+    "studio": "0.5.0-alpha.16",
+    "analytics": "0.5.0-alpha.16"
   },
   "requireNode": ">=22",
-  "checkedOn": "2026-12-19",
+  "checkedOn": "2026-12-22",
   "source": "https://github.com/josemarcosdzb/p2lrn",
   "previousTestedToolkit": [
     "0.5.0-alpha.14"

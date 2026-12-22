@@ -1,6 +1,6 @@
 # APIs oficiales P2LRN para Skills
 
-P2LRN Core 0.4.0, Toolkit/Player/Studio/Analytics 0.5.0-alpha.15, Authoring API 1. La Skill **invoca componentes instalados y verificados**, no duplica Creator, Reader, Player, Studio o Analytics. Las versiones verificadas se encuentran en `official-packages.json` y se comprueban contra el repositorio al construir los ZIP.
+P2LRN Core 0.4.0, Toolkit/Player/Studio/Analytics 0.5.0-alpha.16, Authoring API 1. La Skill **invoca componentes instalados y verificados**, no duplica Creator, Reader, Player, Studio o Analytics. Las versiones verificadas se encuentran en `official-packages.json` y se comprueban contra el repositorio al construir los ZIP.
 
 El adaptador admite el Toolkit 0.5.0-alpha.14 ya instalado para las operaciones de Authoring API 1 mientras se distribuye la nueva versión. La matriz del candidato no acredita disponibilidad en npm. El adaptador no instala ni elige versiones automáticamente.
 

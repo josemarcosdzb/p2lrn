@@ -1,6 +1,6 @@
 # @p2lrn/analytics
 
-**Versión de desarrollo documentada:** `0.5.0-alpha.15`. La publicación efectiva en NPM/CDN se verifica por separado.
+**Versión de desarrollo documentada:** `0.5.0-alpha.16`. La publicación efectiva en NPM/CDN se verifica por separado.
 
 Panel analítico embebible de P2LRN para alumnos, cursos, progreso, actividad, intentos y notas autoritativas.
 
