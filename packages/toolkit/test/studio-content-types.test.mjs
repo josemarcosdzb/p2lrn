@@ -76,3 +76,39 @@ test('Studio creates a valid standard questionnaire resource',async()=>{
   assert.equal(activity.activityType,'https://p2lrn.org/type/assessment');
   assert.equal(q.representation.profile,'https://p2lrn.org/profile/native-questionnaire');
 });
+
+test('English Studio defaults and Spanish-authored questionnaires round-trip without rewriting content',async()=>{
+  const doc=createP2LRNStudioDocument({title:'Lessons',language:'en'});
+  const expected=[
+    ['word-search','Starts with A','Apple'],['crossword','Starts with A','Apple'],
+    ['rosco','Starts with A','Apple'],['true-false','Earth orbits the Sun','True'],
+    ['fill-blanks','Fill in the blanks','Answer'],['assembly-3d','Place the pieces in the correct position and orientation','Piece 1'],
+  ];
+  const created=[];
+  for(const [kind,prompt,answer] of expected){
+    const game=doc.addGame(doc.rootId,{kind,language:'en'});
+    const {payload}=await doc.readQuestionnaire(game.id);
+    assert.equal(payload.title,'Game');
+    assert.equal(payload.language,'en');
+    assert.equal(payload.questions[0].prompt,prompt);
+    assert.ok(JSON.stringify(payload.questions[0]).includes(JSON.stringify(answer)));
+    validateQuestionnaire(payload);
+    created.push({activity:game,payload});
+  }
+  const es=doc.addGame(doc.rootId,{kind:'word-search',language:'es'});
+  const saved=(await doc.readQuestionnaire(es.id)).payload;
+  assert.equal(saved.questions[0].prompt,'Empieza por A');
+  const authored=doc.addQuestionnaire(doc.rootId,{language:'en',title:'Mi actividad',payload:saved});
+  assert.deepEqual((await doc.readQuestionnaire(authored.id)).payload,saved);
+  const en=doc.addQuestionnaire(doc.rootId,{language:'en'});
+  const {payload}=await doc.readQuestionnaire(en.id);
+  assert.equal(payload.questions[0].prompt,'Write the question here');
+  assert.equal(payload.questions[0].choices[0].text,'Correct answer');
+  const pkg=await openP2LRNPackageBytes(toArrayBuffer((await exportP2LRNPackage(doc)).bytes));
+  for(const {activity,payload} of [...created,{activity:authored,payload:saved}]){
+    const entity=pkg.entities.get(activity.id);
+    const rep=pkg.entities.get(entity.resource).representations[0];
+    const original=JSON.parse(new TextDecoder().decode(await pkg.payload(rep.location.path).read()));
+    assert.deepEqual(original,payload);
+  }
+});

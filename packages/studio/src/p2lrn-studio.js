@@ -14,6 +14,7 @@ import {P2LRNStudioDocument} from './runtime/authoring-document.js';
 import {exportP2LRNPackage,exportMultipartP2LRNBundle} from './runtime/package-export.js';
 import {createP2LRNStudioDocument} from './runtime/new-document.js';
 import {renderQuestionnaireVisualEditor} from './runtime/questionnaire-editor.js';
+import {studioLanguage,studioUiText} from './runtime/studio-ui-i18n.js';
 import {renderStructuredVisualEditor} from './runtime/structured-editor.js';
 import {mountLessonImageEditor} from './runtime/lesson-images.js';
 import {mountStudioCommandBar,applyUnifiedStudioWorkspace,collapseStudioLessonProperties} from './runtime/command-bar.js';
@@ -466,6 +467,8 @@ export class P2LRNStudioElement extends HTMLElement{
     if(!this.#studio)throw new Error('Crea o abre un curso primero.');
     if(kind==='interactive-video'&&placement==='same-page')throw new Error('Inserta el vídeo interactivo en una actividad nueva.');
     const sourceId=this.#selected;
+    const language=studioLanguage(this.ownerDocument);
+    const titleFor=(label)=>studioUiText(label,this.ownerDocument);
     if(['file','reader','external'].includes(kind)){
       if(kind==='external'&&placement==='same-page')throw new Error('Importa paquetes completos en una p\u00e1gina nueva.');
       this.#pendingPlacement={placement,sourceId};
@@ -499,16 +502,16 @@ export class P2LRNStudioElement extends HTMLElement{
       return this._selectCreated(this.#studio.addRemoteResource(this._insertionParent(),{title,url,mediaType,expectedDigest:digest}));
     }
     if(kind==='drag-scored'){
-      const game=this.#studio.addGame(this._insertionParent(),{kind:'matching',title:'Arrastrar con puntos',language:'es'});
+      const game=this.#studio.addGame(this._insertionParent(),{kind:'matching',title:titleFor('Arrastrar con puntos'),language});
       const source=await this.#studio.readQuestionnaire(game.id);
       const payload=structuredClone(source.payload);payload.questions[0].points=scorePoints;
       this.#studio.setQuestionnaire(game.id,payload);return this._selectCreated(game);
     }
-    if(kind==='questionnaire')return this._selectCreated(this.#studio.addQuestionnaire(this._insertionParent(),{title:'Cuestionario',language:'es'}));
+    if(kind==='questionnaire')return this._selectCreated(this.#studio.addQuestionnaire(this._insertionParent(),{title:titleFor('Cuestionario'),language}));
     if(kind==='live-poll')return this._selectCreated(this.#studio.addCollaborationActivity(this._insertionParent(),{mode:'poll',language:'es'}));
     if(kind==='shared-board')return this._selectCreated(this.#studio.addCollaborationActivity(this._insertionParent(),{mode:'board',language:'es'}));
     if(kind==='peer-review')return this._selectCreated(this.#studio.addCollaborationActivity(this._insertionParent(),{mode:'peer-review',language:'es'}));
-    if(['memory','matching','ordering','classification','true-false','fill-blanks','word-search','crossword','rosco','3d','3d-matching','3d-classification','assembly-3d'].includes(kind)){const titles={memory:'Memoria',matching:'Relacionar',ordering:'Ordenar',classification:'Clasificar','true-false':'Verdadero / Falso','fill-blanks':'Completar huecos','word-search':'Sopa de letras',crossword:'Crucigrama',rosco:'Rosco','3d':'Juego 3D','3d-matching':'Relacionar 3D','3d-classification':'Clasificar 3D','assembly-3d':'Ensamblaje 3D'};return this._selectCreated(this.#studio.addGame(this._insertionParent(),{kind,title:titles[kind]??'Juego',language:'es'}));}
+    if(['memory','matching','ordering','classification','true-false','fill-blanks','word-search','crossword','rosco','3d','3d-matching','3d-classification','assembly-3d'].includes(kind)){const titles={memory:'Memoria',matching:'Relacionar',ordering:'Ordenar',classification:'Clasificar','true-false':'Verdadero / Falso','fill-blanks':'Completar huecos','word-search':'Sopa de letras',crossword:'Crucigrama',rosco:'Rosco','3d':'Juego 3D','3d-matching':'Relacionar 3D','3d-classification':'Clasificar 3D','assembly-3d':'Ensamblaje 3D'};return this._selectCreated(this.#studio.addGame(this._insertionParent(),{kind,title:titleFor(titles[kind]??'Juego'),language}));}
     if(kind==='component'){this._chooseComponent(parent);return null;}
     if(kind==='composite')return this._selectCreated(this.#studio.addComposite(this._insertionParent(),{title:'Grupo de actividades',language:'es',mode:'free',completion:'all'}));
     return null;

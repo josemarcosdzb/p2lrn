@@ -573,8 +573,11 @@ export class P2LRNStudioDocument{
     return true;
   }
 
-  addQuestionnaire(parentId=this.rootId,{title='Cuestionario',language='es',renderer='https://p2lrn.org/renderer/questionnaire/standard',payload=null}={}){
-    const data=questionnaireForLearner(payload??{schema:'https://p2lrn.org/schema/native-questionnaire/0.4.0',version:'0.4.0',title:String(title||'Cuestionario'),language,grading:{mode:'embedded-key'},presentation:{questionMode:'one-at-a-time',shuffleQuestions:false,showFeedback:'never'},questions:[{id:'q1',type:'single-choice',prompt:'Escribe aquí la pregunta',points:1,choices:[{id:'a',text:'Respuesta correcta'},{id:'b',text:'Otra respuesta'}],solution:{choiceIds:['a']}}]});
+  addQuestionnaire(parentId=this.rootId,{title,language='es',renderer='https://p2lrn.org/renderer/questionnaire/standard',payload=null}={}){
+    const english=/^en(?:-|$)/i.test(language);
+    const defaultTitle=english?'Questionnaire':'Cuestionario';
+    title??=defaultTitle;
+    const data=questionnaireForLearner(payload??{schema:'https://p2lrn.org/schema/native-questionnaire/0.4.0',version:'0.4.0',title:String(title||defaultTitle),language,grading:{mode:'embedded-key'},presentation:{questionMode:'one-at-a-time',shuffleQuestions:false,showFeedback:'never'},questions:[{id:'q1',type:'single-choice',prompt:english?'Write the question here':'Escribe aquí la pregunta',points:1,choices:[{id:'a',text:english?'Correct answer':'Respuesta correcta'},{id:'b',text:english?'Another answer':'Otra respuesta'}],solution:{choiceIds:['a']}}]});
     return this.addEmbeddedResource(parentId,{title,language,filename:'questionnaire.json',mediaType:'application/vnd.p2lrn.questionnaire+json',bytes:encoder.encode(JSON.stringify(data,null,2)+'\n'),profile:'https://p2lrn.org/profile/native-questionnaire',activityType:'https://p2lrn.org/type/assessment',renderer});
   }
 
@@ -638,23 +641,28 @@ export class P2LRNStudioDocument{
     return{id,path,size:data.byteLength,name:String(filename),digest,inspected};
   }
 
-  addGame(parentId=this.rootId,{kind='memory',title='Juego',language='es'}={}){
+  addGame(parentId=this.rootId,{kind='memory',title,language='es'}={}){
     const threeDKind={'3d':'ordering','3d-matching':'matching','3d-classification':'classification','assembly-3d':'assembly'}[kind]??null;
     const questionKind=threeDKind??kind;
     const english=/^en(?:-|$)/i.test(language);
     const renderers={memory:'https://p2lrn.org/renderer/questionnaire/memory',matching:'https://p2lrn.org/renderer/questionnaire/matching',ordering:'https://p2lrn.org/renderer/questionnaire/ordering',classification:'https://p2lrn.org/renderer/questionnaire/classification','true-false':'https://p2lrn.org/renderer/questionnaire/true-false','fill-blanks':'https://p2lrn.org/renderer/questionnaire/fill-blanks','word-search':'https://p2lrn.org/renderer/questionnaire/word-search',crossword:'https://p2lrn.org/renderer/questionnaire/crossword',rosco:'https://p2lrn.org/renderer/questionnaire/rosco','3d':'https://p2lrn.org/renderer/questionnaire/3d-order-match',standard:'https://p2lrn.org/renderer/questionnaire/standard'};
-    const common={schema:'https://p2lrn.org/schema/native-questionnaire/0.4.0',version:'0.4.0',title:String(title||'Juego'),language,grading:{mode:'embedded-key'},presentation:{questionMode:'one-at-a-time',shuffleQuestions:false,showFeedback:'never'}};
+    title??=english?'Game':'Juego';
+    const common={schema:'https://p2lrn.org/schema/native-questionnaire/0.4.0',version:'0.4.0',title:String(title||(english?'Game':'Juego')),language,grading:{mode:'embedded-key'},presentation:{questionMode:'one-at-a-time',shuffleQuestions:false,showFeedback:'never'}};
     let questions;
     if(questionKind==='assembly'){
       const scene=defaultAssembly();
-      questions=[{id:'q1',type:'classification',prompt:'Coloca las piezas en su posición y orientación',points:scene.pieces.length,items:scene.pieces.map(p=>({id:p.id,text:p.text})),categories:scene.targets.map(t=>({id:t.id,text:t.text})),solution:{assignments:scene.links.map(l=>({item:l.pieceId,category:l.targetId}))},assembly3d:scene}];
+      if(english){
+        scene.pieces.forEach((piece,index)=>{piece.text='Piece '+(index+1);});
+        scene.targets.forEach((target,index)=>{target.text='Target '+(index+1);});
+      }
+      questions=[{id:'q1',type:'classification',prompt:english?'Place the pieces in the correct position and orientation':'Coloca las piezas en su posición y orientación',points:scene.pieces.length,items:scene.pieces.map(p=>({id:p.id,text:p.text})),categories:scene.targets.map(t=>({id:t.id,text:t.text})),solution:{assignments:scene.links.map(l=>({item:l.pieceId,category:l.targetId}))},assembly3d:scene}];
     }
     else if(questionKind==='ordering')questions=[{id:'q1',type:'ordering',prompt:english?'Put the items in order':'Ordena los elementos',points:1,items:[{id:'i1',text:english?'First':'Primero'},{id:'i2',text:english?'Second':'Segundo'},{id:'i3',text:english?'Third':'Tercero'}],solution:{order:['i1','i2','i3']}}];
     else if(questionKind==='classification')questions=[{id:'q1',type:'classification',prompt:english?'Classify the items':'Clasifica los elementos',points:1,items:[{id:'i1',text:english?'Item A':'Elemento A'},{id:'i2',text:english?'Item B':'Elemento B'}],categories:[{id:'c1',text:english?'Group 1':'Grupo 1'},{id:'c2',text:english?'Group 2':'Grupo 2'}],solution:{assignments:[{item:'i1',category:'c1'},{item:'i2',category:'c2'}]}}];
-    else if(questionKind==='true-false')questions=[{id:'q1',type:'true-false',prompt:'La Tierra gira alrededor del Sol',points:1,choices:[{id:'t1',text:'Verdadero'},{id:'f1',text:'Falso'}],solution:{choiceIds:['t1']}},{id:'q2',type:'true-false',prompt:'El agua hierve a 20 °C al nivel del mar',points:1,choices:[{id:'t2',text:'Verdadero'},{id:'f2',text:'Falso'}],solution:{choiceIds:['f2']}}];
-    else if(questionKind==='fill-blanks')questions=[{id:'q1',type:'fill-blanks',prompt:'Completa los huecos',body:'Escribe aquí una frase con {{b1}}.',inputMode:'text',points:1,blanks:[{id:'b1',label:'Hueco 1'}],solution:{answers:{b1:['Respuesta']}}}];
+    else if(questionKind==='true-false')questions=[{id:'q1',type:'true-false',prompt:english?'Earth orbits the Sun':'La Tierra gira alrededor del Sol',points:1,choices:[{id:'t1',text:english?'True':'Verdadero'},{id:'f1',text:english?'False':'Falso'}],solution:{choiceIds:['t1']}},{id:'q2',type:'true-false',prompt:english?'Water boils at 20 °C at sea level':'El agua hierve a 20 °C al nivel del mar',points:1,choices:[{id:'t2',text:english?'True':'Verdadero'},{id:'f2',text:english?'False':'Falso'}],solution:{choiceIds:['f2']}}];
+    else if(questionKind==='fill-blanks')questions=[{id:'q1',type:'fill-blanks',prompt:english?'Fill in the blanks':'Completa los huecos',body:english?'Write a sentence with {{b1}}.':'Escribe aquí una frase con {{b1}}.',inputMode:'text',points:1,blanks:[{id:'b1',label:english?'Blank 1':'Hueco 1'}],solution:{answers:{b1:[english?'Answer':'Respuesta']}}}];
     else if(questionKind==='matching'||questionKind==='memory')questions=[{id:'q1',type:'matching',prompt:english?'Match each item':'Relaciona cada elemento',points:1,left:[{id:'l1',text:english?'Spain':'España'},{id:'l2',text:english?'France':'Francia'},{id:'l3',text:english?'Italy':'Italia'}],right:[{id:'r1',text:'Madrid'},{id:'r2',text:english?'Paris':'París'},{id:'r3',text:english?'Rome':'Roma'}],solution:{pairs:[{left:'l1',right:'r1'},{left:'l2',right:'r2'},{left:'l3',right:'r3'}]}}];
-    else questions=[{id:'q1',type:'text',prompt:'Empieza por A',points:1,solution:{acceptedAnswers:['Arbol']}},{id:'q2',type:'text',prompt:'Empieza por B',points:1,solution:{acceptedAnswers:['Barco']}},{id:'q3',type:'text',prompt:'Empieza por C',points:1,solution:{acceptedAnswers:['Casa']}},{id:'q4',type:'text',prompt:'Empieza por D',points:1,solution:{acceptedAnswers:['Dado']}}];
+    else questions=[{id:'q1',type:'text',prompt:english?'Starts with A':'Empieza por A',points:1,solution:{acceptedAnswers:[english?'Apple':'Arbol']}},{id:'q2',type:'text',prompt:english?'Starts with B':'Empieza por B',points:1,solution:{acceptedAnswers:[english?'Boat':'Barco']}},{id:'q3',type:'text',prompt:english?'Starts with C':'Empieza por C',points:1,solution:{acceptedAnswers:[english?'Cloud':'Casa']}},{id:'q4',type:'text',prompt:english?'Starts with D':'Empieza por D',points:1,solution:{acceptedAnswers:[english?'Dice':'Dado']}}];
     // New educational games are finishable only after the learner responds. An author
     // can still explicitly relax a question's required flag in an existing quiz.
     return this.addQuestionnaire(parentId,{title,language,renderer:threeDKind?renderers['3d']:(renderers[kind]??renderers.standard),payload:{...common,questions:questions.map(question=>({...question,required:true}))}});
