@@ -182,9 +182,21 @@ for(const locale of ['', 'en/']){
   if(!/<section\b[^>]*class="[^"]*\bstudio-guide-multipart-in-flow\b[^"]*"[^>]*>/i.test(studio)||
      studio.indexOf('id="multipart-studio"')>studio.indexOf('class="doc-pager"'))
     failures.push('multipart must follow File, not the last-page pager: '+locale);
-  if(!studio.includes('studio-guide-control-crop--create')||
-     !studio.includes('studio-guide-control-crop--interactive'))
-    failures.push('Studio insert screenshots must show cropped authentic controls: '+locale);
+  const lang=locale?'en':'es';
+  for(const name of ['catalog','insert-workspace','insert-controls']){
+    const asset='alpha17-'+name+'-'+lang+'.webp';
+    const url='/assets/studio-guide/'+asset;
+    const image=[...studio.matchAll(/<img\b[^>]*>/gi)].map(m=>m[0]).find(tag=>tag.includes('src="'+url+'"'));
+    if(!image||!image.includes('width="')||!image.includes('height="')||!image.includes('alt="')||
+      !studio.includes('href="'+url+'"')){
+      failures.push('Studio guide needs a dimensioned, expandable alpha.17 capture: '+url);
+      continue;
+    }
+    try{
+      const data=await readFile(join(root,'deploy','netlify','site','assets','studio-guide',asset));
+      if(data.length<1000||data.subarray(8,12).toString()!=='WEBP')failures.push('Invalid Studio capture: '+url);
+    }catch{failures.push('Missing Studio capture: '+url);}
+  }
 }
 
 if(failures.length) throw new Error('Global documentation navigation gate failed:\n'+failures.join('\n'));

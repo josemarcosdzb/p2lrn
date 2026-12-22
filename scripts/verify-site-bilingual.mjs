@@ -301,8 +301,7 @@ for(const [html,lang] of [[homeEs,'es'],[homeEn,'en']]){
     errors.push(lang+' homepage must remain typographic, without images, videos or carousels');
 }
 for(const [html,lang] of [[coursesEs,'es'],[coursesEn,'en']]){
-  const expected=lang==='es'?'/assets/studio-guide/editor-real.webp':
-    '/assets/studio-guide/en-editor-real.webp';
+  const expected='/assets/studio-guide/alpha17-workspace-'+lang+'.webp';
   const images=[...html.matchAll(/<img\b[^>]*>/gi)].map(m=>m[0]);
   const img=images.find(tag=>tag.includes('src="'+expected+'"'))||'';
   const alt=img.match(/\balt="([^"]+)"/i)?.[1]||'';
@@ -340,7 +339,7 @@ for(const [html,lang,keyword] of skillsTargets){
      description.length<110||description.length>180)
     errors.push(lang+' Skills page has lost its search-intent title, H1 or description');
   if(!html.includes('skill-capabilities-title')||
-     !html.includes('src="'+(lang==='es'?'/assets/hero/player.png':'/assets/hero/player-en.png')+'"')||
+     !html.includes('src="'+('/assets/studio-guide/alpha17-player-water-'+lang+'.webp')+'"')||
      (faq.match(/<div><strong>/g)||[]).length<6)
     errors.push(lang+' Skills page lacks useful capabilities, real screenshot or practical answers');
   if(!html.includes('href="'+(lang==='es'?'/docs/questionnaires/standard/':'/en/docs/questionnaires/standard/')+'"'))
