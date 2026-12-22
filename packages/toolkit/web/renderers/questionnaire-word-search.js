@@ -36,6 +36,7 @@ export async function render(options) {
   let dragging = false;
 
   const status = statusNode(playerUiText('Arrastra sobre una palabra, o pulsa la primera y la última letra. También puedes escribir la respuesta en su pista.'));
+  status.tabIndex = -1;
   const table = el('table', {class: 'p2lrn-word-grid', 'aria-label': playerUiText('Sopa de letras')});
   const body = document.createElement('tbody');
 
@@ -63,22 +64,33 @@ export async function render(options) {
     word.cells.forEach((cell)=>foundCells.add(key(cell.row,cell.col)));
     runtime.applyPatch(word.questionId,word.patch);
     const input=clueInputs.get(word.id);
+    const wasTyping=Boolean(input?.matches(':focus'));
     if(input&&!input.value) input.value=word.answer??word.word;
-    redraw();
     status.textContent=playerUiText(`Respuesta encontrada. ${found.size}/${words.length}.`);
+    if(wasTyping){
+      const ordered=[...clueInputs.values()];
+      const index=ordered.indexOf(input);
+      const next=[...ordered.slice(index+1),...ordered.slice(0,index)].find(field=>!field.disabled);
+      // Move focus before disabling the answered field so it never falls to the page body.
+      (next??status).focus();
+    }
+    redraw();
     if(found.size===words.length){
       void runtime.finish().then((score)=>{
         const reveal=(runtime.payload.presentation?.showFeedback??'never')!=='never';
         status.textContent=score&&reveal
           ? playerUiText(`Sopa completada: ${score.raw}/${score.max} puntos.`)
-          : 'Sopa completada. Actividad enviada.';
+          : playerUiText('Sopa completada. Actividad enviada.');
       });
     }
   };
 
   const resolveSegment=(start,end)=>{
     const cells=lineCells(start,end);
-    if(cells.length<2) return false;
+    if(cells.length<2){
+      status.textContent=playerUiText('Ese tramo no corresponde a una respuesta completa.');
+      return false;
+    }
     const reverse=[...cells].reverse();
     const match=words.find((word)=>!found.has(word.id)&&(sameCells(cells,word.cells)||sameCells(reverse,word.cells)));
     if(!match){

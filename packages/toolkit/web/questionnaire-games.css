@@ -196,6 +196,10 @@
 .p2lrn-classification-box-items span { border: 1px solid #cbd5e1; border-radius: .5rem; padding: .4rem .55rem; background: #f8fafc; }
 .p2lrn-classification-drag-preview { position: fixed; z-index: 999999; transform: translate(-50%,-115%); pointer-events: none; border: 1px solid #64748b; border-radius: .55rem; background: #fff; padding: .5rem .7rem; box-shadow: 0 .5rem 1.4rem rgba(15,23,42,.18); }
 .p2lrn-word-grid { touch-action: none; user-select: none; }
+@media (pointer: coarse) {
+  /* Let touch users pan an overflowing grid and select with two endpoint taps. */
+  .p2lrn-word-grid { touch-action: pan-x pan-y pinch-zoom; }
+}
 /* A dragging range has dashed edges; a found word has a continuous underline. */
 .p2lrn-word-grid .p2lrn-game-cell.is-solved { background: #0f766e; color: #fff; outline: 2px solid #064e3b; outline-offset: -2px; text-decoration: underline; text-decoration-thickness: .14em; text-underline-offset: .15em; }
 .p2lrn-word-grid .p2lrn-game-cell.is-preview { background: #1d4ed8; color: #fff; outline: 2px dashed #dbeafe; outline-offset: -3px; font-weight: 800; position: relative; z-index: 2; }

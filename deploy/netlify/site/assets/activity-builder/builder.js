@@ -8,7 +8,11 @@ export function mountActivityBuilder(root,{copy,validate,build,render,focusPrevi
   let artifact=null,dispose=null,busy=false;
   const draft=()=>({title:title.value,entries:entries.value});
   const isDirty=()=>artifact&&(artifact.draft.title!==title.value||artifact.draft.entries!==entries.value);
-  const say=message=>{status.textContent=message;};
+  const say=message=>{if(status.textContent!==message)status.textContent=message;};
+  const tracked={title,entries};
+  const descriptions=Object.fromEntries(Object.entries(tracked).map(([field,input])=>[
+    field,(input.getAttribute('aria-describedby')??'').split(/\s+/u).filter(id=>id&&id!==errors.id)
+  ]));
   function sync(){
     const stale=Boolean(isDirty());
     download.disabled=busy||!artifact||stale;
@@ -18,21 +22,44 @@ export function mountActivityBuilder(root,{copy,validate,build,render,focusPrevi
     restore.disabled=busy;
     jump.hidden=!artifact;
   }
+  function focusIssue(input,line){
+    input.focus();
+    if(input!==entries||!Number.isInteger(line)||line<1)return;
+    const source=input.value;
+    const newline=/\r\n|\r|\n/gu;let start=0,match;
+    for(let i=1;i<line;i++){
+      match=newline.exec(source);if(!match)return;
+      start=newline.lastIndex;
+    }
+    const end=newline.exec(source)?.index??source.length;
+    input.setSelectionRange(start,end);
+  }
   function showErrors(problems,focus){
     errors.replaceChildren();
     errors.hidden=problems.length===0;
-    entries.setAttribute('aria-invalid',String(problems.length>0));
+    const lists=new Map();
+    for(const problem of problems){
+      const issue=typeof problem==='string'?{message:problem,field:'entries'}:problem;
+      const field=issue.field==='title'?'title':'entries',input=tracked[field];
+      let list=lists.get(field);
+      if(!list){
+        list=document.createElement('ul');list.id=errors.id+'-'+field;lists.set(field,list);
+      }
+      const item=document.createElement('li'),link=document.createElement('a');
+      link.href='#'+input.id;link.textContent=issue.message;
+      link.addEventListener('click',event=>{event.preventDefault();focusIssue(input,issue.line);});
+      item.append(link);list.append(item);
+    }
+    for(const [field,input] of Object.entries(tracked)){
+      const list=lists.get(field);
+      if(list)input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');
+      const ids=[...descriptions[field],...(list?[list.id]:[])];
+      if(ids.length)input.setAttribute('aria-describedby',ids.join(' '));else input.removeAttribute('aria-describedby');
+    }
     if(!problems.length)return;
     const heading=document.createElement('p');
     heading.textContent=copy.errorCount(problems.length);
-    const list=document.createElement('ul');
-    for(const message of problems){
-      const item=document.createElement('li'),link=document.createElement('a');
-      link.href='#'+entries.id;link.textContent=message;
-      link.addEventListener('click',event=>{event.preventDefault();entries.focus();});
-      item.append(link);list.append(item);
-    }
-    errors.append(heading,list);
+    errors.append(heading,...lists.values());
     if(focus)errors.focus();
   }
   async function display(next){

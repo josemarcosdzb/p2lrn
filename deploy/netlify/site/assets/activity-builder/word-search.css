@@ -41,3 +41,8 @@
 .p2lrn-builder [hidden]{display:none!important;}
 .p2lrn-builder :is(input,textarea,button,summary,a,[tabindex]){scroll-margin-block-start:5.5rem;}
 @media (max-width:950px){.p2lrn-builder-layout{grid-template-columns:minmax(0,1fr);}}
+
+.p2lrn-builder .p2lrn-builder-touch-hint{display:none;}
+@media (pointer:coarse){
+  .p2lrn-builder .p2lrn-builder-touch-hint{display:block;font-size:.95rem;}
+}
