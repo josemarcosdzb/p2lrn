@@ -262,6 +262,60 @@ async function editorialDocsChrome(language){
   console.log('BROWSER_EDITORIAL_DOCS_'+language.toUpperCase()+'=PASS');
 }
 
+// Exercise the actual sandboxed lesson renderer and an LMS-sized analytics slot.
+async function courseVisualsChrome(){
+  await page.goto(base+'/',{waitUntil:'domcontentloaded'});
+  const results=await page.evaluate(async()=>{
+    const {render}=await import('/toolkit-web/renderers/passive-text.js');
+    const text='<h1>Océano</h1><p>El arrecife</p>';
+    const cases=[
+      [text,'embedded'],
+      ['<style>body{color:purple}</style>'+text,'embedded'],
+      ['<body style="color:navy">'+text,'embedded'],
+      [text,'package-member'],
+    ];
+    const checks=[];
+    for(const [html,type] of cases){
+      const container=document.createElement('div');
+      const bytes=new TextEncoder().encode(html);
+      const lesson=await render({container,bytes,
+        representation:{mediaType:'text/html',location:{type,member:'lesson.html'}},
+        payload:{nested:{names:()=>['lesson.html'],read:()=>bytes}}});
+      const frame=container.querySelector('iframe');
+      const doc=new DOMParser().parseFromString(frame.srcdoc,'text/html');
+      const styles=[...doc.querySelectorAll('style')];
+      checks.push({
+        sandbox:frame.getAttribute('sandbox'),
+        noScript:doc.querySelector('meta[http-equiv="Content-Security-Policy"]').content.includes("script-src 'none'"),
+        heading:doc.querySelector('h1').textContent,
+        styles:styles.length,
+        authorColor:doc.body.style.color||styles.find(el=>el.textContent.includes('purple'))?.textContent||'',
+      });
+      lesson.destroy();
+    }
+    return checks;
+  });
+  assert.deepEqual(results.map(r=>r.styles),[1,1,0,0],'Only unstyled native lessons get reading defaults');
+  assert.equal(results[1].authorColor,'body{color:purple}');
+  assert.equal(results[2].authorColor,'navy');
+  assert.ok(results.every(r=>r.heading==='Océano'&&r.sandbox===''&&r.noScript));
+
+  await page.evaluate(async()=>{
+    await import('/analytics-src/p2lrn-analytics.js');
+    const panel=document.createElement('p2lrn-analytics');
+    panel.style.width='320px';
+    document.body.replaceChildren(panel);
+  });
+  const shell=page.locator('p2lrn-analytics .shell');
+  await shell.waitFor();
+  assert.ok(await shell.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Analytics must fit inside a narrow host');
+  const toolbar=shell.locator('.toolbar');
+  assert.ok(await toolbar.evaluate(el=>[...el.querySelectorAll('button,input,select')]
+    .filter(x=>x.offsetWidth>0).every(x=>x.getBoundingClientRect().right<=el.getBoundingClientRect().right+1)),
+    'Analytics actions and filters must remain reachable');
+  console.log('BROWSER_COURSE_VISUALS=PASS');
+}
+
 async function standardQuiz(language){
   await page.goto(base+(language==='en'?'/en/':'/'),{waitUntil:'domcontentloaded'});
   await page.locator('nav.language-switch').waitFor();
@@ -381,7 +435,7 @@ async function additionalGameRenderers(language){
         'word-search':/Drag across a word/,
         crossword:/Choose a clue/,
         rosco:/Type your answer/,
-        '3d':/Select items in the scene|Choose answers|Select an object|Tap or drag the boxes in the scene to answer/
+        '3d':/Select items in the scene|Choose answers|Select an object|Tap or drag the pieces in the scene to answer/
       };
       if(uiMarker[cfg.slug])assert.match(snapshot.status,uiMarker[cfg.slug],'Untranslated game instructions: '+cfg.slug);
     }
@@ -1069,7 +1123,10 @@ async function captureMultipartStudioChrome(){
 }
 
 try{
-  if(process.argv.includes('--capture-multipart')){
+  if(process.argv.includes('--course-visuals')){
+    await courseVisualsChrome();
+    assert.deepEqual(exceptions,[],'Browser errors during course visual checks');
+  } else if(process.argv.includes('--capture-multipart')){
     await captureMultipartStudioChrome();
   } else if(process.argv.includes('--site-a11y')){
     await fullSiteAccessibilityChrome();
@@ -1086,6 +1143,7 @@ try{
     assert.deepEqual(exceptions,[],'Browser uncaught errors during docs QA: '+exceptions.join('; '));
     console.log('P2LRN_BROWSER_DOCS_ONLY=PASS');
   } else {
+  await courseVisualsChrome();
   await siteParity();
   await browserNavigation();
   await questionnaireDocsVisualQA();

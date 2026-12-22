@@ -1,3 +1,5 @@
+import {activityArt} from './activity-art.js';
+import {THREE_D_RENDERER} from '../renderer-registry.js';
 import {buildQuestionnaireGame} from '../questionnaire-games-core.js';
 import {createQuestionnaireGameRuntime} from '../questionnaire-game-runtime.js';
 import {validateQuestionnaire} from '../questionnaire-core.js';
@@ -5,7 +7,7 @@ import {playerUiText,playerDiagnosticText} from './ui-i18n.js';
 
 const gameStyleUrl = new URL('../questionnaire-games.css', import.meta.url);
 gameStyleUrl.search = new URL(import.meta.url).search;
-export const stylesheets = [gameStyleUrl.href];
+export const stylesheets = [new URL('../questionnaire.css', import.meta.url).href, gameStyleUrl.href];
 
 export function el(tag, attrs = {}, text = null) {
   const node = document.createElement(tag);
@@ -51,6 +53,7 @@ export async function setupGame({container, bytes, decodeJson, rendererId, event
     updateTiming(initialTiming);
     header.append(timingNode);
   }
+  header.append(activityArt(rendererId === THREE_D_RENDERER ? 'cubes' : 'game'));
   shell.append(header);
   container.append(shell);
   return {payload, game, runtime, shell, timingNode};

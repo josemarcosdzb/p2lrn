@@ -21,7 +21,7 @@ test('Quest 3D preserves camera and physics while offering direct taps and analo
   assert.match(runtime,/connectToPlayer/);
   assert.match(runtime,/setMovementVector/);
   assert.match(renderer,/Haz clic en la escena para entrar/);
-  assert.match(renderer,/Haz clic en una caja azul/);
+  assert.match(renderer,/Haz clic en una pieza azul y luego en su pareja morada para enlazarlas, o arrastra la cuerda/);
   assert.match(renderer,/createVirtualJoystick/);
   assert.doesNotMatch(renderer,/if\(scene\.playerDistanceTo\(/);
   assert.match(renderer,/scene\.carry/);
