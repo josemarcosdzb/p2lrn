@@ -505,9 +505,17 @@ for(const [file,locale] of [
 // Technical compatibility fixtures must not be misrepresented as full courses.
 const publishedSamples=JSON.parse(await readFile(join(out,'examples/catalog.json'),'utf8'));
 const technicalFixtures=publishedSamples.examples.filter(x=>x.sampleRole==='technical-fixture');
-if(technicalFixtures.length!==3)errors.push('Expected exactly three disclosed IMSCC fixtures');
+const imsccFixtures=technicalFixtures.filter(item=>item.sourceFormat==='imscc');
+const scormFixtureUrl='/examples/canonical/external/scorm12-bilan-moodle.p2lrn';
+const scormAlternative='/examples/canonical/external/scorm12-golf.p2lrn';
+const scormFixtures=technicalFixtures.filter(item=>item.sourceFormat==='scorm');
+if(imsccFixtures.length!==3)errors.push('Expected exactly three disclosed IMSCC fixtures');
+if(scormFixtures.length!==1||scormFixtures[0]?.url!==scormFixtureUrl||
+    scormFixtures[0]?.sampleAlternativeUrl!==scormAlternative||
+    !publishedSamples.examples.some(item=>item.url===scormAlternative&&item.sampleRole!=='technical-fixture'))
+  errors.push('Incomplete SCORM fixture must point to the playable alternative');
 for(const item of technicalFixtures){
-  if(item.sourceFormat!=='imscc'||!item.sampleNoteEs||!item.sampleNoteEn||
+  if(!['imscc','scorm'].includes(item.sourceFormat)||!item.sampleNoteEs||!item.sampleNoteEn||
       item.browserVerified!==false)
     errors.push('Technical fixture lacks bilingual scope or has unsupported verification status: '+item.url);
 }

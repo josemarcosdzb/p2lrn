@@ -7,16 +7,25 @@ import {promisify} from 'node:util';
 import {mkdtemp,readFile,readdir,rm,mkdir,stat} from 'node:fs/promises';
 import {createServer} from 'node:net';
 import {tmpdir} from 'node:os';
-import {join,resolve} from 'node:path';
+import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 
 const call=promisify(execFile);
 const root=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const artifactRoot=join(root,'.npm-pack-gate','packs');
-const version=JSON.parse(await readFile(join(root,'integration/lms/package.json'),'utf8')).version;
+const providerManifest=JSON.parse(await readFile(join(root,'integration/lms/package.json'),'utf8'));
+const {version}=providerManifest;
 const testDir=await mkdtemp(join(tmpdir(),'p2lrn-lti-npm-clean-'));
-const npm=(args,cwd)=>call('npm',args,{cwd,timeout:180000,
- env:{...process.env,npm_config_fund:'false',npm_config_audit:'false'},maxBuffer:8*1024*1024});
+async function npm(args,cwd){
+ const options={cwd,timeout:180000,
+  env:{...process.env,npm_config_fund:'false',npm_config_audit:'false'},maxBuffer:8*1024*1024};
+ if(process.platform!=='win32')return call('npm',args,options);
+ for(const cli of [process.env.npm_execpath,join(dirname(process.execPath),'node_modules','npm','bin','npm-cli.js')].filter(Boolean)){
+  const entry=await stat(cli).catch(error=>{if(error.code!=='ENOENT')throw error;});
+  if(entry?.isFile())return call(process.execPath,[cli,...args],options);
+ }
+ throw Error('Unable to locate npm-cli.js for safe Windows execution.');
+}
 async function freePort(){
  const server=createServer();
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
@@ -26,7 +35,10 @@ async function freePort(){
 }
 async function requirePack(label){
  const files=await readdir(artifactRoot);
- const filename='p2lrn-'+label+'-'+version+'.tgz';
+ const manifest=JSON.parse(await readFile(join(root,'packages',label,'package.json'),'utf8'));
+ const dependency=providerManifest.dependencies?.[manifest.name];
+ if(dependency)assert.equal(manifest.version,dependency,'Staged package must match the provider dependency: '+manifest.name);
+ const filename='p2lrn-'+label+'-'+manifest.version+'.tgz';
  assert.ok(files.includes(filename),'Missing staged package '+filename);
  return join(artifactRoot,filename);
 }
@@ -60,7 +72,9 @@ try{
  const help=await runCli(bin,['help'],testDir);
  assert.match(help.stdout,/instalacion guiada/i);
  const npmCommand=join(testDir,'node_modules','.bin','p2lrn-lti');
- const npmResult=await call(npmCommand,['help'],{cwd:testDir,timeout:20000});
+ const npmResult=process.platform==='win32'
+  ? await npm(['exec','--offline','--','p2lrn-lti','help'],testDir)
+  : await call(npmCommand,['help'],{cwd:testDir,timeout:20000});
  assert.match(npmResult.stdout,/instalacion guiada/i,'npm command shim must be executable');
  const instance=join(testDir,'installation'),port=await freePort();
  const init=await runCli(bin,[
@@ -112,7 +126,7 @@ try{
  const installedServer=join(installed,'lti-server.mjs');
  assert.ok((await stat(installedServer)).isFile());
  const {stdout:ltiProtocolResults}=await call(process.execPath,[
-  '--test','--test-concurrency=1',join(root,'integration/lms/lti-server.test.mjs')
+  '--test','--test-reporter=tap','--test-concurrency=1',join(root,'integration/lms/lti-server.test.mjs')
  ],{cwd:testDir,timeout:160000,maxBuffer:8*1024*1024,
    env:{...Object.fromEntries(Object.entries(process.env).filter(([key])=>
      !key.startsWith('P2LRN_TEST_LTI_ASYNC_'))),

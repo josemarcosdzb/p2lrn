@@ -88,7 +88,7 @@ const CSS=[
   '.p2lrn-ribbon-identity{display:flex;align-items:center;gap:10px;min-width:0}',
   '.p2lrn-ribbon-mark{display:grid;place-items:center;flex:none;width:33px;height:33px;border-radius:9px;background:#111827;color:#fff;font-weight:800;letter-spacing:-.08em;font-size:14px}',
   '.p2lrn-ribbon-name{display:grid;gap:1px;min-width:0}',
-  '.p2lrn-ribbon-name strong{font-size:13px;letter-spacing:-.02em}',
+  '.p2lrn-ribbon-name strong,.p2lrn-ribbon-name h1{font-size:13px;letter-spacing:-.02em}.p2lrn-ribbon-name h1{margin:0;color:inherit;font-family:inherit;font-weight:700;line-height:inherit}',
   '.p2lrn-ribbon-name small{color:#667085;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:330px}',
   '.p2lrn-ribbon-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap;justify-content:flex-end}',
   '.p2lrn-studio-ribbon button,.p2lrn-studio-ribbon select,.p2lrn-studio-ribbon input{font:inherit}',
@@ -395,7 +395,7 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
   const identity=node(doc,'div','p2lrn-ribbon-identity');
   const mark=node(doc,'div','p2lrn-ribbon-mark');mark.append(chromeIcon(doc,'book'));
   const name=node(doc,'div','p2lrn-ribbon-name');
-  name.append(node(doc,'strong','', 'P2LRN Studio'));
+  name.append(node(doc,singleInsert?'h1':'strong','', 'P2LRN Studio'));
   const documentName=node(doc,'small','', 'Editor visual de cursos');
   name.append(documentName);identity.append(mark,name);
   const outlineToggle=button(doc,'Esquema',{title:'Mostrar la estructura del curso',cls:'p2lrn-outline-toggle',icon:'outline'});

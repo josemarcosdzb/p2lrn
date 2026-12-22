@@ -29,7 +29,7 @@ const topMenu=JSON.parse(topSource);
 assert.ok(topMenu.some(item=>item.label==='Analytics'&&item.href==='/analytics/'),'Analytics top navigation section missing');
 assert(nav.includes("['/docs/analytics/','Analytics para plataformas']"),'Analytics guide must remain accessible in the developer integration sidebar');
 for(const token of ['@p2lrn/analytics','analytics/current/dist/p2lrn-analytics.js','authoritative: true'])assert(docs.includes(token),'Analytics docs missing '+token);
-assert(demo.includes('<p2lrn-analytics src="/analytics/demo-data.json"></p2lrn-analytics>'),'Analytics demo is not wired to the component');
+assert(/<p2lrn-analytics\b[^>]*\s+src=["']\/analytics\/demo-data\.json["'][^>]*>\s*<\/p2lrn-analytics>/i.test(demo),'Analytics demo is not wired to the component');
 for(const file of ['model.js','p2lrn-analytics.esm.js','p2lrn-analytics.js','release.json'])assert((await stat(join(root,'packages','analytics','dist',file))).isFile(),'Analytics dist missing '+file);
 const {computeAnalyticsSnapshot}=await import('../packages/analytics/src/model.js');
 const learners=Array.from({length:1500},(_,i)=>({id:'u'+i,name:'Alumno '+i}));

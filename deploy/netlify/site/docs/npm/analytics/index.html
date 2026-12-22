@@ -54,7 +54,7 @@ document.getElementById('importar').addEventListener('click', async () =&gt; {
   const panel = document.getElementById('panel.analytics');
   await panel.importOfflineResults(files); // Verifies SHA-256 and merges attempts.
 });</code></pre></div><p><code>importOfflineResults(files)</code> verifica los archivos, descarta duplicados idénticos y reúne los intentos. Si un archivo de la selección falla la comprobación, la operación se rechaza. Los resultados permanecen en la memoria del panel hasta que se vuelvan a importar; <strong>Analytics no los almacena automáticamente de forma permanente</strong>.</p></section>
-<section class="doc-section" id="npm-indice"><h2>7. Varios alumnos desde una URL: índice estático</h2><p>Para consultar los archivos sin seleccionarlos manualmente, almacénalos en un directorio web protegido y crea un índice:</p><div class="codebox"><div class="codebox-head"><span>Estructura de carpeta</span><button type="button" data-copy>Copiar</button></div><pre><code>resultados/
+<section class="doc-section" id="npm-indice"><h2>7. Varios alumnos desde una URL: índice estático</h2><p>Para consultar los archivos sin seleccionarlos manualmente, almacénalos en un directorio web protegido y crea un índice:</p><div class="codebox"><div class="codebox-head"><span>Estructura de carpeta</span><button type="button" data-copy>Copiar</button></div><pre tabindex="0"><code>resultados/
   resultado-001.p2lrn-result
   resultado-002.p2lrn-result
   index.p2lrn-results.json</code></pre></div><div class="codebox"><div class="codebox-head"><span>index.p2lrn-results.json</span><button type="button" data-copy>Copiar</button></div><pre><code>{

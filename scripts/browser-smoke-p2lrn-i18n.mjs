@@ -389,6 +389,16 @@ async function additionalGameRenderers(language){
   }
 }
 
+async function openHostedActivityCatalog(page){
+  const opener=page.locator('.p2lrn-side-catalog-opener[data-p2lrn-open-catalog]');
+  await opener.waitFor({state:'visible',timeout:10000});
+  assert.equal(await opener.count(),1,'Hosted Studio must offer one lateral catalog opener');
+  await opener.click();
+  const dialog=page.locator('dialog.p2lrn-activity-picker');
+  await dialog.waitFor({state:'visible',timeout:10000});
+  return dialog;
+}
+
 async function studioChrome(language){
   const evidence=join(repo,'.p2lrn-i18n-ci','evidence');
   await mkdir(evidence,{recursive:true});
@@ -439,11 +449,7 @@ async function studioChrome(language){
     console.log('BROWSER_STUDIO_'+language.toUpperCase()+'_MOBILE_OVERFLOW='+(mobile.scrollWidth-mobile.width));
     assert.ok(mobile.scrollWidth<=mobile.width+1,'Studio has horizontal mobile overflow: '+JSON.stringify(mobile));
     await page.setViewportSize({width:1280,height:800});
-    // Inserting a layout selects its formatting tab. Re-enter Insert before adding content.
-    await ribbon.getByRole('tab',{name:language==='en'?'Insert':'Insertar'}).click();
-    await ribbon.getByRole('button',{name:language==='en'?'Add content':'Añadir contenido',exact:true}).click();
-    const dialog=page.locator('dialog.p2lrn-activity-picker');
-    await dialog.waitFor({state:'visible',timeout:10000});
+    const dialog=await openHostedActivityCatalog(page);
     if(language==='en')assert.match(await dialog.locator('input[type=search]').getAttribute('placeholder'),/Search lessons/,'Picker search placeholder not translated');
     const samePage=dialog.locator('input[type="radio"][value="same-page"]');
     assert.equal(await samePage.isDisabled(),false,'Same-page authoring is unavailable: '+language);
@@ -797,11 +803,7 @@ async function captureFillBlanksAuthoring(){
   const response=await page.goto(base+'/studio/',{waitUntil:'domcontentloaded'});
   assert.equal(response?.status(),200);
   await page.waitForFunction(()=>document.documentElement.dataset.p2lrnStudioReady==='true',null,{timeout:20000});
-  const ribbon=page.locator('.p2lrn-studio-ribbon');
-  await ribbon.getByRole('tab',{name:'Insertar'}).click();
-  await ribbon.getByRole('button',{name:'Añadir contenido',exact:true}).click();
-  const dialog=page.locator('dialog.p2lrn-activity-picker');
-  await dialog.waitFor({state:'visible'});
+  const dialog=await openHostedActivityCatalog(page);
   await dialog.locator('input[type="radio"][value="same-page"]').check();
   await dialog.locator('[data-activity-kind="fill-blanks"]').click();
   await page.waitForFunction(()=>document.querySelector('h1.studio-title')?.textContent?.includes('Rellenar huecos'),null,{timeout:15000});

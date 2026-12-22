@@ -245,7 +245,7 @@ for (const path of (await walk(join(canonicalSource,'external'))).filter((item)=
       provenance:'/examples/canonical/external/free/provenance.json',
     } : {}),
     ...(rel===incompleteScormFixture ? {
-      sampleRole:'technical-fixture',browserVerified:false,
+      sourceFormat:'scorm',sampleRole:'technical-fixture',browserVerified:false,
       sampleNoteEs:'El paquete SCORM original no incluye javascript/hand-1.3.8.js y no puede completar la actividad. Se conserva solo para comprobar el diagnóstico.',
       sampleNoteEn:'The original SCORM package is missing javascript/hand-1.3.8.js and cannot complete the activity. It is kept to verify the diagnostic.',
       sampleAlternativeUrl:workingScormExample,
