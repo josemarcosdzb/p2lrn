@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {mkdir,readFile,stat,writeFile} from 'node:fs/promises';
+import {mkdtemp,readFile,stat,writeFile} from 'node:fs/promises';
 import {dirname,join,resolve} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {promisify} from 'node:util';
@@ -11,7 +11,6 @@ const execFileAsync=promisify(execFile);
 const repo=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const gate=join(repo,'.npm-pack-gate');
 const install=join(gate,'install');
-const host=join(install,'express-host-qa');
 const nodeModules=join(install,'node_modules');
 const packages=join(nodeModules,'@p2lrn');
 const reportPath=join(gate,'public-npm-express-integration.json');
@@ -28,7 +27,7 @@ async function main(){
   for(const name of ['player','studio','toolkit','h5p-libraries'])
     assert(await fileExists(join(packages,name,'package.json')),'Public npm package is not installed: '+name);
   const publicVersion=JSON.parse(await readFile(join(packages,'studio','package.json'),'utf8')).version;
-  await mkdir(host,{recursive:true});
+  const host=await mkdtemp(join(install,'express-host-qa-'));
   await writeFile(join(host,'package.json'),JSON.stringify({
     name:'p2lrn-express-host-e2e',private:true,type:'module',
     dependencies:{express:'5.1.0','@p2lrn/studio':publicVersion,'@p2lrn/player':publicVersion},
@@ -58,20 +57,24 @@ async function main(){
   const channel=process.argv.find(arg=>arg.startsWith('--channel='))?.slice('--channel='.length)??'public-npm';
   if(!['public-npm','staged-tarball'].includes(channel))throw Error('Unsupported tested distribution channel '+channel);
   const output={version:publicVersion,channel,integration:'Express 5.1.0',setupFiles:setup.files,
-    productionAuthCaveat:'Host auth/origin middleware is a simulated QA gate; the generated Studio routes do not implement application authentication.',
+    productionAuthCaveat:'The test Host supplies fixture sessions, scoped editor permissions and a same-origin CSRF check. Deployments must supply their own authenticated sessions.',
     checks:[],browser:null};
   let port=0;
   const getOrigin=()=> 'http://127.0.0.1:'+port;
-  app.use('/api/p2lrn/studio',(req,res,next)=>{
-    const role=/\bqa_session=([^;]+)/u.exec(String(req.headers.cookie??''))?.[1] ?? null;
-    if(!role)return res.status(401).json({error:'Unauthenticated'});
-    if(role!=='editor')return res.status(403).json({error:'Unauthorized course edit'});
-    if(req.headers.origin!==getOrigin())return res.status(403).json({error:'Invalid request origin'});
-    next();
-  });
+  const fixtureSessions=new Map([['editor',{role:'editor'}],['learner',{role:'learner'}]]);
+  assert.throws(()=>installP2LRNStudio(app),/requires authenticate, authorize and verifyCsrf/);
   const prevCwd=process.cwd();
   process.chdir(host);
-  installP2LRNStudio(app);
+  installP2LRNStudio(app,{
+    authenticate(req){
+      const session=/\bqa_session=([^;]+)/u.exec(String(req.headers.cookie??''))?.[1];
+      return fixtureSessions.get(session)??null;
+    },
+    authorize({principal,operation,coursePath}){
+      return principal.role==='editor'&&coursePath==='courses'&&['save','read','import'].includes(operation);
+    },
+    verifyCsrf(req){return req.headers.origin===getOrigin();},
+  });
   app.use('/studio/current/dist',express.static(join(packages,'studio','dist'),{fallthrough:false}));
   app.use('/player/current/dist',express.static(join(packages,'player','dist'),{fallthrough:false}));
   app.use('/courses',express.static(join(host,'courses'),{fallthrough:false}));
