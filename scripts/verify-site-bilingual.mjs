@@ -136,10 +136,10 @@ for(const file of sourceHtml){
   const es=load(esHtml,{decodeEntities:false}),en=load(enHtmlText,{decodeEntities:false});
   const localizedGallery=rel===STUDIO_LOCALIZED_GALLERY;
   const localizedStudio=rel==='docs/studio/index.html';
-  // The actual English editor uses direct controls and a smaller set of genuine
-  // screenshots. Never substitute Spanish captures or synthetic English UI.
-  if(localizedStudio&&(!enHtmlText.includes('English interface presents direct controls')||
-     !enHtmlText.includes('en-editor-real.webp')||!esHtml.includes('studio-movil.webp')))
+  // Studio uses real, localized screenshots of the current File menu and editor.
+  if(localizedStudio&&(!enHtmlText.includes('alpha17-file-en.webp')||
+     !enHtmlText.includes('alpha17-workspace-en.webp')||!esHtml.includes('alpha17-file-es.webp')||
+     !esHtml.includes('alpha17-workspace-es.webp')||!esHtml.includes('studio-movil.webp')))
     errors.push(rel+': documented locale-specific Studio interface evidence is missing.');
   // Never substitute Spanish screenshots for English UI evidence. Their
   // documented asymmetry is intentional until the real English menu adds
