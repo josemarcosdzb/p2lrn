@@ -1,3 +1,4 @@
+import {readPieceAsset} from '../game-3d-visuals.js';
 import {
   ASSEMBLY_MAX_PIECES,CAGE_EDGES,cageVertices,validCage,toWorld,toLocal,
   validateAssembly,inspectAssemblyGLB,fitAssemblyBounds,assemblyPlacementTransform,assemblyFitStatus,
@@ -77,7 +78,7 @@ function numeric(value,callback,{min=-1000,max=1000,step=0.05}={}){
   return field;
 }
 
-export function renderAssembly3DEditor(container,{question,model,commit,onStatus=()=>{},createScene=null}={}){
+export function renderAssembly3DEditor(container,{question,model,commit,onStatus=()=>{},createScene=null,appearance=null}={}){
   if(!question?.assembly3d)throw Error('La actividad no tiene escena de montaje');
   // Cards are assembled detached from the DOM; wait until the editor is
   // attached so its styles reach either Document or the npm ShadowRoot.
@@ -98,14 +99,15 @@ export function renderAssembly3DEditor(container,{question,model,commit,onStatus
   let selected={kind:'target',id:scene.targets[0]?.id},vertexIndex=0;
   let yaw=0.55,pitch=0.73,zoom=46,drag=null;
   let threeRuntime=null,threeDestroyed=false,threeSignature=null,threePending=false,threeGeneration=0,threeDrag=null;
-  const history=[JSON.stringify(scene)],redo=[];
+  const snapshotValue=()=>JSON.stringify({scene,visuals:appearance?.list()??[]});
+  const history=[snapshotValue()],redo=[];
   const btn=(name,callback)=>{const b=$('button',null,name);b.type='button';b.addEventListener('click',callback);return b;};
   const message=(s)=>{warning.textContent=s;onStatus(s);};
-  const snapshot=()=>{const value=JSON.stringify(scene);if(history.at(-1)!==value){history.push(value);if(history.length>50)history.shift();redo.length=0;}};
+  const snapshot=()=>{const value=snapshotValue();if(history.at(-1)!==value){history.push(value);if(history.length>50)history.shift();redo.length=0;}};
   function restore(value){
-    const loaded=JSON.parse(value);
+    const {scene:loaded,visuals}=JSON.parse(value);
     for(const key of Object.keys(scene))delete scene[key];
-    Object.assign(scene,loaded);syncQuestion(question);commit();drawAll();scheduleThreeSync();
+    Object.assign(scene,loaded);syncQuestion(question);appearance?.restore(visuals);commit();drawAll();scheduleThreeSync();
   }
   function apply(mutator,{redraw=true,save=true}={}){
     const previous=JSON.stringify(scene);
@@ -230,17 +232,20 @@ export function renderAssembly3DEditor(container,{question,model,commit,onStatus
       initial.append(fieldset('Salida: escala',t.scale,(axis,n)=>apply(()=>{t.scale[axis]=n}),{min:0.001,max:100,step:0.05}));
       props.append(initial);
       const assetLabel=$('label');assetLabel.append($('span',null,'Modelo GLB de la pieza'));const sel=$('select');
-      [['','Forma básica'] ,...scene.assets.map(a=>[a.id,a.name])].forEach(([id,text])=>{const o=$('option');o.value=id;o.textContent=text;o.selected===(obj.assetId??'');sel.append(o);});
+      [['','Forma básica'] ,...scene.assets.map(a=>[a.id,a.name])].forEach(([id,text])=>{const o=$('option');o.value=id;o.textContent=text;o.selected=id===(obj.assetId??'');sel.append(o);});
       sel.addEventListener('change',()=>apply(()=>{obj.assetId=sel.value||null;obj.nodeId=null;const link=scene.links.find(l=>l.pieceId===obj.id);if(link)delete link.placement;}));assetLabel.append(sel);props.append(assetLabel);
+      if(!obj.assetId)appearance?.render(props,obj,()=>{
+        commit();snapshot();scheduleThreeSync();
+      });
       const asset=scene.assets.find(x=>x.id===obj.assetId);
       if(asset?.nodes?.length){
-        const m=$('label');m.append($('span',null,'Submalla del modelo'));const nodeSel=$('select');[['','Modelo completo'],...asset.nodes.map(x=>[x.nodeId,x.name])].forEach(([id,text])=>{const o=$('option');o.value=id;o.textContent=text;o.selected===(obj.nodeId??'');nodeSel.append(o);});nodeSel.addEventListener('change',()=>apply(()=>{obj.nodeId=nodeSel.value||null;const link=scene.links.find(l=>l.pieceId===obj.id);if(link)delete link.placement;}));m.append(nodeSel);props.append(m);
+        const m=$('label');m.append($('span',null,'Submalla del modelo'));const nodeSel=$('select');[['','Modelo completo'],...asset.nodes.map(x=>[x.nodeId,x.name])].forEach(([id,text])=>{const o=$('option');o.value=id;o.textContent=text;o.selected=id===(obj.nodeId??'');nodeSel.append(o);});nodeSel.addEventListener('change',()=>apply(()=>{obj.nodeId=nodeSel.value||null;const link=scene.links.find(l=>l.pieceId===obj.id);if(link)delete link.placement;}));m.append(nodeSel);props.append(m);
       }
       if(link){
         const targetField=$('label');targetField.append($('span',null,'Destino correcto'));const selects=$('select');scene.targets.forEach(x=>{const o=$('option');o.value=x.id;o.textContent=x.text;o.selected=x.id===link.targetId;selects.append(o)});selects.addEventListener('change',()=>apply(()=>{link.targetId=selects.value;delete link.placement;}));targetField.append(selects);props.append(targetField);
         props.append(fieldset('Tolerancias', [link.positionTolerance,link.rotationToleranceDeg,0],(axis,n)=>{if(axis===2)return;apply(()=>{if(axis===0)link.positionTolerance=n;else link.rotationToleranceDeg=n})},{min:0,max:180,step:0.05}));
         const prerequisites=$('label');prerequisites.append($('span',null,'Requiere colocar primero'));
-        const dep=$('select');[['','Ninguna'],...scene.pieces.filter(x=>x.id!==obj.id).map(x=>[x.id,x.text])].forEach(([v,name])=>{const o=$('option');o.value=v;o.textContent=name;o.selected===(link.prerequisites[0]??'');dep.append(o);});dep.addEventListener('change',()=>apply(()=>{link.prerequisites=dep.value?[dep.value]:[]}));prerequisites.append(dep);props.append(prerequisites);
+        const dep=$('select');[['','Ninguna'],...scene.pieces.filter(x=>x.id!==obj.id).map(x=>[x.id,x.text])].forEach(([v,name])=>{const o=$('option');o.value=v;o.textContent=name;o.selected=v===(link.prerequisites[0]??'');dep.append(o);});dep.addEventListener('change',()=>apply(()=>{link.prerequisites=dep.value?[dep.value]:[]}));prerequisites.append(dep);props.append(prerequisites);
       }
     }
   }
@@ -263,7 +268,7 @@ export function renderAssembly3DEditor(container,{question,model,commit,onStatus
     }catch(error){message(error.message||String(error));}finally{file.value='';}});
     importLabel.append(file);entries.append(importLabel);
     const reference=$('label');reference.append($('span',null,'Modelo base (referencia)'));const refSelect=$('select');
-    [['','Sin modelo base'],...scene.assets.map(a=>[a.id,a.name])].forEach(([id,text])=>{const o=$('option');o.value=id;o.textContent=text;o.selected=== (scene.referenceAssetId??'');refSelect.append(o);});
+    [['','Sin modelo base'],...scene.assets.map(a=>[a.id,a.name])].forEach(([id,text])=>{const o=$('option');o.value=id;o.textContent=text;o.selected=id=== (scene.referenceAssetId??'');refSelect.append(o);});
     refSelect.addEventListener('change',()=>apply(()=>{scene.referenceAssetId=refSelect.value||null}));reference.append(refSelect);entries.append(reference);
     entries.append($('small','a3-hint','El archivo GLB se incorpora al curso. Si contiene varios nodos, selecciona qué submalla corresponde a cada pieza. Las jaulas son los destinos, no una copia del modelo.'));
   }
@@ -325,7 +330,8 @@ export function renderAssembly3DEditor(container,{question,model,commit,onStatus
   // Interactive Three.js view shares the exact same scene/GLB loader that
   // Player uses. The SVG editor remains usable when WebGL is unavailable.
   const assetSignature=()=>JSON.stringify({
-    pieces:scene.pieces.map(p=>[p.id,p.assetId,p.nodeId]),
+    pieces:scene.pieces.map(p=>[p.id,p.text,p.assetId,p.nodeId]),
+    visuals:appearance?.list(),
     targets:scene.targets.map(t=>t.id),
     reference:scene.referenceAssetId??null,
   });
@@ -394,6 +400,18 @@ export function renderAssembly3DEditor(container,{question,model,commit,onStatus
       }else runtime.addBox({id,text:piece.text,position:(assemblyPlacementTransform(scene,piece.id)??piece.initialTransform).position,
         dynamic:false,physicsEnabled:false,size:[1.25,0.9,1],
         interaction:{kind:'assembly-editor-piece',id:piece.id}});
+      const visual=!asset&&appearance?.list().find(v=>v.itemId===piece.id);
+      if(visual && runtime.setPieceVisual && ['image','letters'].includes(visual.kind)){
+        try {
+          const bytes=visual.kind==='image'?await readPieceAsset({
+            manifest:model.manifest,
+            payload:path=>({read:()=>model.payloadOverrides.get(path)??model.package.zip.read(path)}),
+          },visual):null;
+          if(generation!==threeGeneration||threeDestroyed)return;
+          await runtime.setPieceVisual(id,visual,bytes);
+          if(generation!==threeGeneration||threeDestroyed)return;
+        }catch(error){message(String(error.message||error));}
+      }
       // Use measured GLB geometry for the initial correct pose. The saved
       // student start position stays separate; the editor shows the fit.
       const pair=paired(piece.id),bounds=runtime.getObjectLocalBounds?.(id);

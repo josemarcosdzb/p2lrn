@@ -129,6 +129,18 @@ p2lrn-create upgrade ./workspace
 
 La migración escribe `p2lrn.project.json` 0.3.0 y, sólo después de escribirlo y validarlo correctamente, elimina el alias histórico `p2rln.project.json` del workspace para evitar dos autoridades editables. Mantiene el resultado lógico del build. Los **4/4 paquetes externos P2RLN Alpha15 conservados** también pueden abrirse directamente; primero pasan por la canonización P2RLN existente y después se materializan como workspace editable P2LRN.
 
+## Imágenes, modelos y letras en las actividades 3D
+
+En Studio abre una pregunta de **Ordenar**, **Relacionar** o **Clasificar** del juego 3D. Despliega **Aspecto de las piezas 3D** y elige **Ficha**, **Letras 3D**, **Imagen** o **Modelo GLB** para cada elemento. Puedes combinar los cuatro estilos. Escribe un nombre breve y descriptivo para cada pieza. El Player lo muestra al señalarla o tocarla y lo conserva en los controles accesibles.
+
+- **Imagen** acepta PNG, JPEG y WebP de hasta 8 MiB. Studio mantiene las proporciones, limita el lado mayor a 1024 píxeles y guarda la imagen como PNG dentro del curso.
+- **Modelo GLB** acepta archivos glTF 2.0 autocontenidos de hasta 24 MiB. Los modelos de estas actividades se ajustan a la base de la ficha.
+- En **Ensamblaje**, selecciona una pieza en **Piezas y modelos** y abre **Mostrar ajustes**. Usa **Modelo GLB de la pieza** para trabajar con un modelo y su encaje. Con **Forma básica** puedes utilizar una imagen o letras con volumen. Los destinos y las tolerancias de montaje se editan por separado.
+
+Antes de distribuir el curso, comprueba el resultado en Vista alumno y vuelve a abrir el archivo exportado. Los cursos que carecen de ajustes de apariencia utilizan fichas de texto. Si un recurso de presentación falla, el Player mantiene disponible el texto y avisa al alumno.
+
+El cuestionario guarda estas preferencias en la extensión opcional `https://p2lrn.org/extension/game-3d/visuals/1`. Cada entrada identifica la pregunta (`questionId`), la colección (`group`) y el elemento (`itemId`). El campo `kind` admite `letters`, `image` o `model`. Los archivos incluyen `path`, `name` y `size` en bytes y se leen desde el inventario verificado del paquete. El orden aleatorio de los elementos conserva estas referencias.
+
 ## Límites que no se falsean
 
 La migración de lenguaje no convierte automáticamente los runtimes externos en conformidad total. SCORM y H5P conservan sus gates experimentales/especializados; cmi5, QTI y LTI siguen negociándose mediante sus capacidades/runtimes correspondientes. El Reader no declara `deliver` donde no existe una ejecución real soportada.

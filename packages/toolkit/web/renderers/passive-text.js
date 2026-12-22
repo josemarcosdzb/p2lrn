@@ -11,7 +11,35 @@ function cspFor(baseUrl = null) {
   return `default-src 'none'; img-src ${origin} data: blob:; media-src ${origin} data: blob:; style-src ${origin} 'unsafe-inline'; font-src ${origin} data:; script-src 'none'; connect-src 'none'; frame-src 'none'; object-src 'none'; form-action 'none'; base-uri ${origin}`;
 }
 
-function prepareHtml(text, baseUrl = null) {
+// Reading defaults are only for unstyled, embedded prose. Never change the package.
+const readingStyles = `
+:where(body){
+  max-width:68ch;margin:0 auto;padding:clamp(8px,2.4vw,24px);
+  color:#233d58;background:#fff;font:400 clamp(1rem,1.8vw,1.125rem)/1.7 system-ui,sans-serif;
+  overflow-wrap:anywhere
+}
+:where(h1,h2,h3,h4){color:#102f50;line-height:1.23;letter-spacing:-.025em;text-wrap:balance;margin:1.4em 0 .45em}
+:where(body>h1:first-child){margin-top:0;font-size:clamp(1.7rem,4.6vw,2.5rem)}
+:where(body>h1:first-child)::before{
+  content:"";display:block;width:2.8rem;height:4px;margin-bottom:.6em;border-radius:4px;
+  background:linear-gradient(90deg,#1963c9,#0b9996)
+}
+:where(p,ul,ol){margin:.6em 0 1em}
+:where(ul,ol){padding-inline-start:1.45em}
+:where(li+li){margin-block-start:.35em}
+:where(li)::marker{color:#1760bf;font-weight:700}
+:where(blockquote){margin:1.5em 0;padding:1em 1.25em;background:#edf8f7;border-inline-start:4px solid #09817f;border-radius:.3em .8em .8em .3em;color:#10494c}
+:where(a){color:#1356ae;text-underline-offset:.18em}
+:where(a:focus-visible){outline:2px solid #1356ae;outline-offset:3px}
+:where(pre){overflow:auto;background:#edf4fc;padding:.8em;border-radius:.6em}
+:where(table){border-collapse:collapse;max-width:100%}
+:where(th,td){padding:.55em .7em;border:1px solid #c9daeb;text-align:start}
+:where(th){background:#edf4fc}
+:where(img,video,audio){max-width:100%}
+:where(img,video):not([height]){height:auto}
+`;
+
+function prepareHtml(text, baseUrl = null, embedded = false) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(text, 'text/html');
   doc.querySelectorAll('base').forEach((node) => node.remove());
@@ -19,6 +47,11 @@ function prepareHtml(text, baseUrl = null) {
   meta.httpEquiv = 'Content-Security-Policy';
   meta.content = cspFor(baseUrl);
   doc.head.prepend(meta);
+  if (embedded && !doc.querySelector('style, link[rel~="stylesheet"], [style], [class], [bgcolor], [background], [text], font, svg, canvas, script, [data-p2lrn]')) {
+    const defaults = doc.createElement('style');
+    defaults.textContent = readingStyles;
+    doc.head.append(defaults);
+  }
   if (baseUrl) {
     const base = doc.createElement('base');
     base.href = baseUrl;
@@ -40,6 +73,7 @@ export async function render({container, bytes, payload, representation, resolve
   const text = decoder.decode(bytes);
   if (media === 'text/plain') {
     const pre = document.createElement('pre');
+    pre.className = 'p2lrn-plain-text';
     pre.textContent = text;
     container.append(pre);
     return {destroy() { container.replaceChildren(); }};
@@ -94,7 +128,7 @@ export async function render({container, bytes, payload, representation, resolve
       // coherent web bundle.
       iframe.src = verifiedEntrypointUrl;
     } else {
-      iframe.srcdoc = dropSandbox?.html ?? prepareHtml(sourceHtml);
+      iframe.srcdoc = dropSandbox?.html ?? prepareHtml(sourceHtml, null, representation.location?.type === 'embedded' && representation.profile !== WEB_CONTENT_PROFILE);
     }
 
     container.append(iframe);

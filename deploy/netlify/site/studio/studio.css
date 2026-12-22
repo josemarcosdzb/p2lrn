@@ -252,3 +252,36 @@ body.studio-page>.site-header .nav a:hover{color:#fff}
 
 /* The active Studio ribbon owns operation feedback; the global site header remains navigation. */
 body.studio-page:has(.p2lrn-studio-ribbon)>.site-header .header-meta>.status{display:none}
+
+.studio-workspace-actions [data-toggle-outline]{
+  display:inline-flex;align-items:center;gap:8px;min-height:44px;padding-inline:14px;
+  color:#154e8f;background:#fff;border:1px solid #b1cce7;border-radius:10px;
+  box-shadow:0 2px 6px #14396108
+}
+.studio-workspace-actions [data-toggle-outline]::before{
+  content:"";width:16px;height:14px;border:1.5px solid currentColor;border-radius:3px;
+  background:linear-gradient(90deg,transparent 4px,currentColor 4px 5.5px,transparent 5.5px)
+}
+.studio-workspace-actions [data-toggle-outline]:hover{background:#e2efff;border-color:#76a7db}
+.studio-workspace-actions [data-current-lesson]{color:#28496d;font-weight:650}
+.studio-outline-head span{font-size:.72rem;color:#476483}
+.studio-wysiwyg[contenteditable=true]{border:1px solid #dfeaf5;border-radius:12px;padding:clamp(14px,2vw,24px)}
+.studio-wysiwyg[contenteditable=true]:focus{border-color:#6d9cd6;box-shadow:0 0 0 3px #145bc015}
+.studio-page :is(.studio-offline-dialog,.studio-choice-dialog,.studio-add-dialog){
+  color:#112f50;border:1px solid #d4e2f0;border-radius:18px;box-shadow:0 20px 70px #112c4b38
+}
+.studio-page :is(.studio-offline-dialog,.studio-choice-dialog,.studio-add-dialog)::backdrop{background:#08234275}
+.studio-choice-shell{padding:clamp(14px,2vw,24px)}
+.studio-choice-head p,.studio-choice-card small,.studio-add-grid button[data-help] small{color:#455f7b}
+.studio-choice-card small,.studio-add-grid button[data-help] small{font-size:.78rem;line-height:1.45}
+.studio-choice-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.studio-choice-card{border-color:#d6e4f2;background:#f8fbff;color:#143a64;gap:6px;border-radius:12px;overflow-wrap:anywhere}
+.studio-choice-card:hover{border-color:#84b1e3;background:#edf5ff}
+.studio-page :is(.studio-choice-card,.studio-add-grid button):focus-visible{outline:2px solid #145bc0;outline-offset:2px}
+.studio-page .studio-offline-dialog :is(input:not([type=checkbox],[type=radio]),select,textarea){
+  border-color:#afc7dc;border-radius:9px;color:#143a64
+}
+@media(max-width:520px){
+  .studio-workspace-actions [data-current-lesson]{font-size:.82rem}
+  .studio-wysiwyg[contenteditable=true]{padding:12px}
+}

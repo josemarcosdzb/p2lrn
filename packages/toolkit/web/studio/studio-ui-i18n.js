@@ -1,6 +1,18 @@
 // Reviewed website/editor UI translations. Do not translate learner-authored content
 // or serialized identifiers. This module is shared by the Spanish and English site.
 const EN={
+  "Aspecto de las piezas 3D": "3D piece appearance",
+  "Aspecto de la pieza": "Piece appearance",
+  "El texto se conserva para identificar cada pieza y para los controles accesibles.": "Text is kept for identifying each piece and for accessible controls.",
+  "Izquierda": "Left",
+  "Derecha": "Right",
+  "Elementos": "Items",
+  "Modelo GLB": "GLB model",
+  "Letras 3D": "3D letters",
+  "Ficha": "Tile",
+  "Selecciona un archivo para aplicar el cambio.": "Choose a file to apply this change.",
+  "Archivo demasiado grande. Máximo 8 MB para imágenes y 24 MB para GLB.": "File too large. Maximum 8 MB for images and 24 MB for GLB files.",
+  "No se pudo importar el archivo. Se conserva el aspecto anterior.": "Import failed. The previous appearance is unchanged.",
   "Objeto": "Object",
   "Posición, tamaño y orden del objeto": "Object position, size and stacking order",
   "Alinear izquierda": "Align left",

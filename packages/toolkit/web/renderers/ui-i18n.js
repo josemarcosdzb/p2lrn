@@ -1,6 +1,14 @@
 // Player/interactive renderer UI labels, reviewed for both site languages.
 // This is used only at the call site of generated UI, never on course content.
 const EN={
+  "Ensamblar": "Assembly",
+  "Señala o toca una pieza para leer su nombre.": "Point to or tap a piece to read its name.",
+  "No se pudo mostrar algún recurso. Se conserva la ficha de texto.": "A resource could not be displayed. The text tile is still available.",
+  "Haz clic en una pieza y después en el pedestal numerado, o arrastra la pieza hasta él.": "Click a piece and then its numbered platform, or drag the piece onto the platform.",
+  "Haz clic en una pieza azul y luego en su pareja morada para enlazarlas, o arrastra la cuerda.": "Click a blue piece and then its purple match to connect them, or drag the rope.",
+  "Haz clic en una pieza y después en su categoría, o arrastra la pieza hasta la zona correcta.": "Click a piece and then its category, or drag the piece to the correct area.",
+  "Elección única": "Single choice",
+  "Elección múltiple": "Multiple choice",
   "Todas las piezas empiezan separadas y desordenadas fuera de las cajas. Arrastra cada pieza a su destino en esta misma vista 3D. Puedes girar la escena y acercar la cámara.": "All pieces start separated and shuffled outside their targets. Drag each piece to its target in this 3D view. You can rotate the scene and zoom in.",
   "Pieza que vas a colocar": "Piece to place",
   "Zona donde colocar la pieza": "Target area for the piece",
@@ -128,7 +136,7 @@ const EN={
   "Haz clic en una caja y después en el pedestal numerado, o arrastra la caja hasta él.": "Click a box and then its numbered platform, or drag the box onto the platform.",
   "Haz clic en una caja azul y luego en su pareja morada para enlazarlas, o arrastra la cuerda.": "Click a blue box and then its purple match to connect them, or drag the rope.",
   "Haz clic en una caja y después en su categoría, o arrastra la caja hasta la zona correcta.": "Click a box and then its category, or drag the box to the correct area.",
-  "Toca o arrastra las cajas en la escena para responder.": "Tap or drag the boxes in the scene to answer.",
+  "Toca o arrastra las piezas en la escena para responder.": "Tap or drag the pieces in the scene to answer.",
 
   "La escena 3D no está disponible en este dispositivo. Puedes completar las mismas preguntas con los controles accesibles.": "The 3D scene is unavailable on this device. You can answer the same questions using accessible controls.",
   "Usar controles accesibles": "Use accessible controls",
