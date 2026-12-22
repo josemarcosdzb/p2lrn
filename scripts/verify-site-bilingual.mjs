@@ -340,7 +340,7 @@ for(const [html,lang,keyword] of skillsTargets){
      description.length<110||description.length>180)
     errors.push(lang+' Skills page has lost its search-intent title, H1 or description');
   if(!html.includes('skill-capabilities-title')||
-     !html.includes('src="/assets/hero/player.png"')||
+     !html.includes('src="'+(lang==='es'?'/assets/hero/player.png':'/assets/hero/player-en.png')+'"')||
      (faq.match(/<div><strong>/g)||[]).length<6)
     errors.push(lang+' Skills page lacks useful capabilities, real screenshot or practical answers');
   if(!html.includes('href="'+(lang==='es'?'/docs/questionnaires/standard/':'/en/docs/questionnaires/standard/')+'"'))
