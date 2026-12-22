@@ -105,6 +105,36 @@ async function collect(dir, prefix = '') {
   }
 }
 await collect(root);
+// Keep the full original tree gate and, separately, pin every editorial output.
+if (process.argv[3]) {
+  const { outputs } = JSON.parse(await readFile(process.argv[3], 'utf8'));
+  const published = new Map(output);
+  const original = new Map(published);
+  let added = 0, replaced = 0;
+  for (const [path, [before, after]] of Object.entries(outputs)) {
+    if (!/^(?:(?:[\w.-]+\/)*index\.html|assets\/(?:[\w.-]+\/)*[\w.-]+\.webp|(?:en\/)?search-index\.json|sitemap\.xml)$/u.test(path) ||
+        path.split('/').some(part => part === '.' || part === '..') ||
+        !/^[0-9a-f]{64}$/u.test(after) || published.get(path) !== after) {
+      throw new Error('Unapproved editorial output: ' + path);
+    }
+    if (before === null) {
+      if (!path.endsWith('.webp')) throw new Error('Unexpected non-image addition: ' + path);
+      original.delete(path);
+      added++;
+    } else {
+      if (!/^[0-9a-f]{64}$/u.test(before) || before === after || path.endsWith('.webp')) {
+        throw new Error('Unexpected editorial replacement: ' + path);
+      }
+      original.set(path, before);
+      replaced++;
+    }
+  }
+  if (added !== 73 || replaced !== 53 || output.length !== snapshot.validatedTree.files + added) {
+    throw new Error('Editorial inventory differs from the audited scope');
+  }
+  output.splice(0, output.length, ...original);
+  console.log(JSON.stringify({ editorialFilesAdded: added, editorialFilesReplaced: replaced }));
+}
 output.sort((a, b) => Buffer.compare(Buffer.from(a[0]), Buffer.from(b[0])));
 const identity = digest(output.map(([path, hash]) => path + '\0' + hash + '\n').join(''));
 if (output.length !== snapshot.validatedTree.files || identity !== snapshot.validatedTree.sha256) {

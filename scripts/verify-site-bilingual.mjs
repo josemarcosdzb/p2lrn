@@ -139,23 +139,16 @@ for(const file of sourceHtml){
   // Studio uses real, localized screenshots of the current File menu and editor.
   if(localizedStudio&&(!enHtmlText.includes('alpha17-file-en.webp')||
      !enHtmlText.includes('alpha17-workspace-en.webp')||!esHtml.includes('alpha17-file-es.webp')||
-     !esHtml.includes('alpha17-workspace-es.webp')||!esHtml.includes('studio-movil.webp')))
+     !esHtml.includes('alpha17-workspace-es.webp')||!esHtml.includes('alpha17-studio-mobile-es.webp')))
     errors.push(rel+': documented locale-specific Studio interface evidence is missing.');
-  // The actual alpha.17 catalogs now contain all four options in both
-  // locales. Audit the eight distinct, described menu captures directly:
-  // the rest of the galleries intentionally use different crops.
+  // The course landing explains one workflow and links to the dedicated 3D guide.
+  // Don't reintroduce a second gallery of menu crops here.
   if(localizedGallery){
-    const cards=[
-      [es,['juego-3d-ordenar-menu','juego-3d-relacionar-menu','juego-3d-clasificar-menu','juego-3d-ensamblar-menu']],
-      [en,['en-3d-sort-menu','en-3d-match-menu','en-3d-classify-menu','en-3d-assembly-menu']],
-    ];
-    for(const [$,names] of cards){
-      const images=$('.studio-guide-3d-grid img');
-      const captured=images.map((_,image)=>$(image).attr('src')).get().sort();
-      const expected=names.map(name=>'/assets/studio-guide/'+name+'.webp').sort();
-      if(JSON.stringify(captured)!==JSON.stringify(expected)||
-         images.toArray().some(image=>!$(image).attr('alt')?.trim()||!$(image).closest('article').find('h3').text().trim()))
-        errors.push(rel+': each locale needs four distinct and described Studio 3D catalog screenshots.');
+    for(const [$,route] of [[es,'/docs/juegos-3d/'],[en,'/en/docs/3d-games/']]){
+      if($('#studio-juegos-3d a').attr('href')!==route||$('.studio-guide-3d-grid').length)
+        errors.push(rel+': each locale must send readers to its 3D guide without duplicating screenshots.');
+      if($('main #studio-pasos').length!==1||$('#curso-recorrido-breve').closest('#studio-pasos').length!==1)
+        errors.push(rel+': use one course workflow and preserve the previous anchor.');
     }
   }
   for(const selector of PARITY_SELECTORS){

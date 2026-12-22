@@ -1,0 +1,634 @@
+{
+  "inputs": {
+    "deploy/netlify/site/assets/activity-examples/alpha17-classification-player-en-1440.webp": "e1b8b23d5b53c917c514ef557aef34e0e4d61ccb",
+    "deploy/netlify/site/assets/activity-examples/alpha17-classification-player-en-390.webp": "0a356672c453b0300f18a841e44fd180720f785c",
+    "deploy/netlify/site/assets/activity-examples/alpha17-classification-player-es-1440.webp": "ff5aaa607b4bcfb68e9f0bd99ef527f2aea19e3f",
+    "deploy/netlify/site/assets/activity-examples/alpha17-classification-player-es-390.webp": "4ff34509666e6f12d0b9c587909befa0c8496c63",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-crossword-en-1440.webp": "04f69bf0b8d66ccb2d77b312934c082b2ea32a67",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-crossword-en-390.webp": "024ce7707d66a7555cb70f4685b7f9bac47869f7",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-crossword-es-1440.webp": "19599f1a7a4c1e2db3f15893e1b1ed84d3b08eec",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-crossword-es-390.webp": "bec2d186c9ec8980ea91e1b35e22f3370b1b0822",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-drag-nombres-en.webp": "296080ad69ec42662117668cfd8a37b41e2a74e8",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-drag-nombres-es.webp": "2e38ce8174e5a3ef6772bcde035d9b721eaa29e6",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-fill-bank-en.webp": "93aa90abf322968b62745620c76a998f6f58a6bb",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-fill-bank-es.webp": "9cf53baddc90248d6ce4116d3f00ade298ad1964",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-memory-en-1440.webp": "f4c45df68067445aff5aee595bed2a8eb72c1000",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-memory-en-390.webp": "eb4f2c0f7e5b7f82959dccfbb4db95112784ee3a",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-memory-es-1440.webp": "01ce18ba9d69f090aed2d9af877f1bca508efd8b",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-memory-es-390.webp": "f05ce82fe015d2e58d82e9d49ba3ac30ced9082c",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-rosco-en-1440.webp": "ec00d1df95bdb844ccb2c64c8bebfbae0b2db176",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-rosco-en-390.webp": "894c7c35d5d3a45fc01c4e47e817ce51025d55cc",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-rosco-es-1440.webp": "e942459e551769e6c75db0e2dfee00b47491e8ef",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-rosco-es-390.webp": "f170d9fca826eb1267cb400c104d45ea1133be41",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-standard-en-1440.webp": "41d1306b0c8e887dc2af93e5e786ab9f08bb36e7",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-standard-en-390.webp": "41463995210839014d8633e90c6982ae8b219e8c",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-standard-es-1440.webp": "fe7211a5b2efbd28b4403a7ba9ee42bee71c7fb5",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-standard-es-390.webp": "7f2adcf8b649537a2ad456dfe2fd248bc4909916",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-true-false-en-1440.webp": "6a4420cc7353ddc9b76b7a48c703675d2805117b",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-true-false-en-390.webp": "263082dd0b5d51847ec7e20c2fa889b8a868bc6e",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-true-false-es-1440.webp": "76e2fbea86efdec8267ae5363543421ca88c14eb",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-player-true-false-es-390.webp": "6e68fb177f5ec6af93bec21ece85a12a3393928d",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-classification-en.webp": "98c05eaedb66376d6f338c1a84118ea9966438b8",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-classification-es.webp": "2d578f8067b899aeef81cc47a1a6ae8f617a3c7e",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-crossword-en.webp": "47d4766d8ad272dca19d16431621ba10c8c8181c",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-crossword-es.webp": "a47c92641a42771910ec1e9a43f35b9f0d389eca",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-drag-nombres-en.webp": "d6c3ffb3c7d50285b2adf3050ba47a9f3f36af1c",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-drag-nombres-es.webp": "2818cc7d26c08bdfc4eee936f2ac0ff27dcf6104",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-fill-bank-en.webp": "3e284cd280abf8dafccc6021ac92984db7a5b1f3",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-fill-bank-es.webp": "8d523e2cadda6035248fcedebca94ce7f635ea32",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-matching-en.webp": "170a1856e2fe9667b289e16c8735f1d91505916e",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-matching-es.webp": "3245fc98587be6bd4c3c37bd4b8b39fcbe175bc5",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-memory-en.webp": "170a1856e2fe9667b289e16c8735f1d91505916e",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-memory-es.webp": "3245fc98587be6bd4c3c37bd4b8b39fcbe175bc5",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-ordering-en.webp": "ada386ccdfbbd6c7c10467c6f35db2fbcdc41a76",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-ordering-es.webp": "af2d34a907a6c1804edaa9bc39f398cfd15f6eb1",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-rosco-en.webp": "0632fd7baa2d5c1870d47a32a9434ed0cc29978a",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-rosco-es.webp": "bb83932c948284bcfb7eb419925a246fda3b8fb4",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-standard-en.webp": "e02cce2b8cb8e9cd489d3c8b01146be83a6d5df4",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-standard-es.webp": "6742f07f504f916b83d9589af3686ec465fc9f05",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-true-false-en.webp": "82a433b833159d57098bd3ef7be27da43418febc",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ficha-studio-true-false-es.webp": "bf4d17a83337b0b4128e2461113d21d089f3a62e",
+    "deploy/netlify/site/assets/activity-examples/alpha17-matching-mobile-en.webp": "eb57de8d25b944e5d39c4cc131b9d0e584585374",
+    "deploy/netlify/site/assets/activity-examples/alpha17-matching-mobile-es.webp": "35e1135f749ae0a13e348509977843dda15da02b",
+    "deploy/netlify/site/assets/activity-examples/alpha17-matching-player-en.webp": "a25d9fd491eaff6bbe2a89c868b45c38ee1e2a01",
+    "deploy/netlify/site/assets/activity-examples/alpha17-matching-player-es.webp": "48ed44b22a6a5de86c48c6a1b19c4b98819fcb41",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ordering-player-en-1440.webp": "7709dcbba0786792ca32e096396c2de6b90a0568",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ordering-player-en-390.webp": "0acd33683ae3ef6630f1fe23d18d4b0b1dc5c69c",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ordering-player-es-1440.webp": "5396ef0e5f4a0ecb5780c689b10e3d9043eed2e7",
+    "deploy/netlify/site/assets/activity-examples/alpha17-ordering-player-es-390.webp": "7b847a1029868fa14031e048665ac6f7ea3c7fbc",
+    "deploy/netlify/site/assets/activity-examples/alpha17-player-3d-assembly-es.webp": "ca9c8e5eda82738507362f838aad87316c29f6f9",
+    "deploy/netlify/site/assets/activity-examples/alpha17-player-3d-sorting-es.webp": "52709d2607651f4ae34df12ca3be03c49f47c252",
+    "deploy/netlify/site/assets/activity-examples/alpha17-player-demo-classification-en.webp": "17885875ad7cce75250b02aabd1b0c98eab77c2a",
+    "deploy/netlify/site/assets/activity-examples/alpha17-player-demo-classification-es.webp": "5401151494be77df9a89882c6d4616df690e12cb",
+    "deploy/netlify/site/assets/activity-examples/alpha17-player-demo-matching-en.webp": "ff107ba27b1d97a4717bdc003c6285e6c5769c0c",
+    "deploy/netlify/site/assets/activity-examples/alpha17-player-demo-matching-es.webp": "4013698c041fce7f8a574685b9ec637ffa87ccfe",
+    "deploy/netlify/site/assets/activity-examples/alpha17-player-demo-sorting-en.webp": "9b19d3802bfedd9843ba809b66367765102c17d1",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-mobile-en.webp": "4c10b7791ca1d83f1a032cbb26fee2596fb696b0",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-mobile-es.webp": "b820fd6bb4c96edef6b9e3e4b6261185c02d9691",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-verified-3d-assembly-en.webp": "96ec54117962d749334cbf190725a1a3056192e5",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-verified-3d-assembly-es.webp": "ea730d001888c40bfc8e44662a5625387856d14f",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-verified-3d-classification-en.webp": "c3ece4a5fb4d42acd5f8195179edaa7abcd5d0d2",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-verified-3d-classification-es.webp": "8b8d1c3522e2ef17498591f856eade43c955da92",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-verified-3d-matching-en.webp": "a1946067377f1b04c4e1d574937d6163813ff3e7",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-verified-3d-matching-es.webp": "a65789917584c229f2829fb0a110fb86f465ff1b",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-verified-3d-sorting-en.webp": "35d64ea926bc494385667f756d31b4ab152ab174",
+    "deploy/netlify/site/assets/activity-examples/alpha17-studio-verified-3d-sorting-es.webp": "6531ea0f946ec4e83b66ea85eb83ec21732ec82e",
+    "deploy/netlify/site/crear-cursos-interactivos/index.html": "be323a285738734ea8c0eb5a619d21675e0ade1c",
+    "deploy/netlify/site/cursos-offline/index.html": "9599660a27803ae07403f669a3024828673e44bd",
+    "deploy/netlify/site/docs/cdn/analytics/index.html": "9331a3a808f07bf05bedb827464b2e11ec45fb8d",
+    "deploy/netlify/site/docs/desarrolladores/actividades/index.html": "7feceae83f8c718871e959fd6992cdbe3ea7e469",
+    "deploy/netlify/site/docs/ejemplos/index.html": "e06ae3335564f04b7af3f3bdae2f9d6e815800b5",
+    "deploy/netlify/site/docs/empezar/index.html": "b6271b10920ccb6413168e64e52bad4fc642dc90",
+    "deploy/netlify/site/docs/index.html": "35a88a8003aa95e97e162173ee5516fcabe865e7",
+    "deploy/netlify/site/docs/juegos-3d/index.html": "e2b43044493cf70acf382cba66067fc07d6b5b5e",
+    "deploy/netlify/site/docs/npm/analytics/index.html": "1138357ab86994eb29f5376a131d044123a3bb0c",
+    "deploy/netlify/site/docs/player/index.html": "59fa18303040088d1a1b6dc709a45561edf8fdb0",
+    "deploy/netlify/site/docs/questionnaires/3d/index.html": "1a045bf64dc1c99a56edf6279c06648f57b16e9a",
+    "deploy/netlify/site/docs/questionnaires/classification/index.html": "eae6e2ce55e705f390c7df5985f050b1fed80422",
+    "deploy/netlify/site/docs/questionnaires/crossword/index.html": "ee334e25500c07e658190c68a21b99cbeb27dca6",
+    "deploy/netlify/site/docs/questionnaires/index.html": "ca4e2815b7ee169edca6070a29475494a4e87e3e",
+    "deploy/netlify/site/docs/questionnaires/matching/index.html": "d3d139f6b02bc077d971e10e15b9fe5123a9c965",
+    "deploy/netlify/site/docs/questionnaires/memory/index.html": "9d90a605e79f568d56afbac1333b56c0e20ac2f4",
+    "deploy/netlify/site/docs/questionnaires/ordering/index.html": "7ed40d3f74c3d727caee36c53a880c087ed71439",
+    "deploy/netlify/site/docs/questionnaires/rosco/index.html": "360ba12bc42bf25c521549b63dca3e296265f902",
+    "deploy/netlify/site/docs/questionnaires/standard/index.html": "99cdc2d6afd571c609844052a31716c80af84cb3",
+    "deploy/netlify/site/docs/questionnaires/true-false/index.html": "014020e33a958779f7c7f53329e22fdac59e47f1",
+    "deploy/netlify/site/docs/questionnaires/word-search/index.html": "d0ac761357cc40ec2cea24202ee16c55ace8c360",
+    "deploy/netlify/site/docs/studio/index.html": "715b1c69186ab7aecdca1a174ca3f125db9df8e1",
+    "deploy/netlify/site/en/crear-cursos-interactivos/index.html": "2f8adaf801591ee0284377ed7bece994b551df34",
+    "deploy/netlify/site/en/cursos-offline/index.html": "e3d28b1f31dda10e52ff7b37321bd5a4bcf012f1",
+    "deploy/netlify/site/en/docs/cdn/analytics/index.html": "5f6a506ee67b9239be7db343f325073833406ed9",
+    "deploy/netlify/site/en/docs/desarrolladores/actividades/index.html": "689cac00c65f167875e3857edb83e7b29b44f532",
+    "deploy/netlify/site/en/docs/ejemplos/index.html": "6a27ca85f031d9c9e45878c705b9b493b55d7701",
+    "deploy/netlify/site/en/docs/empezar/index.html": "98ad9670cb1162c66962fb2d2fa083cc21929559",
+    "deploy/netlify/site/en/docs/index.html": "08fc280c52682bdb5f1e922a9a6fb13c8c5a5ff5",
+    "deploy/netlify/site/en/docs/juegos-3d/index.html": "2cbb137d68e3fbf86f9b24a53512314d9fb90750",
+    "deploy/netlify/site/en/docs/npm/analytics/index.html": "038ef3f40ae7cae794ebc5deab5a04bd181d4aaf",
+    "deploy/netlify/site/en/docs/player/index.html": "1779c6d753b8b5185aa7454c78cf2515ffcf12b2",
+    "deploy/netlify/site/en/docs/questionnaires/3d/index.html": "e2e2e467f01039ffac2cd6cf25e61518c20e46d1",
+    "deploy/netlify/site/en/docs/questionnaires/classification/index.html": "d8c27ec3f795f7e9815cec35899da999d9c229ba",
+    "deploy/netlify/site/en/docs/questionnaires/crossword/index.html": "b45f822c4829b18ed0debe177e417b72021699f1",
+    "deploy/netlify/site/en/docs/questionnaires/index.html": "382fcac4751fab89ffd3e705b69cdea62c8e8cf1",
+    "deploy/netlify/site/en/docs/questionnaires/matching/index.html": "894a25a9fe0b694ec5a4a308733e3bea5d196b66",
+    "deploy/netlify/site/en/docs/questionnaires/memory/index.html": "d320b3851b420b1926a8f2e8d353321c563c21c7",
+    "deploy/netlify/site/en/docs/questionnaires/ordering/index.html": "2c36345f3392f4ef3db0324b8203d32628e64b3e",
+    "deploy/netlify/site/en/docs/questionnaires/rosco/index.html": "aaddc27f985ba88a3070800dc2922f6ebbb32cb9",
+    "deploy/netlify/site/en/docs/questionnaires/standard/index.html": "1d81b321d2dde244c5d33b7bca2deb03f1b478e1",
+    "deploy/netlify/site/en/docs/questionnaires/true-false/index.html": "caaa2d2f127a43308a6abf63a9209ba8ef88b8df",
+    "deploy/netlify/site/en/docs/questionnaires/word-search/index.html": "7c7585d95d465ff5df4c7c3d32799a35615d7e4a",
+    "deploy/netlify/site/en/docs/studio/index.html": "d93f20c4621d163eac3aa21a9e190545fcf45336",
+    "deploy/netlify/site/en/index.html": "8dde2a9a7b1fddb087a172eb522ffc677a83de1c",
+    "deploy/netlify/site/en/juegos-educativos-3d/index.html": "98337c882087d8105265310cc12e716b30e9d9eb",
+    "deploy/netlify/site/en/skills/index.html": "893b3aa9244d6514c4f33b5e655f60e6d385e361",
+    "deploy/netlify/site/index.html": "c312627943026441170570d2fff3fa6df525fe03",
+    "deploy/netlify/site/juegos-educativos-3d/index.html": "3f63969f3f6730ebe8ef44c2f09de3e02c871b34",
+    "deploy/netlify/site/skills/index.html": "64b45ad888d82f0fab7a4fca0356431d76690f80",
+    "scripts/verify-site-bilingual.mjs": "5da43eda72b122665b2da38ab4dd42419bd14464"
+  },
+  "outputs": {
+    "assets/activity-examples/alpha17-classification-player-en-1440.webp": [
+      null,
+      "1ccb955a39afafb3b825d86218dee7d65a491362243863f1bc54191ba7c9b31f"
+    ],
+    "assets/activity-examples/alpha17-classification-player-en-390.webp": [
+      null,
+      "0802e82679bc8883dec4512050b021aca501f2f72f2b88e8f84df761a0289379"
+    ],
+    "assets/activity-examples/alpha17-classification-player-es-1440.webp": [
+      null,
+      "a7cb4eaabdb82e5579953c3d547a5fd5d5f696faf40d54c1afc940ea3bd6db0f"
+    ],
+    "assets/activity-examples/alpha17-classification-player-es-390.webp": [
+      null,
+      "9ae4268ec54c7a3bf666988548656d90f8934862b61ef117cad3297bf4157dce"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-crossword-en-1440.webp": [
+      null,
+      "e756659f09305cbf230023e7263f89c866cd30137a4a287e9ca181cb08f22d85"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-crossword-en-390.webp": [
+      null,
+      "726880ac7a6dcc879520ab778e2c5902ca43f7038bf188735c82e7473546fb9d"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-crossword-es-1440.webp": [
+      null,
+      "89aedafc7f37ea51f39e7d590d9cee1655e8f5221a8af5389c460e9447ef8f1e"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-crossword-es-390.webp": [
+      null,
+      "1569fa442adb470a3d5fca1a98ee13904790058990b56673b581cea693a500e4"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-drag-nombres-en.webp": [
+      null,
+      "6a6423a259d0c03e3bfa0a8af08852a74326aec8e5700efb66c7c9ddb9a038a0"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-drag-nombres-es.webp": [
+      null,
+      "4dcd41cfef7596c0e9808aee9c9d317b9ba12009c8bc4ab13c72ec2c38fdb974"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-fill-bank-en.webp": [
+      null,
+      "c05274fc5ac5e6c0430e31da272786e727818c67acc9c9e534766bb80b88445e"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-fill-bank-es.webp": [
+      null,
+      "9a08a6a706a1bfe8dad80ff41a61b9ce3eed4656b7c93032d43b3731c5a5cc93"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-memory-en-1440.webp": [
+      null,
+      "cef5441299f21485cd2ab4a5181cc2165e2c9d3958a29aab747018fcccf83c1a"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-memory-en-390.webp": [
+      null,
+      "040a30ebbf5d82207b739658ee14f0e9725f01d50d92054152fc21a2de9a6633"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-memory-es-1440.webp": [
+      null,
+      "5881c180f3b5f2f19741a4dfaf8a86afe11d8dd42b5f9dd1c39fdec487445c6f"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-memory-es-390.webp": [
+      null,
+      "23d73ece7e7121ed87925462c1f68ba2cbc3cf12fe13d1d45c0e9ca9c977108e"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-rosco-en-1440.webp": [
+      null,
+      "839ba7692c3ba2d58e52d2026a439293c0fcb2ce3a4d0412066919d4e4523de0"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-rosco-en-390.webp": [
+      null,
+      "8cd3ceba45ee7d0c67ecda5db195630d1ecbfefc82a756e356b941917fcadd0a"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-rosco-es-1440.webp": [
+      null,
+      "2c0649288dcea01353bc893ef66f321b58949e72b0502b90e878321a64b6879c"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-rosco-es-390.webp": [
+      null,
+      "ca9a80b918bc5813d4e85601b97f9f4c317b6f88ae16164d8486fdb719a60b46"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-standard-en-1440.webp": [
+      null,
+      "72f336af786a1dc15d6518f56f79300cd49814ce0d0125a53a6d45d7c293c38a"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-standard-en-390.webp": [
+      null,
+      "8506c8ba6ccbc930672d59f6bd02030e0ed24558951b86f1c2ce3bb82835d8ce"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-standard-es-1440.webp": [
+      null,
+      "6fddd35a12bd6eb6632ee32132fa4152dcfb7678ce85f31bc36d12b64d8e0d0c"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-standard-es-390.webp": [
+      null,
+      "db9971c17433f8b9c94290fb9972eed8866843bfd37d32d749c341f3d1c7ea68"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-true-false-en-1440.webp": [
+      null,
+      "6ad14cf61f372617ea60a36bf1de492911981e88d64a732ecbb7a2246f2c0281"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-true-false-en-390.webp": [
+      null,
+      "f9b950c42c99c4f2e2bda2d43a6551d357852fed1d3750754f5a95212be79060"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-true-false-es-1440.webp": [
+      null,
+      "6664c5a001c2d3efa2d42b9449b4e9c8bc3151d7ce38c2e4ca98041c93e4b0aa"
+    ],
+    "assets/activity-examples/alpha17-ficha-player-true-false-es-390.webp": [
+      null,
+      "394ac752f9dbd2d924ad795d61a9e647943f49fd55760cccf537c6f05dc4cfb0"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-classification-en.webp": [
+      null,
+      "2c60af81db851c17f19ac16e022580c2017c1003d33c86d8874e548880459e50"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-classification-es.webp": [
+      null,
+      "ee06ba4b07b2c76c73277789166b858cd9074f0a52610a069ee4a051a95e1992"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-crossword-en.webp": [
+      null,
+      "cdd0c5d673276c1ea24579dce930e0e8558280ca48bbd4dfcd0782443cd4e64b"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-crossword-es.webp": [
+      null,
+      "479037e1d3f1fd5f2c4a21ea3af6b32e2814e3149e4229263c5a0cad87b64482"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-drag-nombres-en.webp": [
+      null,
+      "fdcd12958ce6fe35dec71ca209e98523cec9297bcfa114570c835aeba4035a55"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-drag-nombres-es.webp": [
+      null,
+      "903c39d42cce558493f521bec3dc737bd174b1808fa4f566cc6dcaa3d8bae4c6"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-fill-bank-en.webp": [
+      null,
+      "605f79c1005414c2b00739c01df6722c0fedb6650eeb3f605a8061e6e5ed7a2a"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-fill-bank-es.webp": [
+      null,
+      "7059e2649d9c0072a194d1acbaa76e646f0f58a454e9d6054fd8f320d161c4c7"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-matching-en.webp": [
+      null,
+      "cb18467758790f14d0929d8cf5b752d3ecf51023ac0d593e413ae1f998e2850c"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-matching-es.webp": [
+      null,
+      "19cadecd5f3649a3e4622deada10c94f3b23901293790d2d4eb5d127eedb2d4c"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-memory-en.webp": [
+      null,
+      "cb18467758790f14d0929d8cf5b752d3ecf51023ac0d593e413ae1f998e2850c"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-memory-es.webp": [
+      null,
+      "19cadecd5f3649a3e4622deada10c94f3b23901293790d2d4eb5d127eedb2d4c"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-ordering-en.webp": [
+      null,
+      "3d785ccdb01b6536f2ad2a926d65ce2dccce99ab51fe4089b72dff803a2a60ab"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-ordering-es.webp": [
+      null,
+      "0a8cf7222018cd6400272b5f175d44b3bae6abb4d6b210f0fc126c96fa0fdeef"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-rosco-en.webp": [
+      null,
+      "17adf1f3a7cb5da2d36bcf7e767572087c8eb0d51eab0a48a490148b9e645886"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-rosco-es.webp": [
+      null,
+      "27e588cde2833da122ff4063ad10c83bfa7a471624d1c7591146b57b2b13d98a"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-standard-en.webp": [
+      null,
+      "b75dedf72d54a2c4b424396aa66ef09f262b5f9ee39b4e7e6b840532c3a64b45"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-standard-es.webp": [
+      null,
+      "964ab653cea715d63a2ac1d42354aeeaecd900581698fea4f848c0576f1d904f"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-true-false-en.webp": [
+      null,
+      "d297ee38407d86e47ab56477377e350a59eea44a43500a87e4d5d484a68b681b"
+    ],
+    "assets/activity-examples/alpha17-ficha-studio-true-false-es.webp": [
+      null,
+      "c6768232df764cb2bac69981efd49b5f8de30d1f23f9241734e186f227b809f1"
+    ],
+    "assets/activity-examples/alpha17-matching-mobile-en.webp": [
+      null,
+      "c93a12948823b046e7480156d30a2cf15cbd58f80a840fd1c08c1616609649b9"
+    ],
+    "assets/activity-examples/alpha17-matching-mobile-es.webp": [
+      null,
+      "5a6e8e06993172d406fc99575c3e2eaa7f21fb3ed91bf985b2d33f6974f3c267"
+    ],
+    "assets/activity-examples/alpha17-matching-player-en.webp": [
+      null,
+      "0102ef4875e46d38775639f092c18538655684948b73eb704e2c41e582f24523"
+    ],
+    "assets/activity-examples/alpha17-matching-player-es.webp": [
+      null,
+      "754f08a5a579eb1ea8b1f23b1694129ab3617e15e339a9db86dc4803ffd08659"
+    ],
+    "assets/activity-examples/alpha17-ordering-player-en-1440.webp": [
+      null,
+      "2d6e837b56874b2308a3dd042fe795ef673e3ec87215e0b0c28aaa6b1d9a31bd"
+    ],
+    "assets/activity-examples/alpha17-ordering-player-en-390.webp": [
+      null,
+      "d0760675dea56af8fe747288e1c2055567a0d96b16a40969efff60cf96fae90e"
+    ],
+    "assets/activity-examples/alpha17-ordering-player-es-1440.webp": [
+      null,
+      "14f280ae92ccd944838a9fc7c08398a8ba43d13e549014afcdf73c26fbf235c3"
+    ],
+    "assets/activity-examples/alpha17-ordering-player-es-390.webp": [
+      null,
+      "78be197bd400b0c5811c105a28166519b1f99c7669dd3b4fffdf27fc0ad4c89e"
+    ],
+    "assets/activity-examples/alpha17-player-3d-assembly-es.webp": [
+      null,
+      "f1b74428bdfa31fb125347c4401e988c9bab218e7f9a6971ca3322217abde9c6"
+    ],
+    "assets/activity-examples/alpha17-player-3d-sorting-es.webp": [
+      null,
+      "9c3c54bbba0cac137d7d599d0288b4c1c0b8e51d7c5e1a25a27bfafaf9800937"
+    ],
+    "assets/activity-examples/alpha17-player-demo-classification-en.webp": [
+      null,
+      "4ef104217358c7fcd701a5ebb2d975ab68bca8b4aeaa32ee58d9e1352fa0ca5d"
+    ],
+    "assets/activity-examples/alpha17-player-demo-classification-es.webp": [
+      null,
+      "6ae2062a05834ad14489bcdb5a5b67821dafdef195148b6a1c5072791138d82f"
+    ],
+    "assets/activity-examples/alpha17-player-demo-matching-en.webp": [
+      null,
+      "db216fa540ebc60412064f7c67f39a6c9d85fc83f73ec0d6a8dba9517bfac1db"
+    ],
+    "assets/activity-examples/alpha17-player-demo-matching-es.webp": [
+      null,
+      "218a3d964f46fc8484f19c7974166123bd8f3760e11cfd7691f048cd1f5ad9ac"
+    ],
+    "assets/activity-examples/alpha17-player-demo-sorting-en.webp": [
+      null,
+      "c4daae824a93c5b211e79142e9655b2f44da512ea9a104ed802c7e725bc56ffb"
+    ],
+    "assets/activity-examples/alpha17-studio-mobile-en.webp": [
+      null,
+      "578747ef85350c5880effbf7dcabe94b215968a14f1e4d4e866a808fdfa567e9"
+    ],
+    "assets/activity-examples/alpha17-studio-mobile-es.webp": [
+      null,
+      "b5420872be9932de9ff2ed0ee6d356ca6d19e00892316c4fb47aeb9c76fe3450"
+    ],
+    "assets/activity-examples/alpha17-studio-verified-3d-assembly-en.webp": [
+      null,
+      "3efa25036bd8771f27cf11d32b20457c5531b5119a28378929870004ebbcf704"
+    ],
+    "assets/activity-examples/alpha17-studio-verified-3d-assembly-es.webp": [
+      null,
+      "90ed27f97382c45299f10f769a1429101d932154bc8c9492f78d581821f0f272"
+    ],
+    "assets/activity-examples/alpha17-studio-verified-3d-classification-en.webp": [
+      null,
+      "31d939916540c60326c17a1150165b93777f861121c2fd74b8c3765b477e2756"
+    ],
+    "assets/activity-examples/alpha17-studio-verified-3d-classification-es.webp": [
+      null,
+      "f87e0b9271ed415e5cb7c26d7dfc3917cfe79bdfdc44ef5cdaed6c89cd8142b1"
+    ],
+    "assets/activity-examples/alpha17-studio-verified-3d-matching-en.webp": [
+      null,
+      "93fe7a7f1bff6691bca10e26729c2406e4572c61724e6b0873af40cfddd4f597"
+    ],
+    "assets/activity-examples/alpha17-studio-verified-3d-matching-es.webp": [
+      null,
+      "a2c213d9979b91aa89aa0f303e40716369e7d89cfa48ae5f2e66133bf6dd4fd3"
+    ],
+    "assets/activity-examples/alpha17-studio-verified-3d-sorting-en.webp": [
+      null,
+      "4b0fabf13f1b821200f49a624f700dda3d8495bf4baea0235e64f23e610969d6"
+    ],
+    "assets/activity-examples/alpha17-studio-verified-3d-sorting-es.webp": [
+      null,
+      "aa692e2e34567eae5aec7ae769bd9d08e170fed01a71775c770a3ed245d90c34"
+    ],
+    "crear-cursos-interactivos/index.html": [
+      "81f62e8b09b558819cdbb9c1d46214acb1dda549c5b3ccb7e7050382460c1801",
+      "e833c70f68c75908c8a3558c7e5e7df6179a4c67913a5b757ff257f880e396a2"
+    ],
+    "cursos-offline/index.html": [
+      "5a9e77f6f548fc6253fd69ded2fea2672add3ae120ec07d84e8e2633fb11cfde",
+      "fd11f380d33d02bdbdd2729e37240489ac017b0ef536a5cdbc6ae0531d9cb783"
+    ],
+    "docs/cdn/analytics/index.html": [
+      "c03c08ad76641338e13475a184d4f4423dbff3b9120c48f40b5d06bcbb64800a",
+      "46ba5316037e31ee399cf93bb74785d3e4d8f36ba8b47e202cba655dd7a40019"
+    ],
+    "docs/desarrolladores/actividades/index.html": [
+      "e443962886740f766e13201faec8f06f7eb083f9ca445cd858ef264692e2c30a",
+      "68c4f53173f4f8a6cabdf1b81ec336918c89ea4bb91bdb29b833eb1f0452ff90"
+    ],
+    "docs/ejemplos/index.html": [
+      "a3034c70ae9efbf649b44ac0788968448c13079599a6969654e34922ae75c03a",
+      "58827c112075d873847a05ffa0841fb697a9273f653293fcf9b0c978016f4abc"
+    ],
+    "docs/empezar/index.html": [
+      "70ef21ea3ab6cc111d35a4f08d6a7af311030d5db2e68385bebbc4326652f261",
+      "a05050d2fc1dfdea70a406c3dee7bbdf4648367cb2140b2e0582b42f2ec9a4d4"
+    ],
+    "docs/index.html": [
+      "0b49893f38b63b24c8e7433f52cbd0dbb0f2218f56c3f8cc970d192846a4c8d3",
+      "5822aa754ed0e86841af958225612739c437e6a2e599be52faccad8a7ce2ed72"
+    ],
+    "docs/juegos-3d/index.html": [
+      "d0c7d7bac6c7f2a344b8539dcbf01f2a5fbbd1e6094d223788c77a9ed0a10719",
+      "2c7fcde9c12e3b3e02e63760ce90a2fa94f19c2f87b3a7239b2ecd96fc0f3b5a"
+    ],
+    "docs/npm/analytics/index.html": [
+      "96814dbb8c4115b8f92904ef228dcefd3ca3ebaf1d0a14b524e4e9fc617ec175",
+      "7ba7446d7f031e683f5ff00418b5e20c0be5cdd0263c8c4a6b67b2724c4b72d6"
+    ],
+    "docs/player/index.html": [
+      "da3132ee67147c9b2fa8e05f6d0ba9f2a1cb04318730939d7662239f22ab316d",
+      "922ede236ae1ec66103787517152039b7302ac8d69cff0a671baef4309d6579e"
+    ],
+    "docs/questionnaires/3d/index.html": [
+      "d74d288d6d660cc6bc5ac491965982bce721dea45f054e76b9a1a9dd8dc444c1",
+      "38b7d2c4b5d939d88515208b5892d4a9cd5cab750fc69c3051adc6f98b0845b3"
+    ],
+    "docs/questionnaires/classification/index.html": [
+      "1902446ac82ae993d4072783e522df9ccfdf60b2867f6dc1ef82ef0e269a570d",
+      "382c25d8873e72ceaabc05293fd1d7ee56ef944f399de23e5167ef629d4af540"
+    ],
+    "docs/questionnaires/crossword/index.html": [
+      "3fe7c696c6844c04a3b2942bcc756eb701617b4dcdbec94d26cd9497d0621666",
+      "9a04fe7a93fe5f28410fda99b7dbd7758438bdb12841c4ea9fbe5a2939613484"
+    ],
+    "docs/questionnaires/index.html": [
+      "6ede9f5464782ab1ab118f32d4830cdcf07bcea11adb4db4876aa64d01d1bf6a",
+      "8b708717dc3820862ad741d0e3ea07d8211310fa364cf4d39b712d3721ec29e6"
+    ],
+    "docs/questionnaires/matching/index.html": [
+      "27ac752825e55feea810e6cf2a2a109cfca1e37f5b58fe66137d5f51968857c7",
+      "9d021d893b598f87704e0459ca450146f6d6e731ea1b926c35a3a9986d27ea34"
+    ],
+    "docs/questionnaires/memory/index.html": [
+      "d3c0e086bffd6604e8bfacd3df58fadaf94283acd9bcdf9af0ab749f796aadf8",
+      "d264bf987409dc10fafc2d531214d470cc0301da787b21d803fa82a008838054"
+    ],
+    "docs/questionnaires/ordering/index.html": [
+      "e6ebcc8e293f7c07f896d2a7d78e8bc51a7dc9a5004e16aad849eaa4b9c7e2c0",
+      "756bd4ee4197f8b301379385dfc5a2639b582534f1387f9fabcd5dc9fbe0784a"
+    ],
+    "docs/questionnaires/rosco/index.html": [
+      "cd4afb8cc15042e8ac4365d57f6c7c2e0fc96b048fb5927b7acfbac435a28ab6",
+      "abb4dae2b41379a360546ee9dc4ba105a70d8380f1a31af2e5670f316e173287"
+    ],
+    "docs/questionnaires/standard/index.html": [
+      "7669256101b1dbf566b3fe536ff59293756f6fa9c6535727634ae507de9b47c1",
+      "c4c723987c9d95430593f3275039c00886927bfb179b93dccd4a854181672db3"
+    ],
+    "docs/questionnaires/true-false/index.html": [
+      "bed46446577442c4d1d89ed9daed2bd75c53a5ae1cb1614d1bd2bf0a317f2975",
+      "aa6f4c884fd88d8856559e12c584a6b5d94f4d61f6c7614fe64a5cef3c1753c2"
+    ],
+    "docs/questionnaires/word-search/index.html": [
+      "41ef5a0b60a835b6c62182c83b927d5224134dec2e694efc1098575bbfecc6ba",
+      "50217f9d44f0bab9d79de8b88e7d99c4094a3b997d974ef58fbda4b6f31ea852"
+    ],
+    "docs/studio/index.html": [
+      "4bdb1c4e92e3d3169fdc1bed5db56d513733986eef69fad52d90d526788c32b5",
+      "738124a2a2450cea8d4c08a17261124f294b400fc3e727112b3d709cb3aaaf6d"
+    ],
+    "en/3d-educational-games/index.html": [
+      "47195b694e37489fa1c4c7eb26bfeaf21c73bef7c83412b8fd5d21fd31c11a4d",
+      "2d72b38a975ea4ed03de9c1d309f929c469e012a4b7804c1e53eab2a0fc2946f"
+    ],
+    "en/create-interactive-courses/index.html": [
+      "19ee013352b28985bf1cdd680f3a975354c4138e3608211019fff4a42ac1c504",
+      "98308fc754cd78523bea4e039f6e1cea51ab567a95d3e860df48d616d8e26a55"
+    ],
+    "en/docs/3d-games/index.html": [
+      "ba0a5b4587e40599755583ef985cb9a0ce9886723c1b95bb2890c44e7b9a0e76",
+      "ca43045a58f0d4a056b0a06cdc62beac7eb8348120700ec9c8db5b2b71969eb7"
+    ],
+    "en/docs/cdn/analytics/index.html": [
+      "bbd33312b39b623b45613dae6735b2f24b012dcd8bcf31146cb62d7ef8c02a45",
+      "f08ae083e6829161bfdc3d151f0012b955196ee5485b489a9ca373a5643daabc"
+    ],
+    "en/docs/developers/activities/index.html": [
+      "be2963866742f5fc7869a4419410ae10112a767434e5ce06913b95f2e9cb6679",
+      "6f3f3f0d6e1e6dcac5941ee8187c1e70a7a303b7658624641084de3f4809986b"
+    ],
+    "en/docs/examples/index.html": [
+      "e1e8c537bfa38beb338b7b86b95357390778710d0f3c199f67457ccfa6679f87",
+      "a29354ae7b1a7009b53ce408b8a6d652f83dfde5bd4b3a1e7075df4669ae5f32"
+    ],
+    "en/docs/getting-started/index.html": [
+      "bc744c2d9db8f2da8bd04a2b47091e473615b1395fd404c2df654882a0f3bed8",
+      "f2cd62785f49e6b184c4d7c8da9d67834697f0c7f6fa4a7e5b9a4b629baa6725"
+    ],
+    "en/docs/index.html": [
+      "0a0c48f45acb1c97e145e4c927ace8bac365b9970e32a691211f9f2ff41850c5",
+      "27f9af71d8a73ef98a199ef5e6dfa35859b116876ce2285ecf2f11aba17aceec"
+    ],
+    "en/docs/npm/analytics/index.html": [
+      "08099c71167141648e52444180ff576e799fb05bec6264c433d222534967940f",
+      "636f7f46e630a1cae474d37efe8bd50c15359c1679642ee932cec81363a6a5df"
+    ],
+    "en/docs/player/index.html": [
+      "8acf0a749476e88aabcfbc4a7be3ac403b43a1c5fb6d27c1bafda860e29a68fe",
+      "80c3a380fc3b892633e52e83d81c435dd2df23dfb9104b99bf018c825523b726"
+    ],
+    "en/docs/questionnaires/3d/index.html": [
+      "76ec389d4cc0a1891c66f7a673e3b9220b4fc6fe14101a1a6d2d18ed16e1ea75",
+      "e378de87a78b7d267296ddd8cd10114b31b6dce9cf7b74ddcfa9c3894bdb902b"
+    ],
+    "en/docs/questionnaires/classification/index.html": [
+      "b10f8c54e05193176d5c31898fd9bf2b854fb182a369326298e0bff13406fe1a",
+      "2be0b9e9ea73b98bb484687dc69283d298e7408445d6fb974cd492ced8b0e4bd"
+    ],
+    "en/docs/questionnaires/crossword/index.html": [
+      "b17d730a62a99a015f8b90300dadbed90adbefbfa837fcc73c2438c854e78a3f",
+      "8194d7c951fce5a7617b595f611ce46104eb86287571f2e040cb37b6d8d9bf04"
+    ],
+    "en/docs/questionnaires/index.html": [
+      "06396e1365fafe6c41521ae4f133fe0e331c7b05d992d7439b82f0c683c91c57",
+      "e8f790b3992ebf051808439651fb25e882b1e556f7727667a69e7e21bde663d3"
+    ],
+    "en/docs/questionnaires/matching/index.html": [
+      "55db51e20e73a725fc04ef5a6f98b0c2ec341ce861f5619a620107b82834faa8",
+      "1f95d5e647c11da68e8f6e5a9a9daf7029830b061a14919f65dc5cae30e221ee"
+    ],
+    "en/docs/questionnaires/memory/index.html": [
+      "cd7b09a18412ab5d2f9dec6584d34e33ec8cab269e7e630ea18dab99b4d8a4c7",
+      "d7843988cf5d6ba6ab5a2d9670be0a39f4101850e862613a6d6428384d73587a"
+    ],
+    "en/docs/questionnaires/ordering/index.html": [
+      "8ca84d472d8c6532bbd971297530e4c2b4aa82748c71fb2feac79da5a3e0d69f",
+      "2e2318f2a1e1c66e573c86df92e4184b2a31d7f28f9da9dc69a3259c47464f3d"
+    ],
+    "en/docs/questionnaires/rosco/index.html": [
+      "9cccb8aaf18d5fe0ec02c274c52a2768dccc2acbb79f7cb4c5db735cb40098a9",
+      "557be048875e013d6e921e9f6089f8041614cdf43c47ef890a35b33214b09479"
+    ],
+    "en/docs/questionnaires/standard/index.html": [
+      "4ea60f99fd3501da8cb55885eeafca6ca13e7887d799cf58deee6e1eb9757c1b",
+      "7942fd14a04681a838902fcc02c84a1dc55eb43331d058b109e77d90391c2041"
+    ],
+    "en/docs/questionnaires/true-false/index.html": [
+      "cee9cc4cd23b8869db21883185ee2cf8f02934d32c52424de67e5c86b2a4e097",
+      "9b184861891e71b8a805d6fb549bd7b78f5f1b595c014cdfec84be10f084ff16"
+    ],
+    "en/docs/questionnaires/word-search/index.html": [
+      "65c592d1b5b372f4a26010590485d2150099bcd221351cd5f853d4f969e4b6c3",
+      "02d671671552cb6206e86aa5ec59514a67eab3c9b28139dfed90d57317009bd0"
+    ],
+    "en/docs/studio/index.html": [
+      "0631fc43ec49e8a1fc2bfd721fb615ffd6d7aa6108b1d5b62b737f0b8aca063f",
+      "114bba9d1997e6659cd5692ac031ec3af78df3ef0132ccf90dadbf4df7c37a73"
+    ],
+    "en/index.html": [
+      "a74647c76a6303b2f97af1a196e7f3e7f9bb0e0b1a0bffb70aa87956b24b34a3",
+      "b7a28f9fe7bda2a316166195dccadd1e5bc9a72e1a47c7d3e7fc5f8046359130"
+    ],
+    "en/offline-courses/index.html": [
+      "e64cf3a82d8b98627a84574e6f2435b8ef9a07b3cfe4f7181e30a853dc424f59",
+      "5fb5415034fcc440a2346053ae6c7b6bedd925184fc895afeb2ac999c69db2ba"
+    ],
+    "en/search-index.json": [
+      "6809c294b2940cb78d41ae67438713436e5da928f74b1127525328ab13ddebb0",
+      "be7051f362352b204f908e90ab0e8318099fac2de08294db2fd1cd4a0af14324"
+    ],
+    "en/skills/index.html": [
+      "c53aeea5e988014527dee1149b591ede46b289531cabdd1908b887e43f765ab9",
+      "3c80c869f8896e651b91d50df1c704912c08b541ffaebaebe7d4ad2b35e29bd5"
+    ],
+    "index.html": [
+      "23f51be10c743b87d8f04ab21182a45b4e7d06bc0e48f17e0975739e6e7248be",
+      "b9ad1ba3791cd0dd014dcb0e2ef07b8bcfb06c2de865849e9fc50a150813def3"
+    ],
+    "juegos-educativos-3d/index.html": [
+      "e9b0786261ec0f5ea2f90b3249a372cb239854ada2741e14e5ed8a7317592ba3",
+      "4b947dc1462e288d6b6cd9b125a6cd1909396344fea31e865b0bdbae958fb76f"
+    ],
+    "search-index.json": [
+      "5c7ac3a5cc8f5dd5235794af850a60bf02d038138e7b1290fe1b38483ef11f53",
+      "73e496a0dde759c32af030258b9bfcdebb1d14b34de4e6bb5143828c3071092c"
+    ],
+    "sitemap.xml": [
+      "7c012bf21b5288dc94b63c3e8d91a215197e3b27196f58fdc8ac3c712c6de907",
+      "da64274619beba0540cf7c21655761fa18e8f84d1794fc2aae4f34ab47c515e2"
+    ],
+    "skills/index.html": [
+      "7d47005322ddb197750e9ab6d6554ae09ffc83fc970d24d79884b45e23499f88",
+      "6ead63bbe1822a4520d5fbd970738cbd4b27fac09d7022c62fb90c66b94a5fe6"
+    ]
+  }
+}

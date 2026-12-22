@@ -1,8 +1,8 @@
 [build]
-  # One-time alpha.17 Git release. All unmarked pushes remain frozen.
+  # One-time alpha.17 releases. All unmarked pushes remain frozen.
   # Netlify interprets exit 0 as skip and exit 1 as build.
-  ignore = "git log -1 --format=%B | grep -Fxq P2LRN_NETLIFY_DEPLOY_ALPHA17_5890E1F && exit 1 || exit 0"
-  command = "if git log -1 --format=%B | grep -Fxq P2LRN_NETLIFY_DEPLOY_ALPHA17_5890E1F; then bash deploy/netlify/build-alpha17-release.sh; else node deploy/netlify/build-site.mjs; fi"
+  ignore = "git log -1 --format=%B | grep -Fxq -e P2LRN_NETLIFY_DEPLOY_ALPHA17_5890E1F -e P2LRN_NETLIFY_DEPLOY_ALPHA17_EDITORIAL_2212 && exit 1 || exit 0"
+  command = "if git log -1 --format=%B | grep -Fxq -e P2LRN_NETLIFY_DEPLOY_ALPHA17_5890E1F -e P2LRN_NETLIFY_DEPLOY_ALPHA17_EDITORIAL_2212; then bash deploy/netlify/build-alpha17-release.sh; else node deploy/netlify/build-site.mjs; fi"
   publish = ".netlify-cdn"
 
 [build.environment]
