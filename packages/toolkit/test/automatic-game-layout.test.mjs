@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createP2LRNStudioDocument} from '../web/studio/new-document.js';
 import {buildQuestionnaireGame,presentOrderingItems} from '../web/questionnaire-games-core.js';
@@ -65,4 +65,4 @@ test('ordering starts automatically shuffled, never pre-solved, and re-shuffles 
   assert.notDeepEqual(ids(next),ids(first));
   assert.notDeepEqual(ids(next),answer);
   assert.deepEqual(sequence.patch.order,answer);
-});\n
+});
