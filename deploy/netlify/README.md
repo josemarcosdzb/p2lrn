@@ -151,3 +151,33 @@ previous deploy for rollback, and then run
 Studio/Player checks. Restore the recorded previous deploy if a critical
 production check fails. Public reachability and a valid sitemap do not establish
 Google indexation or WCAG conformance.
+
+## Optional public website measurement (GA4)
+
+Website visit measurement is separate from the learner results handled by
+`@p2lrn/analytics`. The build adds the local consent controller to authored
+public documents only (`site-analytics.mjs`); it never modifies runtime/CDN
+HTML or adds Google scripts to Studio, Viewer, the learning analytics UI or
+contact forms. Search Console remains the source of search impressions and clicks.
+
+The GA4 standard property uses the public measurement ID `G-K8R3XRWJ85`.
+The browser controller records a choice for 180 days and loads the Google tag
+only after consent, with advertising disabled. Google Tag Manager's destination
+cookie setting is six months from the first visit (not the latest visit).
+The controller skips query/hash URLs and potentially sensitive referrers,
+clears analytics cookies on withdrawal, and sends only fixed public action
+names. `activity_generated` is emitted only after a user-triggered successful
+build; `activity_download_started` means a download was initiated, not completed.
+`studio_open_click` and `viewer_open_click` are link clicks, not verified opens.
+No course content, input values, file names or learner measurements are added
+by this website instrumentation. Visits with no permission or unsafe URL are
+intentionally outside the measurement.
+
+Before publishing, run the site compiler, `node --test deploy/netlify/test/*.test.mjs`,
+`node scripts/verify-site-security.mjs`, `node scripts/verify-site-bilingual.mjs`,
+`node scripts/verify-site-seo-a11y.mjs` and `node scripts/verify-site-analytics-browser.mjs`
+(using the same pinned Playwright and axe installation as the bilingual CI).
+The browser test intercepts all outbound requests; if a genuine Google tag
+script is provided in `P2LRN_GA4_TEST_TAG_FILE`, it also verifies the real cookie
+lifetimes and event requests without injecting fake traffic into Analytics.
+No npm release or automatic Netlify deployment is authorized by this change.

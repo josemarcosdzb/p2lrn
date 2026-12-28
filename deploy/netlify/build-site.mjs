@@ -9,6 +9,7 @@ import {STUDIO_RUNTIME_SHARED_FILES} from './studio-runtime-assets.mjs';
 import {reviseSiteBrowserAssets} from './browser-site-revision.mjs';
 import {authorizeOpaqueRuntimeBootstraps} from './runtime-bootstrap-csp.mjs';
 import {renderSiteFooter,getSiteFooterLinks} from './site-footer.mjs';
+import {renderSiteAnalytics,allowSiteAnalyticsHeaders} from './site-analytics.mjs';
 import {verifyPackageCorrespondingSource} from './corresponding-source.mjs';
 import {normalizeSeoAndAccessibility} from './site-seo-a11y.mjs';
 import {buildSocialImage} from './build-social-image.mjs';
@@ -485,8 +486,11 @@ for(const authoredPath of authoredHtmlFiles){
       html=html.replaceAll('#'+oldAnchor,'#'+newAnchor);
     }
   }
+  html=renderSiteAnalytics(html,destinationRoute);
   await writeFile(target,html,'utf8');
 }
+const analyticsHeadersPath=join(outputRoot,'_headers');
+await writeFile(analyticsHeadersPath,allowSiteAnalyticsHeaders(await readFile(analyticsHeadersPath,'utf8')),'utf8');
 // Netlify executes _redirects before netlify.toml. Make the hostname rule first.
 const routeRedirects=[
   'https://p2lrn.netlify.app/* https://p2lrn.org/:splat 301!',

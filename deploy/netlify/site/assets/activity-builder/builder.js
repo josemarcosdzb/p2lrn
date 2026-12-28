@@ -83,6 +83,7 @@ export function mountActivityBuilder(root,{copy,validate,build,render,focusPrevi
       await display(data);
       artifact={...data,draft:raw};fallback.hidden=true;
       say(isDirty()?copy.stale:copy.ready(checked.words.length));
+      if(focusErrors&&!isDirty())window.dispatchEvent(new Event('p2lrn:website-activity-generated'));
     }catch{fallback.hidden=false;say(copy.buildError);}
     finally{busy=false;sync();}
   }
@@ -117,6 +118,7 @@ export function mountActivityBuilder(root,{copy,validate,build,render,focusPrevi
       link.href=url;link.download=artifact.filename;
       root.append(link);link.click();link.remove();
       say(copy.downloading);
+      window.dispatchEvent(new Event('p2lrn:website-activity-download'));
     }catch{say(copy.downloadError);}
     finally{if(url)setTimeout(()=>URL.revokeObjectURL(url),30_000);}
   });
