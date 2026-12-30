@@ -136,6 +136,13 @@ jobs:
       - name: Install native SQL drivers
         working-directory: integration/lms
         run: npm install --ignore-scripts --no-audit --no-fund --no-save ../../packages/toolkit ../../packages/player
+      - name: Pin the ephemeral MySQL service authentication key
+        env:
+          MYSQL_SERVICE: ${{ job.services.mysql.id }}
+        run: |
+          docker exec "$MYSQL_SERVICE" cat /var/lib/mysql/public_key.pem > "$RUNNER_TEMP/mysql-public.pem"
+          openssl pkey -pubin -in "$RUNNER_TEMP/mysql-public.pem" -noout
+          echo "P2LRN_MYSQL_SERVER_PUBLIC_KEY_FILE=$RUNNER_TEMP/mysql-public.pem" >> "$GITHUB_ENV"
       - name: Run genuine MySQL and MariaDB storage, grades and restart checks
         run: |
           node --test integration/lms/lti-mysql-live.test.mjs

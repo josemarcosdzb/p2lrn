@@ -22,7 +22,7 @@ import {saveLatestDraft,loadLatestDraft,clearLatestDraft} from './runtime/browse
 import {exportOfflineAssignmentBundle, parseOfflineAssignmentResult} from './runtime/offline-assignment.js';
 import {latestManualReviewAnswers,createP2LRNManualReviewReport} from './runtime/manual-grading.js';
 
-export const P2LRN_STUDIO_VERSION='0.5.0-alpha.17';
+export const P2LRN_STUDIO_VERSION='0.5.0-alpha.18';
 
 const css=`
 :host{display:block;min-height:640px;font-family:Inter,system-ui,sans-serif;color:#111827}
@@ -76,7 +76,7 @@ function sanitizeHtml(text){
   // Active SCORM/H5P/HTML runtimes remain supported by isolated Player iframes.
   const doc=new DOMParser().parseFromString(String(text),'text/html');
   const tags=new Set([
-    'html','head','body','main','article','section','header','footer','nav','aside',
+    'html','head','title','body','main','article','section','header','footer','nav','aside',
     'h1','h2','h3','h4','h5','h6','p','div','span','br','hr','blockquote',
     'strong','b','em','i','u','s','del','ins','mark','small','sub','sup','pre','code',
     'ul','ol','li','dl','dt','dd','figure','figcaption','table','thead','tbody',
@@ -107,6 +107,8 @@ function sanitizeHtml(text){
     .forEach((node)=>node.remove());
   doc.querySelectorAll('*').forEach((node)=>{
     const tag=node.localName.toLowerCase();
+    // Keep head metadata as an element: head text leaks into the lesson on reparse.
+    if(tag==='title'&&node.parentElement!==doc.head){node.remove();return;}
     if(!tags.has(tag)){
       if(tag!=='html'&&tag!=='head'&&tag!=='body')
         node.replaceWith(doc.createTextNode(node.textContent??''));

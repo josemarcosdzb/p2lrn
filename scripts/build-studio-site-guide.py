@@ -8,6 +8,8 @@ ROOT=Path(__file__).resolve().parent.parent
 SITE=ROOT/'deploy/netlify/site'
 ASSETS=SITE/'assets/studio-guide'
 manifest=json.loads((ASSETS/'capture-manifest.json').read_text(encoding='utf-8'))
+if manifest.get('alpha17Refresh'):
+    raise SystemExit('Historical generator retired for alpha.17: maintain the current ES/EN practice guides and never reinsert historical video or UI captures.')
 screens={item['name']:item for item in manifest['screens']}
 for item in manifest['screens']:
     f=ASSETS/(item['name']+'.webp')

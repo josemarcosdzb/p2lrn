@@ -28,7 +28,7 @@ export function addStudioDropPair(section,{x=10,y=14,width=33,height=26}={}){
   const zone=element(section.ownerDocument,'div',{
     'data-p2lrn-dnd-zone':'zone-'+id,
     'data-p2lrn-dnd-accept':id,
-    role:'group','aria-label':'Zona de destino '+ordinal,
+    role:'group','aria-label':studioUiText('Zona de destino ',section.ownerDocument)+ordinal,
     style:{
       position:'absolute',left:percent(x),top:percent(y),
       width:percent(width),height:percent(height),minWidth:'28px',minHeight:'32px',
@@ -40,7 +40,7 @@ export function addStudioDropPair(section,{x=10,y=14,width=33,height=26}={}){
     },
   });
   zone.append(element(section.ownerDocument,'span',{
-    'data-p2lrn-dnd-label':'',text:'Destino '+ordinal,
+    'data-p2lrn-dnd-label':'',text:studioUiText('Destino ',section.ownerDocument)+ordinal,
   }));
   const item=element(section.ownerDocument,'span',{
     'data-p2lrn-dnd-item':id,
@@ -71,13 +71,13 @@ export function createStudioDropActivity(doc){
       borderRadius:'12px',backgroundColor:'#f8fafc',color:'#0f172a',
     },
   });
-  section.append(element(doc,'h3',{text:'Arrastra cada ficha a su lugar',
+  section.append(element(doc,'h3',{text:studioUiText('Arrastra cada ficha a su lugar',doc),
     style:{margin:'0 0 7px',fontSize:'21px',fontWeight:'700'}}));
-  section.append(element(doc,'p',{text:'Coloca las fichas en las zonas de destino. También puedes seleccionar una ficha y después su zona.',
+  section.append(element(doc,'p',{text:studioUiText('Coloca las fichas en las zonas de destino. También puedes seleccionar una ficha y después su zona.',doc),
     style:{margin:'0 0 12px',fontSize:'14px',color:'#334155'}}));
   const board=element(doc,'div',{
     'data-p2lrn-dnd-board':'',
-    role:'group','aria-label':'Escenario con zonas de destino',
+    role:'group','aria-label':studioUiText('Escenario con zonas de destino',doc),
     style:{
       position:'relative',isolation:'isolate',width:'100%',minHeight:'240px',
       aspectRatio:'16 / 9',boxSizing:'border-box',overflow:'hidden',
@@ -87,7 +87,7 @@ export function createStudioDropActivity(doc){
   });
   const tray=element(doc,'div',{
     'data-p2lrn-dnd-tray':'',
-    role:'list','aria-label':'Fichas para arrastrar',
+    role:'list','aria-label':studioUiText('Fichas para arrastrar',doc),
     style:{
       display:'flex',flexWrap:'wrap',gap:'10px',alignItems:'center',
       padding:'13px',marginTop:'12px',minHeight:'64px',
@@ -98,7 +98,7 @@ export function createStudioDropActivity(doc){
     'data-p2lrn-dnd-status':'',
     role:'status','aria-live':'polite',
     style:{minHeight:'1.4em',fontSize:'14px',color:'#1e3a8a',margin:'10px 0 0'},
-    text:'Selecciona una ficha y su zona, o arrástrala.',
+    text:studioUiText('Selecciona una ficha y su zona, o arrástrala.',doc),
   });
   section.append(board,tray,status);
   addStudioDropPair(section,{x:10,y:18,width:34,height:27});

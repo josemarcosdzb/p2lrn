@@ -56,7 +56,7 @@ export async function render(options){
   const clues=el('div',{class:'p2lrn-clues'});
   for(const [direction,title] of [['H','Horizontales'],['V','Verticales']]){
     const group=el('section',{class:'p2lrn-crossword-clue-group'});
-    group.append(el('h3',{},title));
+    group.append(el('h3',{},playerUiText(title)));
     const list=el('ol',{class:'p2lrn-crossword-clue-list'});
     for(const entry of entries.filter(item=>item.direction===direction).sort((a,b)=>a.number-b.number)){
       const li=el('li');

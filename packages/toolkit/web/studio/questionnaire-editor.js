@@ -216,7 +216,7 @@ function renderBlankEditor(box,question,commit,rerender,manual=false){
 
   question.blanks.forEach((blank,index)=>{
     const row=node('div','q-option-row q-blank-row');
-    const id=node('span','q-chip','Hueco '+(index+1));
+    const id=node('span','q-chip',studioUiText('Hueco')+' '+(index+1));
     const answers=textInput((question.solution.answers[blank.id]??[]).join(' | '),'respuesta | alternativa');answers.hidden=manual;answers.disabled=manual;
     answers.addEventListener('input',()=>{const distractors=fillBlankDistractors(question);question.solution.answers[blank.id]=answers.value.split('|').map((x)=>x.trim()).filter(Boolean);syncDragOptions(distractors);commit();});
     row.append(id,answers,guardedDelete(()=>{
@@ -428,7 +428,7 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
     const details=document.createElement('details');
     details.className='a3-activity-settings';
     const summary=document.createElement('summary');
-    summary.textContent='Enunciado y evaluación';
+    summary.textContent=studioUiText('Enunciado y evaluación');
     details.append(summary);
     const inner=node('div','a3-activity-settings-fields');
     const prompt=textAreaInput(question.prompt,'Instrucciones de montaje',2);
@@ -542,17 +542,17 @@ export function renderQuestionnaireVisualEditor(container,{model,activityId,payl
         const rosco=node('div','q-rosco-metadata');
         const current=question.roscoLetter??'';
         const letter=selectInput(current,[['','Asignación automática'],...[...ROSCO_LETTERS].map(ch=>[ch,ch])]);
-        letter.setAttribute('aria-label','Letra del rosco');
+        letter.setAttribute('aria-label',studioUiText('Letra del rosco'));
         const mode=selectInput(question.roscoMode??'starts',[
           ['starts','Empieza por la letra'],
           ['contains','Contiene la letra'],
         ]);
-        mode.setAttribute('aria-label','Tipo de pista del rosco');
+        mode.setAttribute('aria-label',studioUiText('Tipo de pista del rosco'));
         const preview=node('p','q-help');
         const refreshRoscoPreview=()=>{
           preview.textContent=question.roscoLetter
-            ?(question.roscoMode==='starts'?'Empieza por ':'Contiene la ')+question.roscoLetter+' — '+question.prompt
-            :'Letra automática: el Player la asignará según la respuesta.';
+            ?(question.roscoMode==='starts'?studioUiText('Empieza por '):studioUiText('Contiene la '))+question.roscoLetter+' — '+question.prompt
+            :studioUiText('Letra automática: el Player la asignará según la respuesta.');
         };
         const saveRosco=()=>{
           if(letter.value){question.roscoLetter=letter.value;question.roscoMode=mode.value;}

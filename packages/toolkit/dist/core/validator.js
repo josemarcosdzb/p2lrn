@@ -239,7 +239,7 @@ function validateRangeIntegrity(graph, manifest, archive) { const ext = extensio
     if (JSON.stringify(actual) !== JSON.stringify(chunks))
         throw new ValidationError(`range-integrity chunk digest mismatch: ${target}`);
 } }
-function validatePackageMembers(graph, archive) { const by = new Map(); for (const e of graph.entities) {
+function validatePackageMembers(graph, archive, nestedLimits) { const by = new Map(); for (const e of graph.entities) {
     if (e.type !== 'resource')
         continue;
     for (const rep of e.representations ?? []) {
@@ -251,7 +251,7 @@ function validatePackageMembers(graph, archive) { const by = new Map(); for (con
         }
     }
 } for (const [path, members] of by) {
-    const nested = ZipArchive.open(archive.read(path), { ...DEFAULT_ZIP_LIMITS, entries: 20000, compressionRatio: 500 });
+    const nested = ZipArchive.open(archive.read(path), nestedLimits);
     const names = new Set(nested.names());
     for (const m of members)
         if (!names.has(m))
@@ -329,8 +329,8 @@ function validateMultipartDescriptors(graph, manifest, archive) {
         }
     }
 }
-function nestedFiles(bytes, label) { let archive; try {
-    archive = ZipArchive.open(bytes, { ...DEFAULT_ZIP_LIMITS, entries: 20000, compressionRatio: 500 });
+function nestedFiles(bytes, label, nestedLimits) { let archive; try {
+    archive = ZipArchive.open(bytes, nestedLimits);
 }
 catch (e) {
     throw new ValidationError(`${label}: ${e instanceof Error ? e.message : String(e)}`);
@@ -359,7 +359,7 @@ function h5pDependencies(value, label) { if (value == null)
     throw new ValidationError(`H5P ${label}[${index}] requires integer majorVersion/minorVersion`); if (major < 0 || minor < 0)
     throw new ValidationError(`H5P ${label}[${index}] has negative majorVersion/minorVersion`); return [dep.machineName, major, minor]; }); }
 function tupleKey(x) { return `${x[0]}\0${x[1]}\0${x[2]}`; }
-function validateProfilePayloads(graph, archive) {
+function validateProfilePayloads(graph, archive, nestedLimits) {
     const checked = new Set();
     for (const e of graph.entities) {
         if (e.type !== 'resource')
@@ -397,7 +397,7 @@ function validateProfilePayloads(graph, archive) {
             if (checked.has(key))
                 continue;
             checked.add(key);
-            const { files } = nestedFiles(archive.read(l.path), `${profile} ${l.path}`), names = new Set(files.keys());
+            const { files } = nestedFiles(archive.read(l.path), `${profile} ${l.path}`, nestedLimits), names = new Set(files.keys());
             if (profile === PROFILE.h5p) {
                 if (!names.has('h5p.json') || !names.has('content/content.json'))
                     throw new ValidationError('H5P profile payload requires h5p.json and content/content.json');
@@ -488,7 +488,8 @@ function validateProfilePayloads(graph, archive) {
     }
 }
 export function validatePackageBytes(bytes, options = {}) {
-    const archive = ZipArchive.open(bytes);
+    const archive = ZipArchive.open(bytes, options.zipLimits ?? DEFAULT_ZIP_LIMITS);
+    const nestedLimits = options.nestedZipLimits ?? { ...DEFAULT_ZIP_LIMITS, entries: 20000, compressionRatio: 500 };
     const names = archive.names();
     if (names.filter((n) => n === 'META-INF/manifest.json').length !== 1)
         throw new ValidationError('package must contain exactly one META-INF/manifest.json');
@@ -543,7 +544,7 @@ export function validatePackageBytes(bytes, options = {}) {
     const entities = validateGraphSemantics(graph, manifest);
     validateProgression(graph, manifest);
     validateRangeIntegrity(graph, manifest, archive);
-    validatePackageMembers(graph, archive);
+    validatePackageMembers(graph, archive, nestedLimits);
     validateMultipartDescriptors(graph, manifest, archive);
     const transform = extensionValue(graph.extensions, 'org.p2lrn.transform');
     if (transform) {
@@ -555,7 +556,7 @@ export function validatePackageBytes(bytes, options = {}) {
         validateSchema(schemaId(manifest.format, 'transformation-report/0.4.0'), parseIJson(archive.read(reportPath), 'transformation report'), 'transformation report');
     }
     if (options.validateProfilePayloads)
-        validateProfilePayloads(graph, archive);
+        validateProfilePayloads(graph, archive, nestedLimits);
     const root = computeContentRoot(manifest);
     if (root !== manifest.integrity.contentRoot)
         throw new ValidationError(`contentRoot mismatch: expected ${root}, manifest has ${manifest.integrity.contentRoot}`);

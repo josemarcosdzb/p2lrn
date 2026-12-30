@@ -16,37 +16,6 @@
   color-scheme: light;
   container: activity / inline-size;
 }
-.p2lrn-q-header, .p2lrn-game-header {
-  position: relative;
-  display: grid;
-  align-content: center;
-  gap: .25rem;
-  min-height: 7rem;
-  padding: clamp(16px, 3cqi, 26px);
-  padding-inline-end: clamp(96px, 23cqi, 170px);
-  overflow: hidden;
-  border-radius: 17px;
-  color: white;
-  background: radial-gradient(ellipse at 100% 120%, #168394, transparent 52%),
-              linear-gradient(112deg, #132952, #254faa 85%);
-}
-.p2lrn-activity-art {
-  position: absolute;
-  inset-inline-end: 3%;
-  top: 50%;
-  transform: translateY(-50%) rotate(-7deg);
-  width: clamp(72px, 18%, 120px);
-  pointer-events: none;
-}
-.p2lrn-q-header h2, .p2lrn-game-header h2 {
-  margin: 0;
-  font-size: clamp(1.3rem, 3.6cqi, 1.75rem);
-  line-height: 1.22;
-  letter-spacing: -.025em;
-  text-wrap: balance;
-}
-.p2lrn-q-description, .p2lrn-game-header .p2lrn-game-description { margin: 0; color: #e0edff; font-size: .95rem; }
-.p2lrn-game-kicker { margin: 0; color: #9af4e3; font-size: .78rem; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
 .p2lrn-q-timer, .p2lrn-game-timer {
   justify-self: start;
   margin: .25rem 0 0;
@@ -108,10 +77,6 @@
     filter: brightness(.96);
   }
   .p2lrn-q-option:has(input:enabled):hover { border-color: #668bc5; }
-}
-@container activity (max-width: 310px) {
-  .p2lrn-activity-art { display: none; }
-  .p2lrn-q-header, .p2lrn-game-header { padding-inline-end: 1rem; }
 }
 .p2lrn-q-progress {
   display: flex;

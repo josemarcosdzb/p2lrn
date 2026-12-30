@@ -1,6 +1,27 @@
 // Player/interactive renderer UI labels, reviewed for both site languages.
 // This is used only at the call site of generated UI, never on course content.
 const EN={
+  "Arrastra una pieza o tócala y luego toca su destino. Con una pieza en mano, usa la rueda para ajustar la profundidad y Mayús para afinar. Esc la suelta.": "Drag a piece or tap it and then tap its target. While holding a piece, use the wheel to adjust depth and Shift for finer control. Press Esc to release.",
+  "Fichas para arrastrar": "Draggable cards",
+  "Selecciona una ficha y su zona, o arrástrala.": "Select a card and its target, or drag it.",
+  "Actividad reiniciada. Arrastra una ficha hasta su zona.": "Activity restarted. Drag a card to its target.",
+  "Zona": "Area",
+  "Reiniciar actividad": "Restart activity",
+  "Suelta la ficha dentro de una zona.": "Drop the card inside a target area.",
+  "Ficha: ": "Card: ",
+  ". Pulsa para colocar una ficha.": ". Select to place a card.",
+  "Zona de destino": "Target area",
+  " fichas colocadas.": " cards placed.",
+  "Correcto: ": "Correct: ",
+  "Actividad completada. Todas las fichas están colocadas.": "Activity complete. All cards are placed.",
+  "Respuesta correcta: ": "Correct answer: ",
+  "No corresponde a esa zona. Prueba otra vez.": "That is not the correct target. Try again.",
+  ". Elige su destino.": ". Choose its target.",
+  "Ficha seleccionada: ": "Card selected: ",
+  "Imagen": "Image",
+  "Formato Core": "Core format",
+  "Verticales": "Down",
+  "Horizontales": "Across",
   "Sopa completada. Actividad enviada.": "Word search complete. Activity submitted.",
   "Ensamblar": "Assembly",
   "Señala o toca una pieza para leer su nombre.": "Point to or tap a piece to read its name.",
@@ -417,4 +438,4 @@ export function playerDiagnosticText(value,doc=globalThis.document){
     return prefix+'There are more challenges ('+match[1]+') than available distinct letters ('+match[2]+').';
   return source;
 }
-export const PLAYER_UI_TRANSLATIONS=251;
+export const PLAYER_UI_TRANSLATIONS=Object.keys(EN).length;

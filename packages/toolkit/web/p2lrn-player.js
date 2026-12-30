@@ -28,8 +28,8 @@ import {configureRuntimeHost, getRuntimeHostConfig} from './runtime-host-config.
 import {canonicalIdentifier, canonicalizeIdentifiers, identifierIs, parseP2LRNUntrustedJson} from './identifiers.js';
 import {PROGRESSION_PROFILE, createProgressionModel, normalizeProgressionState, progressionContext, progressionEnabled, progressionRule, updateProgressionState, validateProgressionGraph} from './progression-core.js';
 
-export const P2LRN_WEB_SDK_VERSION = '0.5.0-alpha.17';
-export const P2LRN_TOOLKIT_VERSION = '0.5.0-alpha.17';
+export const P2LRN_WEB_SDK_VERSION = '0.5.0-alpha.18';
+export const P2LRN_TOOLKIT_VERSION = '0.5.0-alpha.18';
 export const P2LRN_CORE_VERSION = '0.4.0';
 
 export const DEFAULT_LIMITS = Object.freeze({
@@ -869,7 +869,7 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     const shell = this.#base();
     const head = document.createElement('div'); head.className = 'p2lrn-head';
     const strong = document.createElement('strong'); strong.textContent = 'P2LRN';
-    const status = document.createElement('span'); status.className = 'p2lrn-status'; status.textContent = 'Verificando paquete…';
+    const status = document.createElement('span'); status.className = 'p2lrn-status'; status.textContent = playerUiText('Verificando paquete…');
     head.append(strong, status);
     const stage = document.createElement('div'); stage.className = 'p2lrn-stage';
     const message=document.createElement('div');message.className='p2lrn-message p2lrn-loading-message';
@@ -914,7 +914,7 @@ export class P2LRNPlayerElement extends HTMLElementBase {
     const integrityLabel = pkg.verification?.mode === 'lazy' ? playerUiText('Manifest/grafo verificados · payload bajo demanda') : playerUiText('Integridad válida');
     const transportLabel = pkg.verification?.transport === 'range' ? ' · HTTP Range' : '';
     const zip64Label = pkg.verification?.zip64 ? ' · ZIP64' : '';
-    status.textContent = `${integrityLabel} · Formato Core ${pkg.manifest.formatVersion} · Player ${P2LRN_WEB_SDK_VERSION}${transportLabel}${zip64Label}`;
+    status.textContent = `${integrityLabel} · ${playerUiText('Formato Core')} ${pkg.manifest.formatVersion} · Player ${P2LRN_WEB_SDK_VERSION}${transportLabel}${zip64Label}`;
     const headActions=document.createElement('div');headActions.className='p2lrn-head-actions';
     head.append(identity,status,headActions);shell.append(head);
     this.#addFullscreenControl(headActions);

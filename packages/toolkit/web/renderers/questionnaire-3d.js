@@ -852,8 +852,6 @@ export async function render(options) {
     controls.querySelectorAll('.p2lrn-3d-trial').forEach((node)=>node.remove());
     const trial=game.data.trials[trialIndex];
     const assembly=trial.type==='assembly-3d';
-    const names={'ordering-3d':'Ordenar','matching-3d':'Relacionar','classification-3d':'Clasificar','assembly-3d':'Ensamblar'};
-    shell.querySelector('.p2lrn-game-kicker').textContent=playerUiText(names[trial.type])+' · 3D';
     readHint.hidden=!assembly&&!stage.classList.contains('is-entered')&&!matchMedia('(hover:none) and (pointer:coarse)').matches;
     scene.setAssemblyMode?.(assembly);
     // The joystick is a touch-only aid in ALL four 3D modes. Desktop uses
@@ -885,7 +883,7 @@ export async function render(options) {
       'ordering-3d':'Haz clic en una pieza y después en el pedestal numerado, o arrastra la pieza hasta él.',
       'matching-3d':'Haz clic en una pieza azul y luego en su pareja morada para enlazarlas, o arrastra la cuerda.',
       'classification-3d':'Haz clic en una pieza y después en su categoría, o arrastra la pieza hasta la zona correcta.',
-      'assembly-3d':'Todas las piezas empiezan desordenadas; arrástralas desde su zona de salida hasta los destinos correctos.',
+      'assembly-3d':'Arrastra una pieza o tócala y luego toca su destino. Con una pieza en mano, usa la rueda para ajustar la profundidad y Mayús para afinar. Esc la suelta.',
     };
     setText(directions,playerUiText(instructions[trial.type]));
     currentInteraction=controller.interact;

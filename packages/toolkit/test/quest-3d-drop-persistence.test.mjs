@@ -173,3 +173,21 @@ test('classification click on empty ground releases only the carried item withou
     assert.equal(c.patches.length,0);
   }finally{c.restore();}
 });
+
+test('ordering and classification recover buried saves and constrain released boxes',()=>{
+  for(const [build,trial,prefix,storage] of [
+    [buildOrderingControls,orderTrial,'order','3d:ordering:order-retain:free-positions'],
+    [buildClassificationControls,classificationTrial,'classify','3d:classification:class-retain:free-positions'],
+  ]){
+    const state=new Map([[storage,{a:[2,-0.4,4]}]]);
+    const ctx=setup(build,trial,{state});
+    try{
+      assert.deepEqual(ctx.positions.get(prefix+':a'),[2,0.56,4]);
+      const meta={kind:prefix==='order'?'ordering-object':'classification-object',id:'a'};
+      ctx.controller.drag(meta,'start',{position:[2,0.56,4]});
+      ctx.controller.drag(meta,'end',{position:[3,-0.2,5],target:null});
+      assert.deepEqual(ctx.positions.get(prefix+':a'),[3,0.56,5]);
+      assert.deepEqual(state.get(storage).a,[3,0.56,5]);
+    }finally{ctx.restore();}
+  }
+});

@@ -1,8 +1,14 @@
+import {playerUiText} from './ui-i18n.js';
+
 // Trusted interactive runtime injected only into a strictly sanitized,
 // script-nonce-only, opaque-origin Player iframe for Studio drop-zone lessons.
 // The package never supplies executable JavaScript or runtime URLs.
-export function bootStudioDropActivities(){
+export function bootStudioDropActivities(translations){
   'use strict';
+  // This code executes in an opaque sandbox. Only the trusted bootstrap
+  // carries the host UI language; authored HTML and labels remain untouched.
+  const english=document.currentScript?.dataset.p2lrnUiLanguage==='en';
+  const ui=key=>english&&Object.hasOwn(translations??{},key)?translations[key]:key;
   const activities=[...document.querySelectorAll('[data-p2lrn-dnd="1"]')];
   for(const activity of activities){
     const tray=activity.querySelector('[data-p2lrn-dnd-tray]');
@@ -54,24 +60,30 @@ export function bootStudioDropActivities(){
     }]));
     let selected=null,pointer=null;
     const announce=(text)=>{status.textContent=text;};
+    const initialStatus='Selecciona una ficha y su zona, o arrástrala.';
+    if([initialStatus,translations?.[initialStatus]].includes(status.textContent?.trim()))
+      announce(ui(initialStatus));
+    const trayLabel='Fichas para arrastrar';
+    if([trayLabel,translations?.[trayLabel]].includes(tray.getAttribute('aria-label')))
+      tray.setAttribute('aria-label',ui(trayLabel));
     const tileName=item=>{
       const text=item?.querySelector('[data-p2lrn-dnd-text]')?.textContent?.trim()
         ||[...(item?.childNodes??[])].filter(node=>node.nodeType===3)
           .map(node=>node.textContent||'').join('').trim();
       const alt=item?.querySelector('[data-p2lrn-dnd-item-image]')?.getAttribute('alt')?.trim();
-      return text||alt||'Imagen';
+      return text||alt||ui('Imagen');
     };
     const select=(item)=>{
       selected=item&&!placed.has(item.dataset.p2lrnDndItem)?item:null;
       for(const source of items)source.style.outline=source===selected?'3px solid #1d4ed8':'';
-      if(selected)announce('Ficha seleccionada: '+tileName(selected)+'. Elige su destino.');
+      if(selected)announce(ui('Ficha seleccionada: ')+tileName(selected)+ui('. Elige su destino.'));
     };
     const place=(item,zone)=>{
       if(!item||!zone)return false;
       const id=item.dataset.p2lrnDndItem;
       if(placed.has(id))return true;
       if(zone.dataset.p2lrnDndAccept!==id){
-        announce('No corresponde a esa zona. Prueba otra vez.');
+        announce(ui('No corresponde a esa zona. Prueba otra vez.'));
         zone.style.borderColor='#b91c1c';return false;
       }
       if([...zone.querySelectorAll('[data-p2lrn-dnd-item]')].length)return false;
@@ -93,7 +105,7 @@ export function bootStudioDropActivities(){
       zone.style.border='2px solid #15803d';
       // Green border and status indicate success; no opaque rectangle over PNG alpha.
       zone.style.backgroundColor='transparent';
-      zone.setAttribute('aria-label','Respuesta correcta: '+tileName(item));
+      zone.setAttribute('aria-label',ui('Respuesta correcta: ')+tileName(item));
       if(concentric&&layerStack){
         // The teacher's image occupies a normalized full-board canvas, while
         // the editable drop target is just a small hit region on the real Earth.
@@ -127,8 +139,8 @@ export function bootStudioDropActivities(){
       }
       selected=null;
       const complete=placed.size===zones.length;
-      announce(complete?'Actividad completada. Todas las fichas están colocadas.':
-        'Correcto: '+placed.size+' de '+zones.length+' fichas colocadas.');
+      announce(complete?ui('Actividad completada. Todas las fichas están colocadas.'):
+        ui('Correcto: ')+placed.size+ui(' de ')+zones.length+ui(' fichas colocadas.'));
       if(complete)activity.dataset.p2lrnDndCompleted='true';
       return true;
     };
@@ -141,7 +153,7 @@ export function bootStudioDropActivities(){
         const label=zone.querySelector('[data-p2lrn-dnd-label]');
         if(label)label.hidden=true;
       }
-      zone.setAttribute('aria-label',(zone.querySelector('[data-p2lrn-dnd-label]')?.textContent||'Zona de destino')+'. Pulsa para colocar una ficha.');
+      zone.setAttribute('aria-label',(zone.querySelector('[data-p2lrn-dnd-label]')?.textContent||ui('Zona de destino'))+ui('. Pulsa para colocar una ficha.'));
       zone.addEventListener('dragover',event=>event.preventDefault());
       zone.addEventListener('drop',event=>{
         event.preventDefault();
@@ -156,7 +168,7 @@ export function bootStudioDropActivities(){
     for(const item of items){
       item.setAttribute('role','button');
       item.tabIndex=0;item.draggable=!pointerDragSupported;
-      item.setAttribute('aria-label','Ficha: '+tileName(item));
+      item.setAttribute('aria-label',ui('Ficha: ')+tileName(item));
       item.addEventListener('click',()=>select(item));
       item.addEventListener('keydown',event=>{
         if(event.key==='Enter'||event.key===' '){event.preventDefault();select(item);}
@@ -203,7 +215,7 @@ export function bootStudioDropActivities(){
           const hit=document.elementFromPoint(event.clientX,event.clientY);
           const zone=hit?.closest?.('[data-p2lrn-dnd-zone]');
           if(zone&&activity.contains(zone))place(item,zone);
-          else announce('Suelta la ficha dentro de una zona.');
+          else announce(ui('Suelta la ficha dentro de una zona.'));
           event.preventDefault();
         }
       };
@@ -211,7 +223,7 @@ export function bootStudioDropActivities(){
       item.addEventListener('pointercancel',finish);
     }
     const reset=document.createElement('button');
-    reset.type='button';reset.textContent='Reiniciar actividad';
+    reset.type='button';reset.textContent=ui('Reiniciar actividad');
     Object.assign(reset.style,{
       display:'inline-block',marginTop:'10px',padding:'8px 12px',
       background:'#fff',border:'1px solid #64748b',borderRadius:'7px',
@@ -237,16 +249,38 @@ export function bootStudioDropActivities(){
         if(label)label.hidden=false;
         zone.style.border='2px dashed #1d4ed8';
         zone.style.backgroundColor=zoneBackgrounds.get(zone)||'transparent';
-        zone.setAttribute('aria-label',zone.querySelector('[data-p2lrn-dnd-label]')?.textContent||'Zona');
+        zone.setAttribute('aria-label',zone.querySelector('[data-p2lrn-dnd-label]')?.textContent||ui('Zona'));
         if(concentric){
           zone.style.border='1px dashed #0c6599';
           const label=zone.querySelector('[data-p2lrn-dnd-label]');
           if(label)label.hidden=true;
         }
       }
-      announce('Actividad reiniciada. Arrastra una ficha hasta su zona.');
+      announce(ui('Actividad reiniciada. Arrastra una ficha hasta su zona.'));
     });
     status.after(reset);
   }
 }
-export const studioDropRuntimeSource='('+bootStudioDropActivities.toString()+')();';
+const dropUiKeys=[
+  "Imagen",
+  "Ficha seleccionada: ",
+  ". Elige su destino.",
+  "No corresponde a esa zona. Prueba otra vez.",
+  "Respuesta correcta: ",
+  "Actividad completada. Todas las fichas están colocadas.",
+  "Correcto: ",
+  " de ",
+  " fichas colocadas.",
+  "Zona de destino",
+  ". Pulsa para colocar una ficha.",
+  "Ficha: ",
+  "Suelta la ficha dentro de una zona.",
+  "Reiniciar actividad",
+  "Zona",
+  "Actividad reiniciada. Arrastra una ficha hasta su zona.",
+  "Selecciona una ficha y su zona, o arrástrala.",
+  "Fichas para arrastrar",
+];
+const englishDocument={documentElement:{lang:'en'}};
+const dropTranslations=Object.fromEntries(dropUiKeys.map(key=>[key,playerUiText(key,englishDocument)]));
+export const studioDropRuntimeSource='('+bootStudioDropActivities.toString()+')('+JSON.stringify(dropTranslations)+');';

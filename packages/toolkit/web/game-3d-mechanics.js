@@ -80,9 +80,11 @@ export function validLoose3DPosition(position){
 export function createLooseDropState({scene,runtime,storageKey,staging,objectId}){
   const stored=runtime.getGameState(storageKey,null);
   const loose=new Map();
+  // Ordering and classification use the same 1.12-unit box.
+  const grounded=([x,y,z])=>[x,Math.max(0.56,y),z];
   for(const [id] of staging){
     const saved=stored&&Object.hasOwn(stored,id)?stored[id]:null;
-    if(validLoose3DPosition(saved))loose.set(id,[...saved]);
+    if(validLoose3DPosition(saved))loose.set(id,grounded(saved));
   }
   const position=(id)=>loose.get(id)??staging.get(id)??null;
   const current=(id)=>{
@@ -94,7 +96,7 @@ export function createLooseDropState({scene,runtime,storageKey,staging,objectId}
     if(!staging.has(id))return false;
     const next=validLoose3DPosition(pose)?pose:current(id);
     if(!validLoose3DPosition(next))return false;
-    loose.set(id,[...next]);persist();return true;
+    loose.set(id,grounded(next));persist();return true;
   };
   const forget=(id)=>{
     loose.delete(id);persist();
@@ -109,6 +111,7 @@ export function createLooseDropState({scene,runtime,storageKey,staging,objectId}
     if(!drag||!validLoose3DPosition(pointer))return false;
     const next=pointer.map((value,index)=>value+drag.offset[index]);
     if(!validLoose3DPosition(next))return false;
+    next[1]=Math.max(0.56,next[1]);
     if(!scene.setTranslation(objectId(drag.id),next))return false;
     drag.last=[...next];
     return true;

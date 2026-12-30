@@ -135,3 +135,64 @@
   to = "/en/docs/connectors/ai/#connect-computer"
   status = 301
   force = true
+
+# Keep old immutable CDN URLs on their last verified production deploy.
+[[redirects]]
+  from = "/player/0.5.0-alpha.15/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/player/0.5.0-alpha.15/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/player/0.5.0-alpha.16/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/player/0.5.0-alpha.16/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/player/0.5.0-alpha.17/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/player/0.5.0-alpha.17/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/studio/0.5.0-alpha.15/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/studio/0.5.0-alpha.15/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/studio/0.5.0-alpha.16/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/studio/0.5.0-alpha.16/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/studio/0.5.0-alpha.17/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/studio/0.5.0-alpha.17/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/analytics/0.5.0-alpha.15/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/analytics/0.5.0-alpha.15/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/analytics/0.5.0-alpha.16/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/analytics/0.5.0-alpha.16/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/analytics/0.5.0-alpha.17/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/analytics/0.5.0-alpha.17/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/toolkit/0.5.0-alpha.15/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/toolkit/0.5.0-alpha.15/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/toolkit/0.5.0-alpha.16/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/toolkit/0.5.0-alpha.16/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/toolkit/0.5.0-alpha.17/*"
+  to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/toolkit/0.5.0-alpha.17/:splat"
+  status = 200

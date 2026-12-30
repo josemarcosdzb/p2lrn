@@ -51,7 +51,7 @@ const questionnaire = (title, questions, extra = {}) => ({
 });
 
 const payloads = {
-  standard: questionnaire('Questionnaire estándar', [
+  standard: questionnaire('Cuestionario estándar', [
     q('single', 'single-choice', 'Capital de Portugal', 1, {
       choices: [{id:'lisboa', text:'Lisboa'}, {id:'madrid', text:'Madrid'}],
       solution: {choiceIds:['lisboa']},
@@ -171,7 +171,7 @@ const payloads = {
 };
 
 const specs = [
-  {slug:'standard', title:'Questionnaire estándar', renderer:STANDARD_QUESTIONNAIRE_RENDERER, payload:payloads.standard},
+  {slug:'standard', title:'Cuestionario estándar', renderer:STANDARD_QUESTIONNAIRE_RENDERER, payload:payloads.standard},
   {slug:'memory', title:'Memoria', renderer:MEMORY_RENDERER, payload:payloads.pairs},
   {slug:'matching', title:'Emparejar', renderer:MATCHING_RENDERER, payload:payloads.pairs},
   {slug:'ordering', title:'Ordenar', renderer:ORDERING_RENDERER, payload:payloads.ordering},
@@ -192,7 +192,7 @@ const englishTitles = Object.freeze({
   'word-search':'Word search', crossword:'Crossword', rosco:'Word wheel', '3d':'3D activities',
 });
 const englishText = new Map([
-  ['Questionnaire estándar','Standard questionnaire'], ['Parejas inequívocas','Matching pairs'],
+  ['Cuestionario estándar','Standard questionnaire'], ['Parejas inequívocas','Matching pairs'],
   ['Ordenar secuencias','Put the steps in order'], ['Clasificación 2D','2D classification'],
   ['Verdadero o falso','True or false'], ['Respuestas textuales','Solar system word search'],
   ['Crucigrama conectado','Connected crossword'], ['Rosco de vocabulario','Vocabulary word wheel'],

@@ -17,6 +17,7 @@ import {STUDIO_RUNTIME_SHARED_FILES} from '../deploy/netlify/studio-runtime-asse
 const root=resolve(process.cwd());
 const siteRoot=join(root,'.netlify-cdn');
 const viewerPath=join(siteRoot,'demo','viewer.js');
+let viewerOverride=null;
 let APP_ORIGIN=null;
 let RUNTIME_ORIGIN=null;
 let COLLABORATION_ORIGIN=null;
@@ -51,6 +52,11 @@ async function serve(req,res){
       'Cache-Control':'no-store',
     };
     if(req.method==='OPTIONS'){res.writeHead(204,headers);res.end();return;}
+    if(file===viewerPath&&viewerOverride){
+      res.writeHead(200,{...headers,'Content-Length':String(viewerOverride.length)});
+      res.end(req.method==='HEAD'?undefined:viewerOverride);
+      return;
+    }
     const range=req.headers.range;
     if(range){
       const match=/^bytes=(\d+)-(\d*)$/u.exec(String(range));
@@ -1545,7 +1551,7 @@ async function verifyThreeMobileAndDesktopEntry(cdp){
     await cdp.send('Page.navigate',{url:APP_ORIGIN+'/demo/?src='+encodeURIComponent('/examples/game-ui-3d-mixed.p2lrn')});
     await waitForEval(cdp,"document.getElementById('demo-player')?.shadowRoot?.querySelectorAll('.p2lrn-nav button').length>0",'mobile 3D navigation',30000);
     const mobile=await evalTop(cdp,"(async()=>{\n  const player=document.getElementById('demo-player'),root=player?.shadowRoot;\n  const wait=async(predicate,label)=>{\n    for(let i=0;i<240;i++){\n      if(predicate())return;\n      await new Promise(resolve=>setTimeout(resolve,70));\n    }\n    throw new Error('Mobile 3D timeout: '+label);\n  };\n  const open=await (async()=>{\n    await wait(()=>[...root.querySelectorAll('.p2lrn-nav button')].some(b=>b.textContent.includes('Laboratorio 3D QA')),'navigation');\n    return [...root.querySelectorAll('.p2lrn-nav button')].find(b=>b.textContent.includes('Laboratorio 3D QA'));\n  })();\n  open.click();\n  await wait(()=>root.querySelector('.p2lrn-3d-joystick')&&root.querySelector('.p2lrn-3d-directions'),'scene');\n  const stage=root.querySelector('.p2lrn-3d-stage');\n  const canvas=stage.querySelector('canvas');\n  const stick=stage.querySelector('.p2lrn-3d-joystick');\n  const knob=stick?.querySelector('.p2lrn-3d-joystick-knob');\n  const fallback=root.querySelector('.p2lrn-3d-fallback');\n  if(fallback)throw new Error('WebGL fell back while testing the mobile 3D scene');\n  if(getComputedStyle(stick).display==='none')throw new Error('Joystick is hidden on touch screen');\n  if(getComputedStyle(canvas).touchAction!=='none')throw new Error('Touch input is intercepted by page scrolling');\n  const alt=root.querySelector('.p2lrn-3d-alternative');\n  if(alt?.localName!=='details'||alt.open||!alt.querySelector('summary')?.checkVisibility()||alt.querySelector('.p2lrn-3d-accessible button, .p2lrn-3d-accessible select')?.checkVisibility())throw new Error('Accessible 3D controls must be discoverable but collapsed until requested');\n  const initialInstruction=root.querySelector('.p2lrn-3d-directions').textContent;\n  if(!initialInstruction.includes('pedestal'))throw new Error('Missing ordering scene instruction');\n  const rect=stick.getBoundingClientRect();\n  const x=rect.left+rect.width/2,y=rect.top+rect.height/2;\n  const dispatch=(name,px,py)=>stick.dispatchEvent(new PointerEvent(name,{\n    bubbles:true,cancelable:true,pointerId:83,pointerType:'touch',button:0,\n    buttons:name==='pointerup'?0:1,clientX:px,clientY:py,\n  }));\n  dispatch('pointerdown',x,y);\n  dispatch('pointermove',x,y-44);\n  const activeKnob=knob.style.transform;\n  if(!activeKnob.includes('translate3d')||activeKnob==='translate3d(0,0,0)')\n    throw new Error('Touch joystick did not track thumb position');\n  dispatch('pointerup',x,y-44);\n  const neutral=new DOMMatrix(getComputedStyle(knob).transform);\n  if(Math.hypot(neutral.m41,neutral.m42)>0.5)\n    throw new Error('Touch joystick did not return to neutral: '+knob.style.transform);\n  const next=()=>[...root.querySelectorAll('.p2lrn-3d-trial .p2lrn-game-actions button')]\n    .find(button=>button.textContent==='Siguiente');\n  next().click();\n  await wait(()=>root.querySelector('.p2lrn-3d-directions')?.textContent.includes('azul'),'matching instruction');\n  next().click();\n  await wait(()=>root.querySelector('.p2lrn-3d-directions')?.textContent.includes('categoría'),'classification instruction');\n  return {\n    mobileViewport:innerWidth,stageWidth:stage.getBoundingClientRect().width,\n    joystickVisible:true,joystickMovesAndResets:true,touchAction:'none',\n    accessibleControlsInitiallyCollapsed:true,gameInstructions:['ordering','matching','classification'],\n    noMoveButtons:root.querySelectorAll('.p2lrn-3d-move-pad button').length===0,\n  };\n})()");
-    invariant(mobile.joystickVisible&&mobile.joystickMovesAndResets&&mobile.oldControlsVisuallyHidden&&mobile.noMoveButtons,'Mobile 3D QA failed: '+JSON.stringify(mobile));
+    invariant(mobile.joystickVisible&&mobile.joystickMovesAndResets&&mobile.accessibleControlsInitiallyCollapsed&&mobile.noMoveButtons,'Mobile 3D QA failed: '+JSON.stringify(mobile));
     const screenshot=await captureElementVisualEvidence(cdp,'quest-3d-mobile-390px',"document.getElementById('demo-player')",{maxHeight:1400});
     await cdp.send('Emulation.setTouchEmulationEnabled',{enabled:false});
     await cdp.send('Emulation.setDeviceMetricsOverride',{width:1500,height:950,deviceScaleFactor:1,mobile:false});
@@ -1592,7 +1598,7 @@ async function verifyGameLayout(cdp,kind){
       overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth};
   }
   const base=await evalTop(cdp,'('+baseScenario.toString()+')()');
-  invariant(base.version.includes('Formato Core')&&base.version.includes('Player '),kind+': missing explicit runtime version');
+  invariant((/Formato Core|Core format/.test(base.version))&&base.version.includes('Player '),kind+': missing explicit runtime version');
   invariant(base.board<=base.stage+2&&base.overflow<=2,kind+': horizontal overflow '+JSON.stringify(base));
   let behavior;
   if(kind==='crossword'){
@@ -2509,16 +2515,20 @@ async function browserStudioDropKeyboardScenario(){
   }finally{controls?.dispose();host.remove();}
 }
 async function browserStudioHeadingScenario(){
-  const heading=document.querySelector('h1.studio-title');
+  // A lesson with an authored H1 keeps its metadata in a separate div.
+  // Verify the actual heading and focus the independent metadata editor.
+  const title=document.querySelector('.studio-title');
+  const sheet=title?.closest('.studio-sheet');
+  const heading=sheet?.querySelector('.studio-wysiwyg h1')??sheet?.querySelector('h1.studio-title');
   // Open the ACTUAL ancestor of this title. Other lesson inspectors can also
   // have disclosures, so a global query may open the wrong one.
-  const disclosure=heading?.closest('details');
+  const disclosure=title?.closest('details');
   if(disclosure&&!disclosure.open)disclosure.open=true;
   // A closed details element is not rendered. Let Chrome reflow the now
   // visible editor before asserting focus and its computed outline.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const field=heading?.querySelector('.studio-title-field');
-  if(!heading||!field)return {ok:false};
+  const field=title?.querySelector('.studio-title-field');
+  if(!heading||!field||!heading.textContent.trim()||sheet.querySelectorAll('h1').length!==1)return {ok:false};
   field.focus();
   await new Promise(resolve=>requestAnimationFrame(resolve));
   const styles=getComputedStyle(field);
@@ -2628,7 +2638,8 @@ try{
   const localViewer=builtViewer.replace(/const RUNTIME_ORIGINS=Object\.freeze\(\[[\s\S]*?\]\);/u,
     `const RUNTIME_ORIGINS=Object.freeze(['${RUNTIME_ORIGIN}','${APP_ORIGIN}']);`);
   invariant(localViewer!==builtViewer,'Could not patch built viewer runtime origins for local-only verification.');
-  await writeFile(viewerPath,localViewer,'utf8');
+  // Keep loopback-only QA origins out of the built site.
+  viewerOverride=Buffer.from(localViewer,'utf8');
 
 
   const quest3dMode=process.env.P2LRN_QUEST3D_ONLY==='1';

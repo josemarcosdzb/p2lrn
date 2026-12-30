@@ -1,6 +1,7 @@
 // Checks media indexing from real bilingual site HTML, without shipping a
 // separate crawl/indexing implementation or inventing video publication dates.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {cp,mkdir,readFile,rm,stat,writeFile,readdir} from 'node:fs/promises';
 import {join,resolve,relative,basename,dirname} from 'node:path';
 import {normalizeSeoAndAccessibility,routeOf} from '../deploy/netlify/site-seo-a11y.mjs';
@@ -16,6 +17,22 @@ const report={source:'Actual static ES/EN pages, copied to an ephemeral compile 
 try{
   // A committed static sitemap is a dangerous stale alternative to the
   // production-generated index (especially for images and videos).
+  const guideManifest=JSON.parse(await readFile(join(sourceRoot,'assets/studio-guide/capture-manifest.json'),'utf8'));
+  const currentGuide=guideManifest.alpha17Refresh;
+  assert.equal(currentGuide.runtimeVersion,'0.5.0-alpha.17','Current complementary screenshots must state the candidate runtime');
+  assert.equal(new Set(currentGuide.screens.map(s=>s.name)).size,currentGuide.screens.length,'Duplicate refreshed screenshot path');
+  for(const entry of currentGuide.screens){
+    assert.match(entry.name,/^[a-z0-9._-]+$/i,'Invalid capture filename');
+    const data=await readFile(join(sourceRoot,'assets/studio-guide',entry.name));
+    assert.equal(data.length,entry.bytes,'Capture size mismatch: '+entry.name);
+    assert.equal(createHash('sha256').update(data).digest('hex'),entry.publicationSha256,'Capture digest mismatch: '+entry.name);
+  }
+  report.checks.push({complementaryImages:currentGuide.screens.length,integrity:'verified',scope:'hash and size, not visual certification'});
+  const social=currentGuide.socialEnglish;
+  for(const [name,digest] of [[social.source,social.sourceSha256],[social.convertedSource,social.convertedSha256]]){
+    assert.match(name,/^[a-z0-9._-]+$/i,'Invalid social source filename');
+    assert.equal(createHash('sha256').update(await readFile(join(sourceRoot,'assets/studio-guide',name))).digest('hex'),digest,'Social source digest mismatch: '+name);
+  }
   const staleSourceSitemap=await stat(join(sourceRoot,'sitemap.xml')).then(()=>true).catch(()=>false);
   assert.equal(staleSourceSitemap,false,'Remove obsolete source sitemap; only the production compiler creates it');
   await rm(staging,{recursive:true,force:true});
@@ -66,6 +83,8 @@ try{
   for(const page of routes){
     const route=new URL(page.url).pathname;
     const html=await readFile(join(staging,...route.split('/').filter(Boolean),'index.html'),'utf8');
+    for(const archived of guideManifest.historicalUnreferencedMedia.paths)
+      assert.ok(!html.includes('/'+archived),'Historical media referenced as current: '+route+' '+archived);
     const pageMain=html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1]??html;
     const structured=[...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)]
       .flatMap(match=>{const payload=JSON.parse(match[1]);return Array.isArray(payload)?payload:payload['@graph']??[payload];})

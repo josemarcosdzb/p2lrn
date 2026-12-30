@@ -202,11 +202,22 @@ try{
        // item and C for the second; this is informational, not official scoring.
        const expected=item.name.includes('second-item')?'C':'B';
        await qti.locator('input[type="radio"][value="'+expected+'"]').check({timeout:9000});
+       // The log can be collapsed. Verify the event from this submission
+       // directly and check the log independently of its visual state.
+       await player.evaluate(element=>{
+         element.addEventListener('p2lrn:complete',event=>{
+           const detail=event.detail;
+           window.__qtiCompletion=detail.event?.payload??detail;
+         },{once:true});
+       });
        await qti.getByRole('button',{name:'Enviar respuestas'}).click({timeout:9000});
-       await page.waitForFunction(()=>document.querySelector('[data-event-log]')?.textContent?.includes('p2lrn:complete'),null,{timeout:11000});
-       const eventLog=await page.locator('[data-event-log]').innerText();
-       assert(eventLog.includes('"simpleMatchCorrect": true')||eventLog.includes('"simpleMatchCorrect":true'),
-         'QTI correct-response feedback did not match the example fixture');
+       await page.waitForFunction(()=>window.__qtiCompletion&&
+         document.querySelector('[data-event-log]')?.textContent?.includes('p2lrn:complete'),null,{timeout:11000});
+       const payload=await page.evaluate(()=>window.__qtiCompletion);
+       assert.equal(payload.runtime,'qti');
+       assert.equal(payload.responses.RESPONSE,expected);
+       assert.equal(payload.authoritative,false);
+       assert.equal(payload.simpleMatchCorrect,true,'QTI correct-response feedback did not match the example fixture');
        interaction={attempted:true,verified:true,kind:'answer-and-complete',authoritative:false};
      }else if(item.kind==='h5p'){
        const widget=content.locator('.h5p-content,.h5p-container,.h5p-question,.h5p-interactive-video,video,canvas');
@@ -296,8 +307,22 @@ try{
      assert.ok(controls>0,'Crossword is visible but lacks interactive controls');
    }
    if(item.button){
-    await player.frameLocator(item.frame).getByRole('button',{name:item.button}).click({timeout:10000});
+    const action=player.frameLocator(item.frame).getByRole('button',{name:item.button});
+    await action.scrollIntoViewIfNeeded({timeout:10000});
+    // The viewer scrolls the outer document after startup. Waiting for the
+    // button inside the iframe alone does not stabilize its page coordinates.
+    let previous=null,stable=0;
+    for(let i=0;i<50&&stable<5;i++){
+      await page.waitForTimeout(100);
+      const box=await action.boundingBox();
+      stable=box&&previous&&Math.abs(box.y-previous.y)<0.5&&Math.abs(box.x-previous.x)<0.5?stable+1:0;
+      previous=box;
+    }
+    assert.equal(stable,5,'SCORM button did not settle in the outer viewport');
+    await action.click({timeout:10000});
     await findVisibleText(content,{marker:item.after,minimumText:20});
+    assert.ok(await action.isDisabled(),'SCORM completion must disable the submit button');
+    interaction={attempted:true,verified:true,kind:'scorm-complete'};
    }
    const violations=errors.filter(error=>/content security policy|not allowed to load local resource|refused to execute|refused to load/i.test(error));
    if(violations.length)

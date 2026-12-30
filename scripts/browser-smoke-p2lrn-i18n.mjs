@@ -219,15 +219,16 @@ async function editorialDocsChrome(language){
   const studioResponse=await page.goto(base+guide,{waitUntil:'domcontentloaded'});
   assert.equal(studioResponse?.status(),200,'Studio guide unavailable: '+language);
   const advice=page.locator('#studio-doc-informacion-adicional');
-  assert.equal(await advice.locator('section.doc-section > h3').count(),9,
-    'Studio guide must preserve nine clearly visible authoring topics');
+  assert.equal(await page.locator('#capturas-estudio .studio-guide-step-copy > h3:visible').count(),en?10:9,
+    'Studio guide must preserve all visible authoring steps, including the independent English export step');
   assert.equal(await page.locator('details.studio-doc-appendix').count(),0,
     'Teacher guidance must not remain hidden in a technical accordion');
-  const first=advice.locator('#studio-apendice-1');
+  const first=advice.locator('#studio-apendice-7');
+  for(const id of [7,8,9])assert.ok(await advice.locator('#studio-apendice-'+id).isVisible());
   await first.scrollIntoViewIfNeeded();
   assert.equal(await first.isVisible(),true,'First teacher topic is not visible');
   await page.screenshot({path:join(evidence,'editorial-'+language+'-studio-guidance.png')});
-  await advice.locator('a[href="'+developers+'"]').click();
+  await page.locator('article.doc-content a[href="'+developers+'"]').click();
   await page.waitForURL(base+developers);
   assert.ok(await page.locator('h1').first().isVisible(),
     'The independent developer documentation did not open');
@@ -235,18 +236,18 @@ async function editorialDocsChrome(language){
   const galleryResponse=await page.goto(base+gallery,{waitUntil:'domcontentloaded'});
   assert.equal(galleryResponse?.status(),200,'3D authoring guide unavailable');
   const area=page.locator('#ejemplos-reales-3d');
-  assert.equal(await area.locator('img[src^="/assets/activity-examples/1"]').count(),4,
+  assert.equal(await area.locator('img[src^="/assets/activity-examples/alpha17-player-"]').count(),4,
     'Expected four real 3D opening-screen images');
   const label=en?'Opening screen only:':'Pantalla inicial del juego:';
   assert.equal(await area.locator('figcaption').filter({hasText:label}).count(),4,
     'All 3D entry images must explicitly disclaim completion');
   const first3D=area.locator('figcaption').filter({hasText:label}).first();
-  const openingImage=area.locator('#juego-3d-ordenar .p2lrn-example-shot img').first();
+  const openingImage=area.locator('#juego-3d-ordenar img[src*="alpha17-player-"]').first();
   await openingImage.scrollIntoViewIfNeeded();
   // A lazy-loaded image can have a visible <img> box with zero real pixels.
   // Never submit a blank screenshot as visual proof.
   await page.waitForFunction(()=>{
-    const image=document.querySelector('#juego-3d-ordenar .p2lrn-example-shot img');
+    const image=document.querySelector('#juego-3d-ordenar img[src*="alpha17-player-"]');
     return image?.complete&&image.naturalWidth>100&&image.naturalHeight>100;
   },null,{timeout:12000});
   await first3D.scrollIntoViewIfNeeded();
@@ -255,7 +256,7 @@ async function editorialDocsChrome(language){
   const landingResponse=await page.goto(base+commercial,{waitUntil:'domcontentloaded'});
   assert.equal(landingResponse?.status(),200,'Commercial Studio page unavailable');
   const sourceText=en?'local Studio installation':'instalación local de Studio';
-  const note=page.locator('p.studio-guide-warning').filter({hasText:sourceText}).first();
+  const note=page.locator('.landing-visual figcaption').filter({hasText:sourceText}).first();
   await note.scrollIntoViewIfNeeded();
   assert.equal(await note.isVisible(),true,'Source of real Studio captures is not explained');
   await page.screenshot({path:join(evidence,'editorial-'+language+'-studio-provenance.png')});
@@ -324,7 +325,7 @@ async function standardQuiz(language){
     const {renderQuestionnaire}=await import('/toolkit-web/questionnaire-runtime.js');
     const payload={
       schema:'https://p2lrn.org/schema/native-questionnaire/0.4.0',
-      version:'0.4.0',title:'Mi cuestionario privado',
+      version:'0.4.0',title:'Mi cuestionario privado',description:'Metadatos del curso',
       grading:{mode:'embedded-key'},presentation:{questionMode:'one-at-a-time',showFeedback:'after-submit'},
       attemptPolicy:{maxAttempts:2},
       questions:[
@@ -336,7 +337,9 @@ async function standardQuiz(language){
     };
     window.quiz=await renderQuestionnaire(document.getElementById('test-root'),payload);
   });
-  assert.equal(await page.locator('.p2lrn-q-header h2').textContent(),'Mi cuestionario privado');
+  assert.equal(await page.locator('.p2lrn-q-shell').getAttribute('aria-label'),'Mi cuestionario privado');
+  assert.equal(await page.locator('.p2lrn-q-header,.p2lrn-activity-art').count(),0);
+  assert.doesNotMatch(await page.locator('.p2lrn-q-shell').innerText(),/Mi cuestionario privado|Metadatos del curso/);
   assert.equal(await page.locator('.p2lrn-q-prompt').textContent(),'¿Capital de España?');
   assert.match(await page.locator('.p2lrn-q-progress').innerText(),language==='en'?/Question 1 of 2/:/Pregunta 1 de 2/);
   await page.locator('.p2lrn-q-option input').first().check();
@@ -407,7 +410,7 @@ async function additionalGameRenderers(language){
       const {render}=await import('/toolkit-web/renderers/questionnaire-'+cfg.slug+'.js');
       const pkg={
         schema:'https://p2lrn.org/schema/native-questionnaire/0.4.0',
-        version:'0.4.0',title:'Título redactado por el profesor',
+        version:'0.4.0',title:'Título redactado por el profesor',description:'Metadatos del juego',
         grading:{mode:'embedded-key'},
         presentation:{showFeedback:'after-submit'},
         questions:cfg.questions
@@ -419,13 +422,17 @@ async function additionalGameRenderers(language){
       const status=[...container.querySelectorAll('.p2lrn-game-status')].map(x=>x.textContent).filter(Boolean).join(' | ')
         ||container.querySelector('.p2lrn-q-progress')?.textContent||'';
       const buttons=[...container.querySelectorAll('button')].slice(0,16).map(x=>x.textContent.trim());
-      const header=container.querySelector('.p2lrn-game-header h2,.p2lrn-q-header h2')?.textContent;
+      const label=container.querySelector('.p2lrn-game-shell,.p2lrn-q-shell')?.getAttribute('aria-label');
+      const banner=Boolean(container.querySelector('.p2lrn-game-header,.p2lrn-q-header,.p2lrn-activity-art,.p2lrn-game-kicker'))
+        ||container.innerText.includes(pkg.title)||container.innerText.includes(pkg.description);
       const hasShell=Boolean(container.querySelector('.p2lrn-game-shell,.p2lrn-q-shell'));
-      return {status,buttons,header,hasShell,hasInteractive:container.querySelectorAll('button,input,select,textarea').length>0};
+      return {status,buttons,label,banner,hasShell,clueHeadings:[...container.querySelectorAll('.p2lrn-crossword-clue-group h3')].map(node=>node.textContent),hasInteractive:container.querySelectorAll('button,input,select,textarea').length>0};
     },{cfg});
     assert.equal(snapshot.hasShell,true,'Missing game UI shell: '+cfg.slug+' '+language);
     assert.equal(snapshot.hasInteractive,true,'No active controls: '+cfg.slug+' '+language);
-    assert.equal(snapshot.header,'Título redactado por el profesor','Course-authored titles must not be translated');
+    assert.equal(snapshot.banner,false,'Unexpected activity banner: '+cfg.slug);
+    assert.equal(snapshot.label,'Título redactado por el profesor','Course-authored titles must not be translated');
+    if(cfg.slug==='crossword')assert.deepEqual(snapshot.clueHeadings,language==='en'?['Across','Down']:['Horizontales','Verticales']);
     if(language==='en'){
       const uiMarker={
         memory:/Memorize the cards/,
@@ -779,7 +786,7 @@ async function questionnaireDocsVisualQA(){
             const expected=slug==='3d-gallery'
               ?(lang==='es'?'Qué debe hacer el alumno':'What the learner must do')
               :slug==='fill-blanks'
-                ?(lang==='es'?'Las otras tres fichas son distractores':'The other three are distractors')
+                ?(lang==='es'?'Las otras dos fichas son distractores':'The other two are distractors')
                 :(lang==='es'?'Cómo se responde':'How the learner responds');
             const invalidAnchors=[...document.querySelectorAll('article.doc-content a[href^="#"]')]
               .map(a=>a.getAttribute('href')).filter(h=>h.length>1&&!document.getElementById(h.slice(1)));

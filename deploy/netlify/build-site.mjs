@@ -507,9 +507,11 @@ for(const publicJs of ['p2lrn.js','en/p2lrn.js']){
     'globalThis.__P2LRN_SPANISH_ROUTES='+JSON.stringify(SPANISH_ROUTES)+';\n';
   await writeFile(file,preamble+before,'utf8');
 }
-const socialBuild=await buildSocialImage({siteRoot,outputRoot});
-if(socialBuild.width!==1200||socialBuild.height!==630)
-  throw new Error('Social image must be exactly 1200 x 630');
+for(const locale of ['es','en']){
+  const socialBuild=await buildSocialImage({siteRoot,outputRoot,locale});
+  if(socialBuild.width!==1200||socialBuild.height!==630)
+    throw new Error('Social image must be exactly 1200 x 630: '+locale);
+}
 const heroDimensions=new Map();
 for(const filename of ['studio.png','player.png','docs.png','games.png','questionnaires.png']){
   const bytes=await readFile(join(siteRoot,'assets','hero',filename));

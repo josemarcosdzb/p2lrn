@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {defaultAssembly} from '../web/assembly-3d-core.js';
+import {defaultAssembly,toWorld} from '../web/assembly-3d-core.js';
 import {buildAssemblyControls} from '../web/renderers/assembly-3d.js';
 
 class FakeElement {
@@ -119,11 +119,12 @@ test('assembly scores only real released target placement and preserves retries'
     const start=structuredClone(ctx.positions.get(key));
     const wrong=[17,1,17];
     drag(ctx.controls,id,start.position,wrong,where('target-1'));
-    assert.deepEqual(ctx.positions.get(key).position,wrong);
+    const edge=ctx.positions.get(key).position;
+    assert.deepEqual(edge,[11.4,1,12.5],'the entire released box stays within the platform');
     assert.equal(ctx.patches.length,0,'never teleport to authored answer on failed physical drop');
     assert.match(ctx.status.textContent,/situarse dentro/);
     const correct=[...ctx.config.targets[0].transform.position];
-    drag(ctx.controls,id,wrong,correct,where('target-1'));
+    drag(ctx.controls,id,edge,correct,where('target-1'));
     assert.equal(ctx.patches.length,1,'real placement produces one native classification patch');
     assert.deepEqual(ctx.patches[0],{
       questionId:'q1',patch:{kind:'classification-set',itemId:'piece-1',categoryId:'target-1'},
@@ -239,7 +240,8 @@ test('assembly corrects screen drag depth only for an actually hit matching cage
   try{
     const id='piece-1',mesh='assembly:'+id;
     const start=ctx.positions.get(mesh).position;
-    const a=[17,1,17], b=[16,1,16], c=[15,1,15];
+    // Test ray alignment independently of the floor perimeter.
+    const a=[10,1,10], b=[9,1,9], c=[8,1,8];
     drag(ctx.controls,id,start,a,where('target-2'));
     assert.equal(projected.length,0,'a wrong cage never grants depth correction');
     assert.equal(ctx.patches.length,0);
@@ -254,5 +256,60 @@ test('assembly corrects screen drag depth only for an actually hit matching cage
     assert.equal(projected.length,2,'a genuine hit is allowed through an overlapping cage');
     assert.deepEqual(ctx.patches,[{questionId:'q1',patch:{kind:'classification-set',itemId:id,categoryId:'target-1'}}]);
     assert.match(ctx.status.textContent,/encajada correctamente/);
+  }finally{ctx.restore();}
+});
+
+test('assembly keeps offset, scaled geometry above ground through drag, cancel, rotation and recovery',async()=>{
+  const fixture=sceneFixture(),id='piece-1',key='assembly:'+id;
+  const storeKey='3d:assembly:free-poses:q1:attempt-1';
+  const bounds={min:[1,-2,0.2],max:[3,0.75,1]};
+  fixture.scene.getObjectLocalBounds=()=>bounds;
+  fixture.runtime.setGameState(storeKey,{[id]:{position:[-2,-30,-1],rotation:[0,0,0,1],scale:[1,2,0.5]}});
+  const ctx=await setup({fixture});
+  const pose=()=>ctx.positions.get(key);
+  function check(){
+    for(const x of [1,3])for(const y of [-2,0.75])for(const z of [0.2,1]){
+      const [a,b,c]=toWorld([x,y,z],pose());
+      assert.ok(b>=-1e-8&&Math.abs(a)<=12.000001&&Math.abs(c)<=13.000001);
+    }
+  }
+  try{
+    check();
+    assert.equal(pose().position[1],4);
+    ctx.controls.drag(hit(id),'start',{position:pose().position});
+    ctx.controls.drag(hit(id),'move',{position:[100,-400,-90]});
+    check();
+    ctx.controls.drag(hit(id),'cancel');
+    check();
+    assert.deepEqual(ctx.runtime.getGameState(storeKey,null)[id],pose());
+    drag(ctx.controls,id,pose().position,[-2,6,0]);
+    const center=()=>toWorld([2,-0.625,0.6],pose());
+    const before=center();
+    button(ctx.controls.panel,'Z +15°').click();
+    assert.ok(center().every((v,i)=>Math.abs(v-before[i])<1e-8),'rotation keeps the visual centre');
+    drag(ctx.controls,id,pose().position,[1,-200,0]);
+    check();
+    for(const axis of ['X','Y','Z'])for(let i=0;i<24;i++){
+      button(ctx.controls.panel,axis+' +15°').click();
+      check();
+    }
+    button(ctx.controls.panel,'Restaurar orientación').click();
+    check();
+    assert.equal(ctx.patches.length,0);
+  }finally{ctx.restore();}
+});
+
+test('assembly follows the pointer along the ground without granting a score',async()=>{
+  const ctx=await setup();
+  try{
+    const id='piece-1',key='assembly:'+id;
+    const initial=ctx.positions.get(key).position;
+    ctx.controls.drag(hit(id),'start',{position:initial});
+    const info={position:[4,-4.6,-4],eye:[0,5.4,8]};
+    ctx.controls.drag(hit(id),'move',info);
+    assert.deepEqual(ctx.positions.get(key).position,[2,0.4,2]);
+    ctx.controls.drag(hit(id),'end',info);
+    assert.deepEqual(ctx.positions.get(key).position,[2,0.4,2]);
+    assert.equal(ctx.patches.length,0);
   }finally{ctx.restore();}
 });

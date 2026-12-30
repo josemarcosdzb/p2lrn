@@ -93,3 +93,20 @@ for(const engine of ['mysql','mariadb']){
   }
  });
 }
+
+test('Only non-TLS MySQL uses the configured authentication key file',()=>{
+ const name='P2LRN_MYSQL_SERVER_PUBLIC_KEY_FILE';
+ const previous=process.env[name];
+ const url='mysql://test:password@127.0.0.1:3307/test';
+ try{
+  delete process.env[name];
+  assert.equal(mysqlConnectionConfig('mysql',url).serverPublicKey,undefined);
+  process.env[name]='missing-'+randomUUID()+'.pem';
+  assert.throws(()=>mysqlConnectionConfig('mysql',url),/ENOENT/);
+  assert.equal(mysqlConnectionConfig('mysql',url+'?ssl=true').serverPublicKey,undefined);
+  assert.equal(mysqlConnectionConfig('mariadb',url).serverPublicKey,undefined);
+ }finally{
+  if(previous===undefined)delete process.env[name];
+  else process.env[name]=previous;
+ }
+});

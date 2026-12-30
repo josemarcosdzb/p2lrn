@@ -1,3 +1,4 @@
+import {studioUiText} from './studio-ui-i18n.js';
 import {readPieceAsset} from '../game-3d-visuals.js';
 import {
   ASSEMBLY_MAX_PIECES,CAGE_EDGES,cageVertices,validCage,toWorld,toLocal,
@@ -115,37 +116,37 @@ export function renderAssembly3DEditor(container,{question,model,commit,onStatus
       if(save){commit();snapshot();}if(redraw)drawAll();scheduleThreeSync();message('');return true;
     }catch(error){const loaded=JSON.parse(previous);for(const k of Object.keys(scene))delete scene[k];Object.assign(scene,loaded);message(error.message||'Geometría inválida');if(redraw)drawAll();scheduleThreeSync();return false;}
   }
-  const undo=btn('Deshacer',()=>{if(history.length<2)return;const current=history.pop();redo.push(current);restore(history.at(-1));});
-  const redoButton=btn('Rehacer',()=>{if(!redo.length)return;const next=redo.pop();history.push(next);restore(next);});
-  const add=btn('+ Pieza y destino',()=>{
+  const undo=btn(studioUiText('Deshacer'),()=>{if(history.length<2)return;const current=history.pop();redo.push(current);restore(history.at(-1));});
+  const redoButton=btn(studioUiText('Rehacer'),()=>{if(!redo.length)return;const next=redo.pop();history.push(next);restore(next);});
+  const add=btn(studioUiText('+ Pieza y destino'),()=>{
     if(scene.pieces.length>=ASSEMBLY_MAX_PIECES){message('Máximo de piezas alcanzado');return;}
     const item=nextId('piece',scene.pieces),dest=nextId('target',scene.targets),n=scene.pieces.length;
     apply(()=>{scene.pieces.push({id:item,text:'Pieza '+(n+1),assetId:null,nodeId:null,initialTransform:{position:[(n%5-2)*1.9,0.85,2.5+Math.floor(n/5)],rotation:[0,0,0,1],scale:[1,1,1]}});scene.targets.push({id:dest,text:'Destino '+(n+1),vertices:cageVertices(),transform:{position:[(n%5-2)*1.85,1.2,-2.5-Math.floor(n/5)*1.8],rotation:[0,0,0,1],scale:[1,1,1]},visibility:'outline'});scene.links.push({pieceId:item,targetId:dest,positionTolerance:0.18,rotationToleranceDeg:22,prerequisites:[]});selected={kind:'target',id:dest};});
   });
-  const remove=btn('Eliminar pareja',()=>{
+  const remove=btn(studioUiText('Eliminar pareja'),()=>{
     if(scene.pieces.length<=2)return message('El juego necesita al menos dos piezas');
     const link=scene.links.find(x=>x.pieceId===selected.id||x.targetId===selected.id);
     if(!link)return;
     apply(()=>{scene.links=scene.links.filter(x=>x!==link);scene.pieces=scene.pieces.filter(x=>x.id!==link.pieceId);scene.targets=scene.targets.filter(x=>x.id!==link.targetId);scene.links.forEach(x=>x.prerequisites=x.prerequisites.filter(y=>y!==link.pieceId));selected={kind:'target',id:scene.targets[0].id};});
   });
-  const fit=btn('Ajustar pieza dentro de la caja',()=>fitSelected());
+  const fit=btn(studioUiText('Ajustar pieza dentro de la caja'),()=>fitSelected());
   fit.classList.add('a3-primary');
-  const frame=btn('Centrar encaje',()=>focusSelection());
-  const allPieces=btn('Ver montaje completo',()=>focusAssembly());
+  const frame=btn(studioUiText('Centrar encaje'),()=>focusSelection());
+  const allPieces=btn(studioUiText('Ver montaje completo'),()=>focusAssembly());
   props.hidden=true;
-  const settings=btn('Mostrar ajustes',()=>{
+  const settings=btn(studioUiText('Mostrar ajustes'),()=>{
     props.hidden=!props.hidden;
     if(!props.hidden)tree.open=false;
-    settings.textContent=props.hidden?'Mostrar ajustes':'Ocultar ajustes';
+    settings.textContent=props.hidden?studioUiText('Mostrar ajustes'):studioUiText('Ocultar ajustes');
     settings.setAttribute('aria-expanded',String(!props.hidden));
     settings.setAttribute('aria-pressed',String(!props.hidden));
   });
   settings.setAttribute('aria-expanded','false');
   settings.setAttribute('aria-pressed','false');
   buttons.append(fit,frame,allPieces,settings,undo,redoButton,add,remove);
-  head.append($('strong',null,'Ensamblaje 3D · editor de piezas y jaulas'),buttons);
+  head.append($('strong',null,studioUiText('Ensamblaje 3D · editor de piezas y jaulas')),buttons);
   root.append(head);
-  tree.append($('summary',null,'Piezas y modelos'));
+  tree.append($('summary',null,studioUiText('Piezas y modelos')));
   const entries=$('div','a3-tree');tree.append(entries);
   // Never mount both render surfaces. The fallback SVG stays detached unless
   // WebGL actually fails; a hidden second surface used to take up 637px and
@@ -217,7 +218,7 @@ export function renderAssembly3DEditor(container,{question,model,commit,onStatus
           props.append(fieldset('Giro dentro de la caja (°)',quatEuler(pose.rotation),(axis,n)=>apply(()=>{const xyz=quatEuler(pose.rotation);xyz[axis]=n;pose.rotation=eulerQuat(xyz)}),{min:-180,max:180,step:2}));
           props.append(fieldset('Tamaño de la pieza',pose.scale,(axis,n)=>apply(()=>{pose.scale[axis]=n}),{min:0.001,max:100,step:0.05}));
         }else props.append($('p','a3-hint','Elige «Ajustar pieza dentro de la caja» para medir el modelo y definir su encaje.'));
-        const fitButton=btn('Medir y encajar automáticamente',()=>fitSelected());
+        const fitButton=btn(studioUiText('Medir y encajar automáticamente'),()=>fitSelected());
         props.append(fitButton);
         if(pose){
           const result=assemblyFitStatus(scene,obj.id,assemblyPlacementTransform(scene,obj.id));
@@ -539,12 +540,12 @@ export function renderAssembly3DEditor(container,{question,model,commit,onStatus
       const runtime=await createScene(canvas,{onInteraction:onThreeInteraction,onDrag:onThreeDrag});
       if(threeDestroyed||!root.isConnected){runtime.destroy();return;}
       threeRuntime=runtime;
-      note.textContent='La pieza está en su caja: arrástrala para afinar · Puntos: ajustar volumen · Rueda: zoom';
+      note.textContent=studioUiText('La pieza está en su caja: arrástrala para afinar · Puntos: ajustar volumen · Rueda: zoom');
       await rebuildThree();
     }catch(error){
       threeRuntime?.destroy();threeRuntime=null;svg.hidden=false;canvas.hidden=true;
       if(canvas.isConnected)canvas.replaceWith(svg);
-      frameSvgAssembly();note.textContent='Sin WebGL: vista geométrica alternativa del mismo encaje';
+      frameSvgAssembly();note.textContent=studioUiText('Sin WebGL: vista geométrica alternativa del mismo encaje');
       message('Vista 3D no disponible: '+String(error.message||error));
     }
   }

@@ -739,9 +739,36 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       const bounds=box.getSize(new THREE.Vector3());
       const approach=Math.max(2.2,Math.min(5.5,bounds.z*0.15+1));
       player.position.set(clamp(focus.x,-9.5,9.5),0,clamp(box.max.z+approach,-6,11));
-      cameraYaw=0;cameraPitch=-0.05;assemblyZoom=1;
+      cameraYaw=0;cameraPitch=-0.05;
+      // The near row must fit even in a narrow portrait viewport. Check
+      // the actual projection of all eight corners, including offset GLBs.
+      resize();
+      const eyeAt=zoom=>camera.position.set(player.position.x,
+        (5.4+Math.sin(0.05)*2.6)*zoom,player.position.z+(9.8-Math.sin(0.05)*1.8)*zoom);
+      const corner=new THREE.Vector3();
+      const fits=zoom=>{
+        eyeAt(zoom);
+        camera.lookAt(player.position.x,1.11,player.position.z-4.2);
+        camera.updateMatrixWorld(true);
+        for(const x of [box.min.x,box.max.x])
+          for(const y of [box.min.y,box.max.y])
+            for(const z of [box.min.z,box.max.z]){
+              corner.set(x,y,z).project(camera);
+              if(Math.max(Math.abs(corner.x),Math.abs(corner.y))>0.92||Math.abs(corner.z)>1)return false;
+            }
+        return true;
+      };
+      assemblyZoom=1;
+      if(!fits(1)){
+        let lo=1,hi=2.5;
+        for(let i=0;i<8;i++){
+          const mid=(lo+hi)/2;
+          if(fits(mid))hi=mid;else lo=mid;
+        }
+        assemblyZoom=hi;
+      }
       player.rotation.y=0;
-      camera.position.set(player.position.x,5.4,player.position.z+9.8);
+      eyeAt(assemblyZoom);
       camera.lookAt(player.position.x,1.11,player.position.z-4.2);
       camera.updateMatrixWorld(true);
       return {center:focus.toArray(),distance:camera.position.distanceTo(focus),objectCount:found};
@@ -808,14 +835,14 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       }
     }
   }
-  function carry(id,active=true,{distance=1.18,height=1.42}={}) {
+  function carry(id,active=true,{distance=1.18,height=1.42,center=null,minY=0}={}) {
     const keyId=String(id);
     if(!active){releaseCarried(keyId);return false;}
     if(!meshes.has(keyId))return false;
     // Exclusivity is enforced at the physics/scene boundary, not only in UI.
     for(const previous of [...carried.keys()])releaseCarried(previous);
     releasedCarried.delete(keyId);
-    carried.set(keyId,{distance,height});
+    carried.set(keyId,{distance,height,center,minY});
     return true;
   }
 
@@ -823,6 +850,10 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     for(const [id,options] of carried){
       const mesh=meshes.get(id);if(!mesh){carried.delete(id);continue;}
       const target=playerHandPosition(options.distance,options.height);
+      if(options.center){
+        const [x,y,z]=options.center;
+        target.x-=x;target.y=Math.max(options.minY,target.y-y);target.z-=z;
+      }
       mesh.position.lerp(target,1-Math.exp(-delta*20));
       physicsWorld.setTranslation?.(id,[mesh.position.x,mesh.position.y,mesh.position.z]);
     }
@@ -1019,12 +1050,13 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     const pickup=assemblyPickup;
     if(!pickup)return;
     if(event)updatePickupPointer(pickup,event);
-    onDrag(pickup.source,'move',{position:pickupPosition(pickup),event});
+    onDrag(pickup.source,'move',{position:pickupPosition(pickup),eye:camera.position.toArray(),event});
   }
   function stopAssemblyPickup(){
     const pickup=assemblyPickup;
     if(!pickup)return false;
     assemblyPickup=null;
+    if(cameraDrag?.mode==='assembly-grab'||cameraDrag?.mode==='assembly-drop')cameraDrag=null;
     onDrag(pickup.source,'cancel',{});
     return true;
   }
@@ -1039,7 +1071,7 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     const hits=inCanvas?raycastInteraction(event,{dispatch:false,exclude:pickup.source,
       targetKind:'assembly-target',collectTargets:true}):[];
     assemblyPickup=null;
-    onDrag(pickup.source,'end',{position,target:hits?.[0]??null,targetAlternatives:hits??[],event});
+    onDrag(pickup.source,'end',{position,eye:camera.position.toArray(),target:hits?.[0]??null,targetAlternatives:hits??[],event});
   }
   function onPointerDown(event){
     if(event.button!==0&&event.pointerType==='mouse')return;
@@ -1055,7 +1087,17 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
       canvas.setPointerCapture?.(event.pointerId);
       return;
     }
-    const hit=raycastInteraction(event,{dispatch:false});
+    let hit=raycastInteraction(event,{dispatch:false});
+    // A small screen-space allowance helps grab thin limbs. A drop still
+    // requires an exact cage ray, and direct hits always take precedence.
+    if(!hit&&assemblyMode&&!authoring){
+      const radius=event.pointerType==='touch'?10:4;
+      for(const [x,y] of [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[1,-1],[-1,1],[1,1]]){
+        hit=raycastInteraction({clientX:event.clientX+x*radius,clientY:event.clientY+y*radius},
+          {dispatch:false,targetKind:'assembly-piece'});
+        if(hit)break;
+      }
+    }
     const draggable=hit&&(
       ['ordering-object','classification-object','matching-left'].includes(hit.meta.kind)||
       (authoring&&['assembly-editor-piece','assembly-editor-target','assembly-editor-vertex'].includes(hit.meta.kind))
@@ -1146,6 +1188,16 @@ export async function createThreeGameScene(canvas,{onInteraction=()=>{},onDrag=(
     if(!authoring&&!assemblyMode)return;
     event.preventDefault();
     if(!authoring){
+      if(assemblyPickup){
+        // Move along the grabbed ray without moving the entire camera.
+        const unit=event.deltaMode===1?16:event.deltaMode===2?canvas.clientHeight:1;
+        const step=clamp(event.deltaY*unit,-160,160)*(event.shiftKey?0.001:0.003);
+        assemblyPickup.depth=clamp(assemblyPickup.depth+step,1,65);
+        assemblyPickup.follow=true;
+        if(cameraDrag?.mode==='assembly-grab')cameraDrag.moved=true;
+        syncAssemblyPickup();
+        return;
+      }
       assemblyZoom=clamp(assemblyZoom*Math.exp(event.deltaY*0.001),0.5,2.5);
       return;
     }

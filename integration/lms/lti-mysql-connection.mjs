@@ -21,6 +21,11 @@ export function mysqlConnectionConfig(engine,connectionString){
   const caFile=uri.searchParams.get('sslCa');
   if(caFile)config.ssl.ca=readFileSync(caFile,'utf8');
  }else if(uri.searchParams.has('sslCa'))throw new Error('LTI_MYSQL_CA_REQUIRES_TLS');
+ // Use a trusted, out-of-band public key for caching_sha2_password.
+ // Do not request a key from an unauthenticated network peer.
+ if(engine==='mysql'&&!withTls&&process.env.P2LRN_MYSQL_SERVER_PUBLIC_KEY_FILE){
+  config.serverPublicKey=readFileSync(process.env.P2LRN_MYSQL_SERVER_PUBLIC_KEY_FILE,'utf8');
+ }
  return config;
 }
 

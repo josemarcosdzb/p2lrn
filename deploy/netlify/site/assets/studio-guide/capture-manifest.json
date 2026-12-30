@@ -301,7 +301,7 @@
     "bytes": 2052985,
     "sha256": "15dfa7e63433de3f82ca168726b0bd39a45aead6c6b75df656a812d9462d02e6",
     "durationSeconds": 25.8,
-    "fps": 25.0,
+    "fps": 25,
     "frameCount": 645,
     "poster": "demo-tierra-poster.webp"
   },
@@ -314,7 +314,7 @@
       7.5,
       9.7,
       11.8,
-      14.0,
+      14,
       16.1,
       18.3,
       20.4,
@@ -333,7 +333,8 @@
       "3D classification"
     ],
     "englishAssemblyOptionVisible": false,
-    "source": "actual Chrome capture of /en/studio/; no Spanish screenshot reused to describe English controls"
+    "source": "actual Chrome capture of /en/studio/; no Spanish screenshot reused to describe English controls",
+    "scope": "Historical capture at gitHead; superseded by alpha17Refresh where a refreshed path exists."
   },
   "alpha17Refresh": {
     "sourceBase": "835d726ac8c5da7038459be742b54cec992c8aee",
@@ -702,6 +703,35 @@
         "publicationSha256": "2009f2c5f6daeaafd72849ec9a0742439478819aac7f742d0542ab58088bce56"
       }
     ],
-    "englishAssemblyOptionVisible": true
+    "englishAssemblyOptionVisible": true,
+    "currentLocalization": {
+      "english3dOptionsDocumented": [
+        "3D game (sort)",
+        "3D matching",
+        "3D classification",
+        "3D assembly"
+      ],
+      "scope": "Current refresh includes all four menu captures. This is coverage of available controls, not gameplay certification."
+    },
+    "socialEnglish": {
+      "source": "alpha17-workspace-en.webp",
+      "sourceSha256": "4eda691fdbd2d145a3d898641cf25bdffd97b2d3fcfd9e0c6a3e7b5aeb5be3f3",
+      "convertedSource": "alpha17-social-source-en.png",
+      "convertedSha256": "dde41138ad583381646baaf003cdeab68ca8354c624d0d2b00b7b40e7bf63554",
+      "scope": "Format conversion of the existing English Studio screenshot, not a new screenshot or a new runtime certification."
+    }
+  },
+  "historicalUnreferencedMedia": {
+    "scope": "Preserve original assets as historical evidence. Do not reintroduce them as current alpha.17 illustrations or videos. Current authored pages use the bilingual interactive practice guides instead of old recordings.",
+    "paths": [
+      "assets/hero/player.png",
+      "assets/hero/player-en.png",
+      "assets/hero/games.png",
+      "assets/hero/studio.png",
+      "assets/hero/preview.mp4",
+      "assets/studio-guide/ciclo-del-agua-studio-40s.mp4",
+      "assets/studio-guide/demo-tierra.webm",
+      "assets/studio-guide/lienzo-movimiento-real-es.webm"
+    ]
   }
 }

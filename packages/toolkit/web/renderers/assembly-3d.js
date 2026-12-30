@@ -1,6 +1,6 @@
 // The assembly mode plugs into the existing questionnaire 3D renderer/runtime.
 // Classification answers remain the authoritative, resumable grading contract.
-import {evaluateAssemblyPlacement,inspectAssemblyGLB,validateAssembly,assemblyPlacementTransform,assemblyVisualCenterOffset,scatterAssemblyStarts,stagedAssemblyVisualTransform} from '../assembly-3d-core.js';
+import {toWorld,evaluateAssemblyPlacement,inspectAssemblyGLB,validateAssembly,assemblyPlacementTransform,assemblyVisualCenterOffset,scatterAssemblyStarts,stagedAssemblyVisualTransform} from '../assembly-3d-core.js';
 import {playerUiText} from './ui-i18n.js';
 import {el} from './game-common.js';
 
@@ -53,7 +53,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
   const validPose=pose=>pose&&finite(pose.position,3)&&finite(pose.rotation,4)&&
     finite(pose.scale,3)&&pose.scale.every(value=>value>0&&value<=10000)&&
     pose.position.every(value=>Math.abs(value)<100000)&&
-    Math.hypot(...pose.rotation)>0.0001;
+    Math.abs(Math.hypot(...pose.rotation)-1)<0.002;
   function persistFreePose(id,pose){
     if(!pieceById.has(id))return;
     if(validPose(pose))freePoses.set(id,fromJson(pose));
@@ -62,6 +62,68 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
   }
   let dragging=null;
   const modelBytes=new Map();
+  // The GLB origin can be outside the visible part (e.g. the donkey's legs).
+  // Cache local bounds once. The support point depends on rotation and scale.
+  const boundsById=new Map();
+  function support(id,pose){
+    const bounds=boundsById.get(id);
+    const local={...pose,position:[0,0,0]};
+    const center=toWorld(bounds.min.map((v,i)=>(v+bounds.max[i])/2),local);
+    const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];
+    for(const x of [bounds.min[0],bounds.max[0]])
+      for(const y of [bounds.min[1],bounds.max[1]])
+        for(const z of [bounds.min[2],bounds.max[2]])
+        {
+          const point=toWorld([x,y,z],local);
+          for(let i=0;i<3;i++){
+            min[i]=Math.min(min[i],point[i]);
+            max[i]=Math.max(max[i],point[i]);
+          }
+        }
+    return {center,minY:-min[1],min,max};
+  }
+  function aboveFloor(id,pose){
+    const {minY}=support(id,pose);
+    if(pose.position[1]>=minY)return pose;
+    return {...pose,position:[pose.position[0],minY,pose.position[2]]};
+  }
+  // Match the visible 24 x 26 floor. Keep the centre of oversized
+  // models on the platform even when their full bounds cannot fit.
+  function onPlatform(position,{min,max,minY,center}){
+    const next=[...position];
+    next[1]=Math.max(minY,next[1]);
+    for(const i of [0,2]){
+      const edge=i===0?12:13;
+      const lo=-edge-min[i],hi=edge-max[i];
+      next[i]=lo>hi?-center[i]:Math.max(lo,Math.min(hi,next[i]));
+    }
+    return next;
+  }
+  function freeTransform(id,pose){
+    return {...pose,position:onPlatform(pose.position,support(id,pose))};
+  }
+  function orient(id,pose,rotation){
+    const before=support(id,pose).center;
+    const next={...pose,rotation};
+    const after=support(id,next).center;
+    next.position=pose.position.map((v,i)=>v+(before[i]-after[i]));
+    return freeTransform(id,next);
+  }
+  function pointerPosition(position,eye){
+    if(!finite(position,3))return dragging.lastPosition;
+    const next=position.map((n,i)=>n+dragging.offset[i]);
+    if(next[1]<dragging.minY){
+      // At ground contact slide along the viewing ray instead of losing
+      // pointer alignment below the floor. Keep the original grab offset.
+      const plane=dragging.minY-dragging.offset[1];
+      if(eye&&eye[1]>plane){
+        const t=(eye[1]-plane)/(eye[1]-position[1]);
+        for(const i of [0,2])next[i]=eye[i]+t*(position[i]-eye[i])+dragging.offset[i];
+      }
+      next[1]=dragging.minY;
+    }
+    return onPlatform(next,dragging);
+  }
   let selected=null;
   let sceneLoadWarning='';
 
@@ -99,22 +161,28 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
         console.warn('P2LRN assembly 3D model load blocked:',error);
       }
     }else scene.addBox({id,text:piece.text,position:transform.position,size:[1.2,0.8,1],dynamic:false,physicsEnabled:false,interaction:{kind:'assembly-piece',id:piece.id}});
-    const measured=scene.getObjectLocalBounds?.(id);
+    const raw=scene.getObjectLocalBounds?.(id);
+    const measured=finite(raw?.min,3)&&finite(raw?.max,3)&&raw.min.every((v,i)=>v<=raw.max[i])?raw:null;
+    boundsById.set(piece.id,measured??{min:[-0.6,-0.4,-0.5],max:[0.6,0.4,0.5]});
     if(measured){
       try{
         const aligned=stagedAssemblyVisualTransform(transform,measured);
         transforms.set(piece.id,aligned);
-        startPositions[piece.id]=fromJson(aligned);
-        scene.setTransform(id,aligned);
+
       }catch(error){
         console.warn('P2LRN assembly staging pivot adjustment rejected:',error);
       }
     }
+    const start=freeTransform(piece.id,transforms.get(piece.id));
+    transforms.set(piece.id,start);
+    startPositions[piece.id]=fromJson(start);
+    scene.setTransform(id,start);
     // Restore free movement AFTER measuring the GLB/pivot; never overwrite
     // a completed placement or trust malformed saved transforms.
     const saved=savedPoses&&Object.hasOwn(savedPoses,piece.id)?savedPoses[piece.id]:null;
     if(!placements[piece.id]&&validPose(saved)){
-      const pose=fromJson(saved);
+      const rotation=saved.rotation.map(n=>n/Math.hypot(...saved.rotation));
+      const pose=freeTransform(piece.id,{...fromJson(saved),rotation});
       freePoses.set(piece.id,pose);
       transforms.set(piece.id,pose);
       scene.setTransform(id,pose);
@@ -172,7 +240,8 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
       // Use the last rendered position, not the old authored transform.
       // This is the same click-to-carry/release contract as ordering and
       // classification, but keeps the assembly mesh's rotation and scale.
-      const next={...transforms.get(id),position:[...live]};
+      const next=freeTransform(id,{...transforms.get(id),position:[...live]});
+      scene.setTransform(boxId(id),next);
       transforms.set(id,next);
       persistFreePose(id,next);
     }
@@ -184,7 +253,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
     if(selected!==null&&(selected!==id||!carry))releaseSelected();
     selected=id;pieceSelect.value=id;
     scene.highlight(boxId(id),true);
-    if(carry)scene.carry(boxId(id),true);
+    if(carry)scene.carry(boxId(id),true,support(id,transforms.get(id)));
     setText('Pieza seleccionada. Oriéntala y selecciona su destino.');
     update();return true;
   }
@@ -210,12 +279,13 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
     if(!result.ok){setText(reasonText[result.reason]??'La pieza no encaja.');return false;}
     placements[id]=targetId;
     persistFreePose(id,null);
-    transforms.set(id,{...current,...fromJson(result.snap)});
+    const snap=aboveFloor(id,fromJson(result.snap));
+    transforms.set(id,snap);
     runtime.applyPatch(trial.questionId,{kind:'classification-set',itemId:id,categoryId:targetId});
     onProgress();
     scene.carry(boxId(id),false);
     scene.highlight(boxId(id),false);
-    scene.setTransform(boxId(id),result.snap);
+    scene.setTransform(boxId(id),snap);
     selected=null;
     const next=config.pieces.find(p=>!placements[p.id]);
     if(next)pieceSelect.value=next.id;
@@ -237,9 +307,10 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
         scene.stopAssemblyPickup?.();
         choosePiece(id);
         const transform=transforms.get(id);
-        transform.rotation=quaternionTurn(transform.rotation,axis,turn);
-        scene.setTransform(boxId(id),transform);
-        persistFreePose(id,transform);
+        const next=orient(id,transform,quaternionTurn(transform.rotation,axis,turn));
+        transforms.set(id,next);
+        scene.setTransform(boxId(id),next);
+        persistFreePose(id,next);
         setText('Orientación actualizada en eje '+label+'.');
       });
       rotateButtons.append(button);
@@ -259,7 +330,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
     scene.stopAssemblyPickup?.();
     const current=transforms.get(id);
     // Reset orientation only. Moving a piece must never be undone by this action.
-    const next={...current,rotation:[...startPositions[id].rotation]};
+    const next=orient(id,current,[...startPositions[id].rotation]);
     transforms.set(id,next);scene.setTransform(boxId(id),next);
     persistFreePose(id,next);
     setText('Orientación restaurada.');
@@ -286,7 +357,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
   panel.append(instruction,controls,rotateInfo,rotateButtons,progress,rows);
   for(const [id,target] of Object.entries(placements)){
     const t=targetById.get(target);
-    if(t)scene.setTransform(boxId(id),assemblyPlacementTransform(config,id)??t.transform);
+    if(t)scene.setTransform(boxId(id),aboveFloor(id,assemblyPlacementTransform(config,id)??t.transform));
   }
   scene.frameObjects?.(assemblyObjects,{padding:1.28});
   if(sceneLoadWarning)panel.prepend(el('p',{class:'p2lrn-game-description',role:'alert'},sceneLoadWarning));
@@ -294,13 +365,13 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
   return {
     panel,
     summary:sceneLoadWarning||playerUiText('Elige una pieza y colócala dentro de la estructura.'),
-    drag(meta,phase,{position=null,target=null,targetAlternatives=[]}={}){
+    drag(meta,phase,{position=null,eye=null,target=null,targetAlternatives=[]}={}){
       if(meta.kind!=='assembly-piece')return false;
       const id=meta.id;
       if(phase==='start'){
         if(!choosePiece(id))return false;
         const from=transforms.get(id);
-        dragging={id,original:fromJson(from),lastPosition:[...from.position],
+        dragging={id,...support(id,from),original:fromJson(from),lastPosition:[...from.position],
           offset:position?from.position.map((n,i)=>n-position[i]):[0,0,0]};
         return true;
       }
@@ -311,7 +382,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
       }
       if(phase==='move'){
         if(position){
-          const moving=position.map((n,i)=>n+dragging.offset[i]);
+          const moving=pointerPosition(position,eye);
           if(moving.every(Number.isFinite)&&moving.some((n,i)=>Math.abs(n-dragging.lastPosition[i])>1e-6)){
             dragging.lastPosition=moving;
             scene.setTranslation(boxId(id),moving);
@@ -322,8 +393,7 @@ export async function buildAssemblyControls({trial,runtime,scene,status,pkg,onPr
       if(phase==='end'){
         // The piece stays where it was released. Only a valid physical
         // placement into a target can snap it; a missed drop is NOT a reset.
-        const release=position?position.map((n,i)=>n+dragging.offset[i]):dragging.lastPosition;
-        const finalPosition=release.every(Number.isFinite)?release:dragging.lastPosition;
+        const finalPosition=pointerPosition(position,eye);
         const current={...dragging.original,position:[...finalPosition]};
         transforms.set(id,current);
         scene.setTransform(boxId(id),current);

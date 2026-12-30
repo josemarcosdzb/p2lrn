@@ -249,7 +249,7 @@ export function updateHtml(html,route,origin=CANONICAL_ORIGIN){
   ].join('\n'));
 
   // Standard social preview uses an actual 1200x630 screenshot of Studio.
-  const socialImage=origin+'/assets/social/p2lrn-studio-1200x630.png';
+  const socialImage=origin+'/assets/social/'+(english?'p2lrn-studio-en-1200x630.png':'p2lrn-studio-1200x630.png');
   for(const [kind,name,value] of [
     ['property','og:type',contentRoute.startsWith('/docs/')?'article':'website'],
     ['property','og:title',title],

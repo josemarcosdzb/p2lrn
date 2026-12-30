@@ -1,5 +1,3 @@
-import {activityArt} from './activity-art.js';
-import {THREE_D_RENDERER} from '../renderer-registry.js';
 import {buildQuestionnaireGame} from '../questionnaire-games-core.js';
 import {createQuestionnaireGameRuntime} from '../questionnaire-game-runtime.js';
 import {validateQuestionnaire} from '../questionnaire-core.js';
@@ -32,10 +30,7 @@ export async function setupGame({container, bytes, decodeJson, rendererId, event
   if (!game.compatible) { const error = new Error(playerUiText(game.name)+(playerUiText(' no puede representar fielmente este cuestionario completo. '))+game.reasons.map((reason)=>playerDiagnosticText(reason)).join(' ')); error.code = 'P2LRN_RENDERER_INCOMPATIBLE'; throw error; }
   const runtime = await createQuestionnaireGameRuntime(container, payload, {rendererId, eventTarget, adapter, context});
   container.replaceChildren();
-  const shell = el('section', {class: 'p2lrn-game-shell'});
-  const header = el('header', {class: 'p2lrn-game-header'});
-  header.append(el('p', {class: 'p2lrn-game-kicker'}, playerUiText(game.name)), el('h2', {}, payload.title));
-  if (payload.description) header.append(el('p', {class: 'p2lrn-game-description'}, payload.description));
+  const shell = el('section', {class: 'p2lrn-game-shell', 'aria-label': payload.title});
   const initialTiming = runtime.timingSnapshot();
   let timingNode = null;
   if (initialTiming.attemptRemainingSeconds !== null) {
@@ -51,10 +46,8 @@ export async function setupGame({container, bytes, decodeJson, rendererId, event
     };
     runtime.session.onTimingChange = updateTiming;
     updateTiming(initialTiming);
-    header.append(timingNode);
+    shell.append(timingNode);
   }
-  header.append(activityArt(rendererId === THREE_D_RENDERER ? 'cubes' : 'game'));
-  shell.append(header);
   container.append(shell);
   return {payload, game, runtime, shell, timingNode};
 }

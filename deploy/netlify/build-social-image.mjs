@@ -162,19 +162,21 @@ function encodeRgb(px){
   const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(W,0);ihdr.writeUInt32BE(H,4);ihdr[8]=8;ihdr[9]=2;
   return Buffer.concat([SIGNATURE,pngChunk('IHDR',ihdr),pngChunk('IDAT',deflateSync(raw,{level:9})),pngChunk('IEND',Buffer.alloc(0))]);
 }
-export async function buildSocialImage({siteRoot,outputRoot}){
-  const source=await readFile(join(siteRoot,'assets','studio-guide','alpha17-social-source.png'));
+export async function buildSocialImage({siteRoot,outputRoot,locale='es'}){
+  if(!['es','en'].includes(locale))throw Error('Unsupported social image language: '+locale);
+  const english=locale==='en';
+  const source=await readFile(join(siteRoot,'assets','studio-guide',english?'alpha17-social-source-en.png':'alpha17-social-source.png'));
   const image=decodePng(source);
   const canvas=makeCanvas();
   fill(canvas,46,86,80,6,[74,130,255]);
   drawText(canvas,'P2LRN',46,127,11,[240,246,255]);
   fill(canvas,46,243,389,2,[91,125,189]);
-  drawText(canvas,'CURSOS',46,280,7,[239,245,255]);
-  drawText(canvas,'INTERACTIVOS',46,343,5,[159,188,252]);
+  drawText(canvas,english?'INTERACTIVE':'CURSOS',46,280,english?6:7,[239,245,255]);
+  drawText(canvas,english?'COURSES':'INTERACTIVOS',46,343,english?7:5,[159,188,252]);
   drawText(canvas,'STUDIO + PLAYER',46,459,3,[207,223,255]);
   drawText(canvas,'SCORM / H5P',46,500,3,[142,170,221]);
   stampScreenshot(canvas,image);
-  const target=join(outputRoot,'assets','social','p2lrn-studio-1200x630.png');
+  const target=join(outputRoot,'assets','social',english?'p2lrn-studio-en-1200x630.png':'p2lrn-studio-1200x630.png');
   await mkdir(dirname(target),{recursive:true});
   await writeFile(target,encodeRgb(canvas));
   return {file:target,width:W,height:H,sourceWidth:image.width,sourceHeight:image.height};

@@ -102,8 +102,14 @@ for(const filename of (await files(site)).sort()){
      add('error',route,'screenshot-provenance','Public Studio images need clear source disclosure in ordinary language');
  }
  if(source==='docs/juegos-3d/index.html'&&!redirect){
-   const entryImages=(html.match(/src="\/assets\/activity-examples\/1[2-5]-3d-[^"]+\.webp"/g)||[]).length;
-   if(entryImages!==4)add('error',route,'3d-images','Expected four authentic 3D entry-screen images');
+   const language=english?'en':'es';
+   const gameScreens=['sorting','matching','classification'].map(game=>'demo-'+game+'-'+language);
+   if(!english)gameScreens[0]='3d-sorting-es';
+   gameScreens.push('3d-assembly-es');
+   for(const screen of gameScreens){
+     const path='/assets/activity-examples/alpha17-player-'+screen+'.webp';
+     if(html.split('src="'+path+'"').length!==2)add('error',route,'3d-images','Expected one Player screenshot for '+screen);
+   }
    const captions=english?'Opening screen only:':'Pantalla inicial del juego:';
    if(html.split(captions).length-1!==4)
      add('error',route,'3d-provenance','Each 3D entry screenshot must explicitly state it does not prove a completed game');

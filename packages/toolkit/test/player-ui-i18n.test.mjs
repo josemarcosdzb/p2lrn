@@ -23,6 +23,11 @@ test('Player translates only UI labels; user-authored content is untouched',()=>
   assert.equal(playerUiText('1 participante conectado',en),'1 participant connected');
   assert.equal(playerUiText('Crucigrama entregado: 2/3 puntos.',en),'Crossword submitted: 2/3 points.');
   assert.equal(playerUiText('Esta actividad ya está finalizada.',es),'Esta actividad ya está finalizada.');
+  assert.equal(playerUiText('Horizontales',en),'Across');
+  assert.equal(playerUiText('Verticales',en),'Down');
+  assert.equal(playerUiText('Formato Core',en),'Core format');
+  assert.equal(playerUiText('Formato Core',es),'Formato Core');
+  assert.equal(playerUiText('Reiniciar actividad',en),'Restart activity');
   assert.ok(PLAYER_UI_TRANSLATIONS>=242);
 });
 
@@ -79,4 +84,18 @@ test('game renderers route fixed statuses through language keys',async()=>{
   assert.match(q,/playerUiText\('Respuesta escrita'\)/);
   const p=await readFile(new URL('../web/p2lrn-player.js',import.meta.url),'utf8');
   assert.match(p,/title\.en \?\? title\.es/);
+});
+
+test('Studio translates authoring controls without translating authored text',async()=>{
+  const {studioUiText}=await import('../web/studio/studio-ui-i18n.js');
+  for(const [label,translation] of [
+    ['Hueco','Blank'],['Palabras extra / distractores','Extra words / distractors'],
+    ['Asignación automática','Automatic assignment'],['Letra de esta pregunta','Letter for this question'],
+    ['Contiene la letra','Contains the letter'],['Piezas y modelos','Pieces and models'],
+    ['Ajustar pieza dentro de la caja','Fit piece inside the box'],
+  ]){
+    assert.equal(studioUiText(label,en),translation);
+    assert.equal(studioUiText(label,es),label);
+  }
+  assert.equal(studioUiText('Mi curso de ciencias',en),'Mi curso de ciencias');
 });

@@ -1,4 +1,3 @@
-import {activityArt} from './renderers/activity-art.js';
 import {fillBlankInputMode,fillBlankParts,fillBlankPromptLeaksAnswer,fillBlankWordBank} from './fill-blanks-core.js';
 import {answerIsMeaningful, QuestionnaireSession} from './questionnaire-session.js';
 import {playerUiText} from './renderers/ui-i18n.js';
@@ -129,19 +128,14 @@ export class QuestionnaireRuntime {
   render() {
     if (!this.container || this.destroyed) return;
     this.container.replaceChildren();
-    const shell = el('section', {class: 'p2lrn-q-shell'});
-    const header = el('header', {class: 'p2lrn-q-header'});
-    header.append(el('h2', {}, this.payload.title));
-    if (this.payload.description) header.append(el('p', {class: 'p2lrn-q-description'}, this.payload.description));
+    const shell = el('section', {class: 'p2lrn-q-shell', 'aria-label': this.payload.title});
     const timing = this.session.timingSnapshot();
     if (!this.state.completed && (timing.attemptRemainingSeconds !== null || timing.questionRemainingSeconds !== null)) {
       const parts = [];
       if (timing.attemptRemainingSeconds !== null) parts.push(playerUiText('Actividad: ')+`${timing.attemptRemainingSeconds}s`);
       if (timing.questionRemainingSeconds !== null) parts.push(playerUiText('Pregunta: ')+`${timing.questionRemainingSeconds}s`);
-      header.append(el('p', {class: 'p2lrn-q-timer', role: 'timer', 'aria-live': 'polite'}, parts.join(' · ')));
+      shell.append(el('p', {class: 'p2lrn-q-timer', role: 'timer', 'aria-live': 'polite'}, parts.join(' · ')));
     }
-    header.append(activityArt('quiz'));
-    shell.append(header);
     if (this.notice) shell.append(el('p', {class: 'p2lrn-q-notice', role: 'alert'}, this.notice));
 
     if (this.state.completed && this.state.score) {

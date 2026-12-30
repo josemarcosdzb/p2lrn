@@ -55,7 +55,7 @@ for(const file of sourcePages){
        errors.push(route+' missing reciprocal hreflang '+language+' to '+expectedRoute);
    }
    if(!html.includes('content="summary_large_image"'))errors.push(route+' Twitter large card missing');
-   if(!html.includes(CANONICAL_ORIGIN+'/assets/social/p2lrn-studio-1200x630.png'))
+   if(!html.includes(CANONICAL_ORIGIN+'/assets/social/'+(route.startsWith('/en/')?'p2lrn-studio-en-1200x630.png':'p2lrn-studio-1200x630.png')))
      errors.push(route+' social Studio screenshot missing');
    if(route!=='/'&&route!=='/en/'&&!html.includes('"@type":"BreadcrumbList"'))
      errors.push(route+' BreadcrumbList missing');
@@ -112,10 +112,12 @@ for(const file of sourcePages){
  }
 }
 // A real 1200x630 PNG generated from the Studio screenshot must ship.
-const social=await readFile(join(out,'assets/social/p2lrn-studio-1200x630.png')).catch(()=>null);
-if(!social||social.length<1000||social.subarray(1,4).toString()!=='PNG'||
-   social.readUInt32BE(16)!==1200||social.readUInt32BE(20)!==630)
-  errors.push('Social Studio image is not a valid 1200x630 PNG');
+for(const name of ['p2lrn-studio-1200x630.png','p2lrn-studio-en-1200x630.png']){
+  const social=await readFile(join(out,'assets/social',name)).catch(()=>null);
+  if(!social||social.length<1000||social.subarray(1,4).toString()!=='PNG'||
+     social.readUInt32BE(16)!==1200||social.readUInt32BE(20)!==630)
+    errors.push('Social Studio image is not a valid 1200x630 PNG: '+name);
+}
 const redirects=await readFile(join(out,'_redirects'),'utf8').catch(()=>'');
 for(const [from,to] of Object.entries(LEGACY_ENGLISH_ROUTES))
   if(!redirects.includes(from+' '+to+' 301!'))errors.push('Missing permanent English redirect '+from);

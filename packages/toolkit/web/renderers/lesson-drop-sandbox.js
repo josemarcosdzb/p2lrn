@@ -2,7 +2,7 @@ import {studioDropRuntimeSource} from './lesson-drop-runtime.js';
 
 // Opt-in for a Studio-created drag-and-drop lesson only; ordinary HTML retains
 // the existing script-disabled iframe. No script from package content is kept.
-export function prepareStudioDropSandbox(text,{runtimeUrl=null}={}){
+export function prepareStudioDropSandbox(text,{runtimeUrl=null,language=globalThis.document?.documentElement?.lang}={}){
   const doc=new DOMParser().parseFromString(String(text),'text/html');
   if(!doc.querySelector('[data-p2lrn-dnd="1"][data-p2lrn-layout="drag-drop"]'))return null;
   doc.querySelectorAll('script,iframe,frame,frameset,object,embed,form,input,button,select,textarea,meta,base,link,style,svg,math,template,portal,foreignObject')
@@ -86,6 +86,7 @@ export function prepareStudioDropSandbox(text,{runtimeUrl=null}={}){
   // Player code. The iframe has allow-scripts but NO allow-same-origin.
   const script=doc.createElement('script');
   script.setAttribute('nonce',nonce);
+  script.dataset.p2lrnUiLanguage=/^en(?:-|$)/i.test(String(language??''))?'en':'es';
   if(trusted)script.src=trusted.href;
   else script.textContent=studioDropRuntimeSource;
   doc.body.append(script);
