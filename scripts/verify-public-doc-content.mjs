@@ -179,7 +179,7 @@ if(!questionnaireOverviewDocs.includes('Completar huecos')){
 /* Keep the ordinary teacher workflow aligned with actual Studio controls.
    The screenshot from type-answer mode must not be the only explanation of drag mode. */
 const fillBlankEditorSource=await readFile(join(root,'packages/toolkit/web/studio/questionnaire-editor.js'),'utf8');
-for(const uiToken of ['Convertir selección en hueco','Arrastrar palabras','Palabras extra / distractores','Hueco ']){
+for(const uiToken of ['Convertir selección en hueco','Arrastrar palabras','Palabras extra / distractores',"studioUiText('Hueco')+' '+(index+1)"]){
   if(!fillBlankEditorSource.includes(uiToken))
     failures.push('fill blanks editor control changed; re-verify teacher docs: '+uiToken);
 }
@@ -191,15 +191,19 @@ for(const [locale,prefix] of [['es',''],['en','en/']]){
   if(start<0||end<start)failures.push(locale+': fill-blanks authoring walkthrough not present');
   else{
     const guide=overview.slice(start,end);
-    for(const token of ['Hueco 1','Sol','Luna','Marte','Convertir selección en hueco','Arrastrar palabras','Palabras extra / distractores','Vista alumno']){
-      if(locale==='en'&&token==='Vista alumno')continue;
+    const tokens=locale==='en'
+      ? ['Hueco 1','Sun','Moon','Mars','Convert selection to blank','Drag words','Learner view','Palabras extra / distractores']
+      : ['Hueco 1','Sol','Luna','Marte','Convertir selección en hueco','Arrastrar palabras','Palabras extra / distractores','Vista alumno'];
+    for(const token of tokens){
       if(!guide.includes(token))failures.push(locale+': fill-blanks example misses '+token);
     }
     if(guide.includes('{{'))
       failures.push(locale+': fill blanks teacher-facing instructions must not ask for manual placeholders');
     if(guide.indexOf('<ol')<0||guide.indexOf('<ol')>guide.indexOf('<details'))
       failures.push(locale+': editing steps must precede the old screenshot');
-    if(!guide.includes('<details')||!guide.includes('configuracion-huecos-studio.webp'))
+    if(!guide.includes('<details')||!guide.includes('src="/assets/activity-examples/alpha17-ficha-studio-fill-bank-'+locale+'.webp"')||
+       !guide.includes('src="/assets/activity-examples/alpha17-ficha-player-fill-bank-'+locale+'.webp"')||
+       !guide.includes(locale==='es'?'modo «Arrastrar palabras»':'Drag words mode'))
       failures.push(locale+': real editor evidence must be kept with accurate mode label');
     if((guide.split('<img ').length-1)!==2)
       failures.push(locale+': authoring and learner images must remain available');
@@ -233,8 +237,8 @@ for(const [prefix,locale] of [['','es'],['en/','en']]){
      (quick.match(/<pre\b/gi)||[]).length!==0||
      !quick.includes(locale==='es'?'integración HTML':'HTML integration'))
     failures.push(locale+': quick start does not separate visual Studio course authoring from preserved developer HTML');
-  if(imageCount<4||!landing.includes('configuracion-ensamblaje-3d-studio.webp')||
-     !landing.includes('15-3d-ensamblar.webp')||
+  if(imageCount<4||!landing.includes('src="/assets/activity-examples/alpha17-studio-verified-3d-assembly-'+locale+'.webp"')||
+     !landing.includes('src="/assets/activity-examples/alpha17-player-3d-assembly-es.webp"')||
      !landing.includes(locale==='es'?'Ensamblar en 3D':'Assemble in 3D'))
     failures.push(locale+': 3D sales page lacks four game modes and authentic teacher/learner screenshots');
   if(!home.includes(locale==='es'?'No necesitas programar.':'No programming required.'))

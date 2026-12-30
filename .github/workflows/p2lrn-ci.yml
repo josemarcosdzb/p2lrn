@@ -545,10 +545,17 @@ jobs:
       - name: Verify official P2LRN Skill adapter against compiled Toolkit
         run: node skills/p2lrn-creator/scripts/test_p2lrn_official_real.mjs --root .
 
+      - name: Install pinned browser transport for Windows viewer checks
+        run: npm install --prefix .p2lrn-i18n-ci --no-save --package-lock=false --ignore-scripts playwright-core@1.64.1
+
       - name: Verify local viewer and isolated runtimes
+        env:
+          P2LRN_USE_PLAYWRIGHT_CDP: '1'
         run: node scripts/verify-local-viewer.mjs
 
       - name: Verify actual Studio and Player UI in Microsoft Edge if installed
+        env:
+          P2LRN_USE_PLAYWRIGHT_CDP: '1'
         shell: powershell
         run: |
           $ErrorActionPreference = 'Stop'

@@ -29,6 +29,9 @@ const decode=(value)=>value
   .replaceAll('&amp;','&');
 
 const failures=[];
+const exportGuide=await readFile(resolve(docs,'index.html'),'utf8');
+if(!exportGuide.includes('id="probar-archivo-exportado"')||!exportGuide.includes('Exporta tu <code>.p2lrn</code>'))
+  failures.push('Missing export verification instructions');
 for(const [name,rendererId] of Object.entries(renderers)){
   const html=await readFile(resolve(docs,name,'index.html'),'utf8');
   const headings=[...html.matchAll(/<h[1-4]\b[^>]*>([\s\S]*?)<\/h[1-4]>/giu)]
@@ -36,7 +39,7 @@ for(const [name,rendererId] of Object.entries(renderers)){
   // Teacher documentation: assess actual Studio + learner workflow, screenshots,
   // controls, accessibility and export. Don't put implementation JSON back here.
   for(const needle of ['Studio','Vista alumno','Interacción y accesibilidad',
-    'Finalización y puntuación','Prueba del archivo exportado','Configuración del ejercicio']){
+    'Finalización y puntuación','href="/docs/questionnaires/#probar-archivo-exportado">Comprueba tu archivo exportado antes de compartirlo</a>','Configuración del ejercicio']){
     if(!html.includes(needle))failures.push(name+': teacher guide missing '+needle);
   }
   if(!headings.some(x=>x==='Referencia para desarrolladores'))

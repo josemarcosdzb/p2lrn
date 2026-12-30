@@ -160,8 +160,8 @@ async function launchChrome(chrome){
       '--enable-unsafe-swiftshader',
       // Chromium's deprecated legacy --use-gl=swiftshader can stall current
       // Windows headless DevTools before any 3D test starts. Use documented
-      // SwANGLE WebGL instead, only for the focused 3D diagnostic.
-      ...(process.env.P2LRN_QUEST3D_ONLY==='1'
+      // SwANGLE WebGL instead, for 3D and the Playwright CI transport.
+      ...(process.env.P2LRN_QUEST3D_ONLY==='1'||process.env.P2LRN_USE_PLAYWRIGHT_CDP==='1'
         ? ['--use-gl=angle','--use-angle=swiftshader-webgl',
           '--disable-dev-shm-usage','--disable-extensions','--disable-default-apps',
           '--disable-background-networking','--disable-component-update']
@@ -203,8 +203,8 @@ async function connectPage(browserWs){
   // The real 3D QA uses the same verified Playwright/CDP transport as the
   // bilingual browser suite. Windows-hosted Chrome can expose a debug page
   // yet stall the raw Node WebSocket handshake before any game is evaluated.
-  if(process.env.P2LRN_QUEST3D_ONLY==='1'&&
-      process.env.P2LRN_QUEST3D_USE_PLAYWRIGHT==='1'){
+  if(process.env.P2LRN_USE_PLAYWRIGHT_CDP==='1'||
+     (process.env.P2LRN_QUEST3D_ONLY==='1'&&process.env.P2LRN_QUEST3D_USE_PLAYWRIGHT==='1')){
     const {chromium}=await import('../.p2lrn-i18n-ci/node_modules/playwright-core/index.mjs');
     cdpTrace('playwright-browser-connect-start');
     const browser=await chromium.connectOverCDP(browserWs,{timeout:18000});
@@ -440,6 +440,9 @@ async function runOfflineDoubleClickE2E({launcherPath,chromePath,exportMeta}){
   invariant(process.env.LOCALAPPDATA,'LOCALAPPDATA is required for the Windows offline launcher.');
   let launcher=null,browser=null,offlineCdp=null,downloads=null,extractedRoot=null;
   try{
+    // Prepare the isolated browser before the launcher also opens the default browser.
+    browser=await launchChrome(chromePath);
+    offlineCdp=await connectPage(browser.browserWs);
     launcher=spawn(process.env.ComSpec||'cmd.exe',['/d','/c','call',launcherPath],{cwd:dirname(launcherPath),windowsHide:true,stdio:['ignore','pipe','pipe']});
     const launched=await waitForLauncherUrl(launcher);
     const payloadDigest=String(exportMeta.payloadDigest??'').toLowerCase();
@@ -458,12 +461,10 @@ async function runOfflineDoubleClickE2E({launcherPath,chromePath,exportMeta}){
     invariant(assignmentJson.contentRoot===exportMeta.contentRoot,'The extracted assignment points to a different course.');
 
     downloads=await mkdtemp(join(tmpdir(),'p2lrn-offline-result-'));
-    browser=await launchChrome(chromePath);
-    offlineCdp=await connectPage(browser.browserWs);
     await offlineCdp.send('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
-    await offlineCdp.send('Page.navigate',{url:launched.url});
+    await offlineCdp.send('Page.navigate',{url:launched.url},100000);
     await waitForEval(offlineCdp,`(()=>{const b=document.getElementById('start');return Boolean(b&&!b.disabled&&document.getElementById('title')?.textContent.includes('Prueba doble clic real'));})()`,'the real offline assignment gate');
-    invariant(await evalTop(offlineCdp,`(()=>{const b=document.getElementById('start');if(!b||b.disabled)return false;b.click();return true;})()`),'The real offline assignment could not be started.');
+    invariant(await evalTop(offlineCdp,`(()=>{const b=document.getElementById('start');const participant=document.getElementById('participant');if(!b||b.disabled||!participant)return false;participant.value='QA-ALUMNO-01';participant.dispatchEvent(new Event('input',{bubbles:true}));b.click();return true;})()`),'The real offline assignment could not be started.');
     await waitForEval(offlineCdp,`(()=>{const p=document.querySelector('#player p2lrn-player'),r=p?.shadowRoot;if(!r)return false;if(r.querySelector('.p2lrn-q-card'))return true;const target=[...r.querySelectorAll('button')].find((button)=>button.textContent.includes('Pregunta offline real'));if(target)target.click();return Boolean(r.querySelector('.p2lrn-q-card'));})()`,'the questionnaire rendered from the extracted P2LRN',45000);
     const answered=await evalTop(offlineCdp,`(()=>{const p=document.querySelector('#player p2lrn-player'),r=p?.shadowRoot,input=r?.querySelector('input[type="radio"]:not(:disabled)');if(!input)return false;input.checked=true;input.dispatchEvent(new Event('change',{bubbles:true}));const finish=[...r.querySelectorAll('button:not(:disabled)')].find((button)=>button.textContent.trim()==='Finalizar');if(!finish)return false;finish.click();return true;})()`);
     invariant(answered,'The real offline questionnaire could not be answered and submitted.');
@@ -1793,7 +1794,9 @@ async function studioComponentScenario(){
     const expectedNodes=lessonCount+added.length+1;
     const actualNodes=q('[data-tree]').querySelectorAll('button').length;
     if(actualNodes!==expectedNodes)throw new Error('Studio tree count mismatch: '+actualNodes+' vs '+expectedNodes);
-    const lesson=[...q('[data-tree]').querySelectorAll('button')].find(el=>el.querySelector('span')?.textContent==='Lección visual P2LRN');
+    const lesson=[...q('[data-tree]').querySelectorAll('button[data-entity-id]')].find(el=>
+      [...el.querySelectorAll('span')].some(label=>label.textContent==='Lección visual P2LRN')
+    );
     if(!lesson)throw new Error('Edited lesson title missing in Studio course tree');
     lesson.click();
     await wait(()=>q('.title')?.textContent==='Lección visual P2LRN','reopen lesson');
@@ -1807,10 +1810,12 @@ async function studioComponentScenario(){
       button.querySelector('small')?.textContent==='unit'
     );
     if(!unitOutline)throw new Error('The Studio component lost its unit in the outline');
+    const unitNodeId=unitOutline.dataset.entityId;
+    if(!unitNodeId||unitNodeId===player.getAttribute('node'))throw new Error('Expected to navigate from the lesson to its unit');
     unitOutline.click();
     const unitPreview=await wait(()=>{
       const candidate=q('p2lrn-player.preview');
-      return candidate&&candidate!==player
+      return candidate&&candidate.getAttribute('node')===unitNodeId
         &&candidate.getAttribute('navigation')==='external'
         &&candidate.shadowRoot?.querySelector('.p2lrn-layout-external .p2lrn-stage')
         ?candidate:null;
@@ -1960,7 +1965,7 @@ async function studioSiteScenario(){
     // a whole unit (rather than one activity) is selected for preview.
     const editedLessonId=q('[data-tree] button[aria-current="true"]')?.dataset.entityId;
     const unitNode=[...q('[data-tree]').querySelectorAll('button')].find(button=>
-      button.querySelector('.type')?.textContent==='unit'&&button.textContent.includes('Nueva unidad')
+      button.querySelector('.type')?.textContent==='Unidad'&&button.textContent.includes('Nueva unidad')
     );
     if(!unitNode||!editedLessonId)throw new Error('Cannot find unit and edited lesson for duplicate navigation regression');
     const unitId=unitNode.dataset.entityId;
@@ -2140,7 +2145,7 @@ async function verifyStudioSiteUI(cdp){
   const previewScreenshot=await captureVisualEvidence(cdp,'studio-website-preview');
   // Screenshot the exact regression from the user's recording: selecting a
   // whole UNIT inside Studio used to show a second Player outline.
-  const unitId=await evalTop(cdp,"(()=>{const button=[...document.querySelectorAll('[data-tree] button')].find(item=>item.querySelector('.type')?.textContent==='unit' && item.textContent.includes('Nueva unidad'));if(!button)return null;const id=button.dataset.entityId;button.click();return id;})()");
+  const unitId=await evalTop(cdp,"(()=>{const button=[...document.querySelectorAll('[data-tree] button')].find(item=>item.querySelector('.type')?.textContent==='Unidad' && item.textContent.includes('Nueva unidad'));if(!button)return null;const id=button.dataset.entityId;button.click();return id;})()");
   invariant(unitId,'Could not select unit for the duplicated-navigation visual regression.');
   const unitDeadline=Date.now()+18000;
   let unitLayout=null;
@@ -2176,7 +2181,7 @@ async function verifyStudioSiteUI(cdp){
     // Ownership fields belong to the course root, so select it explicitly.
     await evalTop(cdp,`(()=>{
       const course=[...document.querySelectorAll('[data-tree] button[data-entity-id]')]
-        .find(node=>node.querySelector('.type')?.textContent==='course');
+        .find(node=>node.querySelector('.type')?.textContent==='Curso');
       if(!course)throw new Error('Cannot select course root for authorship');
       course.click();
       return true;
