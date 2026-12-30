@@ -92,7 +92,8 @@ const rows=[
     id:'offline-and-cache',
     evidence:['scripts/verify-local-viewer.mjs'],
     checks:[
-      localViewer.includes('Offline web package did not resolve through the verified static-resource bridge.'),
+      localViewer.includes("invariant(offline.frameSrc.includes('/__p2lrn__/v1/'),"),
+      localViewer.includes('invariant(offline.cacheCount===1,'),
       localViewer.includes('Verified package cache did not persist exactly one test package.'),
     ],
   },
