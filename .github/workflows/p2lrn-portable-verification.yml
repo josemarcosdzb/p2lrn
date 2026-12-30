@@ -409,9 +409,13 @@ jobs:
           node scripts/verify-local-viewer.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Verify complete Studio/Player browser E2E and connected release matrix
+        # The exported launcher uses Windows PowerShell, not the pwsh Archive module.
+        shell: powershell
         env:
           P2LRN_USE_PLAYWRIGHT_CDP: '1'
         run: |
+          $env:PSModulePath = Join-Path $PSHOME 'Modules'
+          if ((Get-Command Expand-Archive -ErrorAction Stop).Source -ne 'Microsoft.PowerShell.Archive') { throw 'Windows Archive unavailable' }
           node scripts/verify-local-viewer.mjs
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           node scripts/verify-connected-e2e-matrix.mjs

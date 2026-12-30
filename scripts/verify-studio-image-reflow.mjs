@@ -114,15 +114,15 @@ async function browserScenario(){
   // Record a real WebM in Chrome, embed it via the Studio editor and play it offline.
   const videoCanvas=document.createElement('canvas');videoCanvas.width=160;videoCanvas.height=90;
   const ctx=videoCanvas.getContext('2d');ctx.fillStyle='#4f46e5';ctx.fillRect(0,0,160,90);
-  const stream=videoCanvas.captureStream(12);
-  const recorder=new MediaRecorder(stream,{mimeType:'video/webm'});
+  const stream=videoCanvas.captureStream(0);
+  const recorder=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'});
   const chunks=[];recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
   const stopped=new Promise(resolve=>recorder.onstop=resolve);
-  let frameNo=0;const timer=setInterval(()=>{ctx.fillStyle=frameNo++%2?'#4f46e5':'#059669';ctx.fillRect(0,0,160,90);},45);
-  recorder.start();await new Promise(resolve=>setTimeout(resolve,1250));recorder.stop();await stopped;clearInterval(timer);
+  let frameNo=0;const timer=setInterval(()=>{ctx.fillStyle=frameNo++%2?'#4f46e5':'#059669';ctx.fillRect(0,0,160,90);stream.getVideoTracks()[0].requestFrame();},80);
+  recorder.start();await new Promise(resolve=>setTimeout(resolve,2000));clearInterval(timer);recorder.stop();await stopped;
   stream.getTracks().forEach(track=>track.stop());
   const realWebm=new Blob(chunks,{type:'video/webm'});
-  if(realWebm.size<12)throw new Error('Chrome did not record playable WebM.');
+  if(frameNo<3||realWebm.size<=110)throw new Error('Chrome did not record playable WebM.');
   const video=await editor.insertVideo(new File([realWebm],'leccion.webm',{type:'video/webm'}),{x:25,y:720});
   video.muted=true;
   await new Promise((resolve,reject)=>{
@@ -203,7 +203,7 @@ try{
     studioServer.listen(0,'127.0.0.1',()=>{studioServer.off('error',fail);done();});
   });
   profile=await mkdtemp(join(tmpdir(),'p2lrn-image-reflow-'));
-  chrome=spawn(chromePath(),['--headless=new','--no-first-run','--disable-extensions',
+  chrome=spawn(chromePath(),['--headless=new','--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-backgrounding-occluded-windows','--no-first-run','--disable-extensions',
     '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],
     {windowsHide:true,stdio:'ignore'});
   let port=0;
