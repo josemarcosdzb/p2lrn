@@ -38,9 +38,9 @@
       "titleEn": "Software engineering with AI - interactive edition",
       "descriptionEs": "Curso interactivo en español con 8 unidades, 128 lecciones y 88 cuestionarios sobre ingeniería de software con IA.",
       "descriptionEn": "An interactive course in Spanish with 8 units, 128 lessons and 88 quizzes on software engineering with AI.",
-      "sha256": "sha256:377c4e98bb5d89dbf6cc3565d1b67dd1a5f2f291c84375e894e78c8f0610f8a5",
-      "bytes": 665089,
-      "packageId": "urn:uuid:dd2f1370-3421-4c0d-ab26-9d7919d819ff"
+      "sha256": "sha256:789c5743b7e3a9663245c76540840fbf518d3abfd6112e1bf2618208f093ff34",
+      "bytes": 654648,
+      "packageId": "urn:uuid:138e61e1-6891-4511-b90a-60025c28b2b3"
     }
   ]
 }

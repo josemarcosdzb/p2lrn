@@ -214,6 +214,29 @@ export class P2LRNStudioDocument{
     if(requirement==='required')existing.requirement='required';
   }
 
+  addDownload(parentId,{filename,bytes,mediaType='application/octet-stream',language='es',supplementary=false}={}){
+    const name=String(filename??'').split(/[\\/]/).pop();
+    if(!name||name==='.'||name==='..'||/[\u0000-\u001f\u007f]/u.test(name))throw new Error('Invalid attachment name.');
+    const data=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+    // Attachments are user files, never executable activities or assessment definitions.
+    const type=/^(?:image\/(?:png|jpeg|webp|gif)|application\/pdf|text\/plain|application\/zip)$/i.test(mediaType)?mediaType:'application/octet-stream';
+    if(!supplementary){
+      return this.addEmbeddedResource(parentId,{filename:name,title:name,language,mediaType:type,bytes:data});
+    }
+    const activity=this.entity(parentId);
+    const resource=activity?.type==='activity'?this.entity(activity.resource):null;
+    if(!resource?.representations)throw new Error('Select a lesson or activity first.');
+    const id=crypto.randomUUID();
+    const path='attachments/'+id;
+    const rep={id:'urn:uuid:'+id,role:'supplementary',originalName:name,mediaType:type,location:{type:'embedded',path}};
+    const zero='sha256:'+'0'.repeat(64);
+    this.manifest.files.push({path,mediaType:type,size:data.byteLength,byteDigest:zero,contentDigest:zero});
+    this.payloadOverrides.set(path,data);
+    resource.representations.push(rep);
+    this.changeCount++;
+    return activity;
+  }
+
   addEmbeddedResource(parentId=this.rootId,{title='Recurso',language='es',filename='resource.bin',mediaType='application/octet-stream',bytes=new Uint8Array(),profile=null,activityType='https://p2lrn.org/type/resource',renderer=null}={}){
     const parent=this.#activityParent(parentId);
     const data=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
@@ -573,7 +596,7 @@ export class P2LRNStudioDocument{
     return true;
   }
 
-  addQuestionnaire(parentId=this.rootId,{title,language='es',renderer='https://p2lrn.org/renderer/questionnaire/standard',payload=null}={}){
+  addQuestionnaire(parentId=this.rootId,{title,language='es',renderer=null,payload=null}={}){
     const english=/^en(?:-|$)/i.test(language);
     const defaultTitle=english?'Questionnaire':'Cuestionario';
     title??=defaultTitle;

@@ -1,6 +1,8 @@
 // Player/interactive renderer UI labels, reviewed for both site languages.
 // This is used only at the call site of generated UI, never on course content.
 const EN={
+  "Descargar archivo": "Download file",
+  "No se pudo descargar el archivo.": "The file could not be downloaded.",
   "Arrastra una pieza o tócala y luego toca su destino. Con una pieza en mano, usa la rueda para ajustar la profundidad y Mayús para afinar. Esc la suelta.": "Drag a piece or tap it and then tap its target. While holding a piece, use the wheel to adjust depth and Shift for finer control. Press Esc to release.",
   "Fichas para arrastrar": "Draggable cards",
   "Selecciona una ficha y su zona, o arrástrala.": "Select a card and its target, or drag it.",

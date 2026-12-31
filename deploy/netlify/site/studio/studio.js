@@ -659,11 +659,26 @@ function chooseComponent(){
   const items=studio.componentCatalog().map((entry)=>({id:entry.id,label:entry.authoring.label,description:entry.authoring.description}));
   showStudioChoice('Añadir componente','Elige el bloque nativo que quieres crear.',items,async(item)=>{const activity=studio.addNativeComponent(insertionParent(),{componentId:item.id,language:'es'});await selectCreated(activity,item.label+' añadido');});
 }
-async function addContentKind(kind,{placement='new-page'}={}){
+async function addContentKind(kind,{placement='new-page',files=[]}={}){
   if(!studio)throw new Error('Crea o abre un curso primero.');
   if(!['same-page','new-page'].includes(placement))throw new Error('Destino de inserci\u00f3n desconocido.');
   if(kind==='interactive-video'&&placement==='same-page')throw new Error('Inserta el vídeo interactivo en una actividad nueva.');
   const sourceId=selectedId;
+  if(kind==='attachment'){
+    const current=studio;
+    const supplementary=placement==='same-page';
+    const parent=supplementary?sourceId:insertionParent();
+    let activity;
+    for(const file of files){
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      if(current!==studio)return;
+      activity=current.addDownload(parent,{filename:file.name,mediaType:file.type,bytes,supplementary,language:'es'});
+    }
+    if(!activity)return;
+    if(!supplementary)return selectCreated(activity,'Archivo adjuntado');
+    updateChanges();setStatus('Archivo adjuntado');
+    return activity;
+  }
   if(['file','reader','external'].includes(kind)){
     if(kind==='external'&&placement==='same-page')
       throw new Error('Los paquetes educativos se importan como unidades completas. Elige p\u00e1gina nueva.');

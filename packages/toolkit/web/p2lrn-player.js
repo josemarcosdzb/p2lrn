@@ -3,7 +3,7 @@ import {renderCourseRights} from './course-rights.js';
 import {playerUiText} from './renderers/ui-i18n.js';
 import {createResultRecorder} from './result-recorder.js';
 import {createDefaultDependencyRegistry} from './dependency-registry.js';
-import {RendererRegistry} from './renderer-registry.js';
+import {RendererRegistry, RENDERER_HINT_EXTENSION, automaticGameRenderer} from './renderer-registry.js';
 import {negotiateP2LRNExecution,inspectP2LRNPackageExecution,P2LRN_EXECUTION_PLAN_SCHEMA,P2LRN_EXECUTION_PLAN_VERSION} from './execution-negotiation.js';
 import {registerBuiltInRenderers} from './built-in-renderers.js';
 import {createDefaultComponentRegistry} from './component-registry.js';
@@ -28,8 +28,8 @@ import {configureRuntimeHost, getRuntimeHostConfig} from './runtime-host-config.
 import {canonicalIdentifier, canonicalizeIdentifiers, identifierIs, parseP2LRNUntrustedJson} from './identifiers.js';
 import {PROGRESSION_PROFILE, createProgressionModel, normalizeProgressionState, progressionContext, progressionEnabled, progressionRule, updateProgressionState, validateProgressionGraph} from './progression-core.js';
 
-export const P2LRN_WEB_SDK_VERSION = '0.5.0-alpha.18';
-export const P2LRN_TOOLKIT_VERSION = '0.5.0-alpha.18';
+export const P2LRN_WEB_SDK_VERSION = '0.5.0-alpha.19';
+export const P2LRN_TOOLKIT_VERSION = '0.5.0-alpha.19';
 export const P2LRN_CORE_VERSION = '0.4.0';
 
 export const DEFAULT_LIMITS = Object.freeze({
@@ -441,6 +441,50 @@ export async function openCachedP2LRNPackage(contentRoot, options = {}) {
 function titleOf(entity) {
   const title = entity?.title ?? {};
   return (/^en(?:-|$)/i.test(document.documentElement?.lang??'') ? (title.en ?? title.es) : (title.es ?? title.en)) ?? title.und ?? Object.values(title)[0] ?? entity?.id ?? 'P2LRN';
+}
+
+function downloadableName(rep) {
+  const role=rep.role??'primary';
+  const media=String(rep.mediaType??'').split(';')[0].toLowerCase();
+  if(!['primary','supplementary','attachment','download','downloadable','supplemental'].includes(role))return '';
+  // Do not expose questionnaire keys, internal activity definitions or lesson markup.
+  if(media.startsWith('application/vnd.p2lrn.')||media.startsWith('application/vnd.p2rln.'))return '';
+  if(role==='primary'&&(media==='text/html'||/native-|scorm|h5p|web-content|cmi5|qti/.test(rep.profile??''))&&!rep.location?.path?.startsWith('attachments/'))return '';
+  const name=String(rep.originalName||rep.location?.member||rep.location?.path||'').split(/[\\/]/).pop();
+  return name&&name!=='.'&&name!=='..'&&!/[\u0000-\u001f\u007f]/u.test(name)?name:'';
+}
+
+function renderDownloads(stage,pkg,reps,resolveRemote) {
+  const area=document.createElement('div');
+  area.className='p2lrn-downloads';
+  for(const rep of reps){
+    const name=downloadableName(rep);
+    if(!name)continue;
+    const button=document.createElement('button');
+    button.type='button';
+    button.textContent=playerUiText('Descargar archivo')+' · '+name;
+    const status=document.createElement('span');
+    status.setAttribute('role','status');
+    button.addEventListener('click',async()=>{
+      button.disabled=true;
+      status.textContent='';
+      try{
+        const blob=rep.location.type==='remote'
+          ?await resolveRemote(rep)
+          :await (await representationPayload(pkg,rep)).blob('application/octet-stream');
+        if(!button.isConnected)return;
+        const link=document.createElement('a');
+        link.download=name;
+        const href=URL.createObjectURL(blob);
+        link.href=href;
+        try{area.append(link);link.click();}
+        finally{link.remove();setTimeout(()=>URL.revokeObjectURL(href),60000);}
+      }catch{status.textContent=playerUiText('No se pudo descargar el archivo.');}
+      finally{button.disabled=false;}
+    });
+    area.append(button,status);
+  }
+  if(area.childElementCount)stage.prepend(area);
 }
 
 function roleRank(rep) { return ROLE_SCORE[rep.role] ?? 0; }
@@ -1237,6 +1281,21 @@ export class P2LRNPlayerElement extends HTMLElementBase {
       return null;
     }
 
+    const pkg=this._package;
+    const downloads=()=>renderDownloads(stage,pkg,representations,async rep=>{
+      const {href,expectedDigest}=rep.location;
+      const resolved=await this.#resolveResourceUrl({kind:'remote',purpose:'download',href,expectedDigest,mediaType:rep.mediaType},
+        {...preflightContext,representationId:rep.id});
+      if(!resolved||this._package!==pkg)throw new Error('Resource unavailable');
+      const target=new URL(resolved.url,document.baseURI);
+      if(!['https:','blob:'].includes(target.protocol)&&target.origin!==location.origin)throw new Error('Invalid URL');
+      const response=await fetch(target,{credentials:'omit',redirect:'error'});
+      if(!response.ok)throw new Error('Download failed');
+      const data=await readResponseBounded(response,DEFAULT_LIMITS.packageBytes,{label:'download'});
+      const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),b=>b.toString(16).padStart(2,'0')).join('');
+      if('sha256:'+hash!==expectedDigest)throw new Error('Invalid digest');
+      return new Blob([data],{type:'application/octet-stream'});
+    });
     const waiting=this.#startActivityLoading(stage,entity);
     const excluded = new Set();
     const strictRenderer = requestedRenderer === undefined ? this.getAttribute('renderer') : requestedRenderer;
@@ -1245,10 +1304,25 @@ export class P2LRNPlayerElement extends HTMLElementBase {
       contentRoot:this._package.manifest.integrity.contentRoot,
       entityId:entity.id,resourceId:resource.id,
     };
+    let selectionEntity=entity;
+    const primary=representations.find(r=>r.role==='primary')??representations[0];
+    if(!strictRenderer&&!entity.extensions?.[RENDERER_HINT_EXTENSION]&&!resource.extensions?.[RENDERER_HINT_EXTENSION]
+        &&primary.mediaType?.split(';')[0]==='application/vnd.p2lrn.questionnaire+json'&&primary.location.type!=='remote'){
+      const data=await (await representationPayload(pkg,primary)).read();
+      const questionnaire=decodeJson(data,'questionnaire');
+      const preferred=automaticGameRenderer(questionnaire);
+      if(preferred){
+        const {buildQuestionnaireGame}=await import('./questionnaire-games-core.js');
+        try{
+          buildQuestionnaireGame(questionnaire,preferred);
+          selectionEntity={...entity,extensions:{...entity.extensions,[RENDERER_HINT_EXTENSION]:{preferred,required:false}}};
+        }catch{/* Unsupported game layouts retain the standard questionnaire. */}
+      }
+    }
     while (true) {
       const plan = await negotiateP2LRNExecution({
         registry:defaultRendererRegistry,
-        representations,entity,resource,
+        representations:representations.filter(r=>!['supplementary','supplemental','attachment','download','downloadable'].includes(r.role)),entity:selectionEntity,resource,
         requestedRenderer:strictRenderer,roleRank,
         excludeRendererIds:[...excluded],
         context:preflightContext,
@@ -1257,6 +1331,12 @@ export class P2LRNPlayerElement extends HTMLElementBase {
       });
       const candidate = plan.candidate;
       if (!candidate) {
+        if(!strictRenderer&&representations.some(downloadableName)&&!entity.extensions?.[RENDERER_HINT_EXTENSION]?.required&&!resource.extensions?.[RENDERER_HINT_EXTENSION]?.required){
+          this.#stopActivityLoading(stage,waiting);
+          downloads();
+          dispatchRuntimeEvent(this,'p2lrn:rendered',{entityId:entity.id,representationId:primary.id,rendererId:null},preflightContext);
+          return null;
+        }
         dispatchRuntimeEvent(this,'p2lrn:executionblocked',plan.report,preflightContext,{adapter:this._adapter});
         const last=plan.report.diagnostics.at(-1);
         this.#stopActivityLoading(stage, waiting);
@@ -1338,6 +1418,7 @@ export class P2LRNPlayerElement extends HTMLElementBase {
             return this.#renderEntity(child, childStage, {requestedRenderer: ''});
           },
         }) ?? null;
+        downloads();
         if (runtime) this._runtimeByContainer.set(stage, runtime);
         // External runtimes may return their iframe handle before the
         // learner content is actually initialized. A rendered event is not

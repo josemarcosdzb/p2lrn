@@ -17,6 +17,7 @@ export const STUDIO_CONTENT_CATALOG=Object.freeze([
   {group:'Contenido',items:[
     ['lesson','Lección','Texto, imágenes, tablas y diseño visual'],
     ['interactive-video','Vídeo interactivo','Pausa el vídeo y plantea preguntas en una actividad con página propia'],
+    ['attachment','Adjuntar archivo','Descarga directa en la actividad actual o en una página nueva'],
     ['file','Archivo o multimedia','Inserta imágenes, vídeo, audio y otros archivos'],
     ['url','Recurso web','Añade un enlace a una página o recurso'],
     ['reader','Importar documento','Reader para PDF, DOCX, PPTX y más'],
@@ -360,7 +361,7 @@ const WORKSPACE_CHROME=String.raw`
 const COMMAND_ICONS=Object.freeze({create:'plus',open:'unit',openUrl:'link',save:'save',saveDraft:'save',recoverDraft:'unit',
   export:'export',multipart:'package',offline:'export',review:'quiz',edit:'edit',preview:'preview',
   addUnit:'unit',addLesson:'lesson',insertImage:'image',insertVideo:'video'});
-const CONTENT_ICONS=Object.freeze({lesson:'lesson',file:'audio',url:'link',reader:'lesson',external:'package',
+const CONTENT_ICONS=Object.freeze({lesson:'lesson',attachment:'file',file:'audio',url:'link',reader:'lesson',external:'package',
   'interactive-video':'video','shared-resource':'link','shared-library':'unit',questionnaire:'quiz',
   'drag-scored':'quiz','live-poll':'people','shared-board':'people','peer-review':'people'});
 function withStudioIcon(el,key){
@@ -718,6 +719,20 @@ export function mountStudioCommandBar({mount,resolveSurface,actions={},onStatus=
             }
             if(!choice){onStatus('Indica si quieres a\u00f1adir el contenido en la p\u00e1gina actual o en una nueva.');return;}
             dialog.close();
+            if(id==='attachment'){
+              const input=doc.createElement('input');
+              input.type='file';
+              input.multiple=true;
+              const selectedPlacement=choice.value;
+              input.addEventListener('change',async()=>{
+                try{
+                  const files=[...input.files];
+                  if(files.length)await actions.addKind(id,{placement:selectedPlacement,files});
+                }catch(error){onStatus(String(error?.message??error));}
+              },{once:true});
+              input.click();
+              return;
+            }
             try{await actions.addKind(id,{placement:choice.value});}
             catch(error){onStatus(String(error?.message??error));}
           });

@@ -1,6 +1,9 @@
 // Reviewed website/editor UI translations. Do not translate learner-authored content
 // or serialized identifiers. This module is shared by the Spanish and English site.
 const EN={
+  "Adjuntar archivo": "Attach file",
+  "Descarga directa en la actividad actual o en una página nueva": "Direct download on the current activity or a new page",
+  "Archivo adjuntado": "File attached",
   "La pieza está en su caja: arrástrala para afinar · Puntos: ajustar volumen · Rueda: zoom": "Drag the piece to refine the fit \u00b7 Handles: adjust volume \u00b7 Wheel: zoom",
   "Sin WebGL: vista geométrica alternativa del mismo encaje": "WebGL unavailable: alternate geometric view of the same fit",
   "Hueco": "Blank",

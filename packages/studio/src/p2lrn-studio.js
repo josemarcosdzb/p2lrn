@@ -22,7 +22,7 @@ import {saveLatestDraft,loadLatestDraft,clearLatestDraft} from './runtime/browse
 import {exportOfflineAssignmentBundle, parseOfflineAssignmentResult} from './runtime/offline-assignment.js';
 import {latestManualReviewAnswers,createP2LRNManualReviewReport} from './runtime/manual-grading.js';
 
-export const P2LRN_STUDIO_VERSION='0.5.0-alpha.18';
+export const P2LRN_STUDIO_VERSION='0.5.0-alpha.19';
 
 const css=`
 :host{display:block;min-height:640px;font-family:Inter,system-ui,sans-serif;color:#111827}
@@ -464,13 +464,28 @@ export class P2LRNStudioElement extends HTMLElement{
       this.#studio.samePageInsertionParent(pending.sourceId):this.#studio.pageInsertionParent(pending.sourceId);
   }
   async _selectCreated(entity){this.#selected=entity.id;this._renderTree();await this._renderEditor();this._updateState();const menu=this.shadowRoot.querySelector('[data-add-menu]');if(menu)menu.open=false;return entity;}
-  async addContent(kind,{placement='new-page'}={}){
+  async addContent(kind,{placement='new-page',files=[]}={}){
     if(!['same-page','new-page'].includes(placement))throw new Error('Destino de inserci\u00f3n desconocido.');
     if(!this.#studio)throw new Error('Crea o abre un curso primero.');
     if(kind==='interactive-video'&&placement==='same-page')throw new Error('Inserta el vídeo interactivo en una actividad nueva.');
     const sourceId=this.#selected;
     const language=studioLanguage(this.ownerDocument);
     const titleFor=(label)=>studioUiText(label,this.ownerDocument);
+    if(kind==='attachment'){
+      const current=this.#studio;
+      const supplementary=placement==='same-page';
+      const parent=supplementary?sourceId:this._insertionParent();
+      let activity;
+      for(const file of files){
+        const bytes=new Uint8Array(await file.arrayBuffer());
+        if(current!==this.#studio)return;
+        activity=current.addDownload(parent,{filename:file.name,mediaType:file.type,bytes,supplementary,language:language});
+      }
+      if(!activity)return;
+      if(!supplementary)return this._selectCreated(activity);
+      this._updateState();this.setStatus(titleFor('Archivo adjuntado'));
+      return activity;
+    }
     if(['file','reader','external'].includes(kind)){
       if(kind==='external'&&placement==='same-page')throw new Error('Importa paquetes completos en una p\u00e1gina nueva.');
       this.#pendingPlacement={placement,sourceId};

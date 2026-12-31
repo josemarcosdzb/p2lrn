@@ -24,6 +24,18 @@ function strings(value) {
   return Array.isArray(value) ? value.map(String) : value ? [String(value)] : [];
 }
 
+// Only a single, self-contained question has an unambiguous game presentation.
+export function automaticGameRenderer(payload) {
+  if(payload?.questions?.length!==1||payload.grading?.mode==='host')return null;
+  switch(payload.questions[0]?.type){
+    case 'matching':return MATCHING_RENDERER;
+    case 'ordering':return ORDERING_RENDERER;
+    case 'classification':return CLASSIFICATION_RENDERER;
+    case 'fill-blanks':return FILL_BLANKS_RENDERER;
+    default:return null;
+  }
+}
+
 function normalizeMediaType(value) {
   return String(value ?? '').split(';', 1)[0].trim().toLowerCase();
 }
