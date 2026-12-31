@@ -8,9 +8,9 @@ const root=new URL('../site/',import.meta.url).pathname;
 const headers=readFileSync(join(root,'_headers'),'utf8');
 const blocks=(text)=>new Map(text.split(/\n(?=\/)/u).filter(s=>s.startsWith('/')).map(s=>[s.split('\n')[0],s]));
 test('only public editorial documents receive external analytics consent code',()=>{
-  const routes=['/','/en/','/docs/','/en/docs/questionnaires/word-search/','/docs/questionnaires/crossword/','/en/cookies/','/en/privacy/'];
+  const routes=['/','/en/','/docs/','/en/docs/questionnaires/word-search/','/docs/questionnaires/crossword/','/en/cookies/','/en/privacy/','/cursos/ingenieria-software-con-ia/','/en/courses/ai-software-engineering/'];
   for(const path of routes){assert.equal(isAnalyticsRoute(path),true);assert.match(renderSiteAnalytics('<head></head>',path),/data-analytics-route=/);}
-  for(const path of ['/studio/','/en/studio/','/demo/','/en/demo/','/analytics/','/en/analytics/','/contacto/','/en/contact/','/player/current/dist/','/studio/current/source/','/googleabcdef.html','/assets/']){
+  for(const path of ['/studio/','/en/studio/','/demo/','/en/demo/','/analytics/','/en/analytics/','/contacto/','/en/contact/','/player/current/dist/','/studio/current/source/','/googleabcdef.html','/assets/','/cursos/','/en/courses/','/cursos/otro-curso/']){
     assert.equal(isAnalyticsRoute(path),false,path);assert.equal(renderSiteAnalytics('<head></head>',path),'<head></head>');
   }
   assert.equal(renderSiteAnalytics('<head></head>','/docs/abc<script>/'),'<head></head>');
@@ -26,7 +26,7 @@ test('all authored pages use one canonical route and only eligible HTML contains
     if(isAnalyticsRoute(path)){covered++;assert.equal(html.split(SITE_ANALYTICS_SCRIPT).length,2,path);assert.ok(html.includes('data-analytics-route="'+path+'"'));}
     else{excluded++;assert.equal(html,source,path);}
   }
-  assert.equal(covered,136);assert.equal(excluded,8);
+  assert.equal(covered,138);assert.equal(excluded,8);
 });
 test('generated CSP extends only public guide rules, never application or contact policies',()=>{
   const before=blocks(headers),after=blocks(allowSiteAnalyticsHeaders(headers));

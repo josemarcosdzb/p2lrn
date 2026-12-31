@@ -74,6 +74,14 @@ for(const file of sourcePages){
    else if(articles[0].url!==CANONICAL_ORIGIN+route||articles[0].inLanguage!==(route.startsWith('/en/')?'en':'es'))
      errors.push(route+' TechArticle URL or language mismatched');
  }
+ const builderRoute=/^\/(?:en\/)?docs\/questionnaires\/(word-search|crossword|rosco|memory|standard)\/$/u.test(route);
+ if(builderRoute&&pageIndexable){
+   const apps=structured.filter(schema=>schema?.['@type']==='WebApplication');
+   const app=apps[0];
+   if(apps.length!==1||app.url!==CANONICAL_ORIGIN+route||app['@id']!==app.url+'#app'||app.inLanguage!==(route.startsWith('/en/')?'en':'es')||
+      app.isAccessibleForFree!==true||app.offers?.price!==0||app.offers?.priceCurrency!=='EUR'||app.aggregateRating!==undefined)
+      errors.push(route+' missing or inaccurate free interactive activity WebApplication');
+ }
  const customSeo=SEO_PAGE_METADATA[route]||SEO_PAGE_METADATA[legacyRouteFor(route)];
  if(pageIndexable&&customSeo){
    const pageTitle=(head.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1]||'').trim();

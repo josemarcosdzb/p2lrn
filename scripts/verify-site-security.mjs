@@ -29,7 +29,7 @@ function verifyCanonicalHeaders(canonical,rules){
 }
 // Netlify headers require explicit route coverage: never rely on a catch-all
 // page CSP because executable Player iframes need their separate policies.
-for(const route of ["/skills/*","/crear-cursos-interactivos/*","/cursos-offline/*","/juegos-educativos-3d/*","/en/","/en/docs/*","/en/analytics/*","/en/skills/*","/en/crear-cursos-interactivos/*","/en/cursos-offline/*","/en/juegos-educativos-3d/*","/en/aviso-legal/*","/en/cookies/*","/en/licencia/*","/en/privacidad/*","/en/terminos/*","/en/contacto/*","/en/contact/*","/en/create-interactive-courses/*","/en/offline-courses/*","/en/3d-educational-games/*"]){
+for(const route of ["/skills/*","/crear-cursos-interactivos/*","/cursos-offline/*","/juegos-educativos-3d/*","/en/","/en/docs/*","/en/analytics/*","/en/skills/*","/en/crear-cursos-interactivos/*","/en/cursos-offline/*","/en/juegos-educativos-3d/*","/en/aviso-legal/*","/en/cookies/*","/en/licencia/*","/en/privacidad/*","/en/terminos/*","/en/contacto/*","/en/contact/*","/en/create-interactive-courses/*","/en/offline-courses/*","/en/3d-educational-games/*","/cursos/ingenieria-software-con-ia/*","/en/courses/ai-software-engineering/*"]){
   assert.ok(headers.split(/\r?\n/u).includes(route),'Missing protected HTML route '+route);
 }
 
@@ -41,7 +41,7 @@ const cspForRoute=(route)=>{
   assert.ok(policy,'Missing policy for '+route);
   return policy;
 };
-for(const route of ["/skills/*","/crear-cursos-interactivos/*","/cursos-offline/*","/juegos-educativos-3d/*","/en/","/en/docs/*","/en/analytics/*","/en/skills/*","/en/crear-cursos-interactivos/*","/en/cursos-offline/*","/en/juegos-educativos-3d/*","/en/aviso-legal/*","/en/cookies/*","/en/licencia/*","/en/privacidad/*","/en/terminos/*","/en/contacto/*","/en/contact/*","/en/create-interactive-courses/*","/en/offline-courses/*","/en/3d-educational-games/*"]){
+for(const route of ["/skills/*","/crear-cursos-interactivos/*","/cursos-offline/*","/juegos-educativos-3d/*","/en/","/en/docs/*","/en/analytics/*","/en/skills/*","/en/crear-cursos-interactivos/*","/en/cursos-offline/*","/en/juegos-educativos-3d/*","/en/aviso-legal/*","/en/cookies/*","/en/licencia/*","/en/privacidad/*","/en/terminos/*","/en/contacto/*","/en/contact/*","/en/create-interactive-courses/*","/en/offline-courses/*","/en/3d-educational-games/*","/cursos/ingenieria-software-con-ia/*","/en/courses/ai-software-engineering/*"]){
   const policy=cspForRoute(route);
   assert.match(policy,/frame-ancestors 'self'/u,'Missing frame-ancestors '+route);
   assert.ok(!policy.includes("script-src 'unsafe-eval'"),'Executable CSP not allowed on information page: '+route);
@@ -99,7 +99,8 @@ function scan(dir){
         ['docs/analytics/index.html',{kind:'article',type:'TechArticle',headline:'P2LRN Analytics:',url:'https://p2lrn.org/docs/analytics/'}],
         ['en/docs/analytics/index.html',{kind:'article',type:'TechArticle',headline:'P2LRN Analytics:',url:'https://p2lrn.org/en/docs/analytics/'}],
         ['skills/index.html',{kind:'skills',type:'CollectionPage',name:'Descargar Skills P2LRN para asistentes de IA',url:'https://p2lrn.org/skills/'}],
-        ['en/skills/index.html',{kind:'skills',type:'CollectionPage',name:'Download P2LRN Skills for AI Assistants',url:'https://p2lrn.org/en/skills/'}]
+        ['en/skills/index.html',{kind:'skills',type:'CollectionPage',name:'Download P2LRN Skills for AI Assistants',url:'https://p2lrn.org/en/skills/'}],
+        ...['cursos/ingenieria-software-con-ia/index.html','en/cursos/ingenieria-software-con-ia/index.html'].map(path=>[path,{kind:'course',type:'Course',name:path.startsWith('en/')?'Software engineering with AI (Spanish-language course)':'Ingeniería de software con IA',url:'https://p2lrn.org/cursos/ingenieria-software-con-ia/'}])
       ]);
       assert.ok(allow.has(rel),'JSON-LD outside approved public pages: '+rel);
       const trailing=h.slice(m.index+m[0].length);
@@ -129,8 +130,18 @@ function scan(dir){
           ? ['@context','@type','name','url','applicationCategory','operatingSystem','inLanguage','description']
           : expected.kind==='article'
             ? ['@context','@type','headline','description','url','inLanguage','about']
-            : ['@context','@type','name','description','url','inLanguage','isPartOf','mainEntity'];
+            : expected.kind==='course'
+              ? ['@context','@type','@id','name','description','url','inLanguage','provider','isAccessibleForFree','timeRequired','coursePrerequisites','hasCourseInstance','offers']
+              : ['@context','@type','name','description','url','inLanguage','isPartOf','mainEntity'];
       assert.ok(Object.keys(schema).every(key=>validKeys.includes(key)),'Unrecognized schema field: '+rel);
+      if(expected.kind==='course'){
+        assert.equal(schema['@id'],expected.url+'#course');
+        assert.equal(schema.inLanguage,'es','English landing must not claim English course material');
+        assert.equal(schema.isAccessibleForFree,true);assert.equal(schema.timeRequired,'PT16H');
+        assert.deepEqual(schema.provider,{'@type':'Organization',name:'P2LRN',url:'https://p2lrn.org/'});
+        assert.deepEqual(schema.hasCourseInstance,{'@type':'CourseInstance',courseMode:'online',courseWorkload:'PT16H',inLanguage:'es'});
+        assert.deepEqual(schema.offers,{'@type':'Offer',price:'0',priceCurrency:'EUR',url:expected.url});
+      }
       if(expected.kind==='skills'){
         assert.equal(schema.mainEntity?.['@type'],'ItemList');
         const links=schema.mainEntity?.itemListElement;

@@ -84,7 +84,7 @@ export function mountActivityBuilder(root,{copy,validate,build,render,focusPrevi
       artifact={...data,draft:raw};fallback.hidden=true;
       say(isDirty()?copy.stale:copy.ready(checked.words.length));
       if(focusErrors&&!isDirty())window.dispatchEvent(new Event('p2lrn:website-activity-generated'));
-    }catch{fallback.hidden=false;say(copy.buildError);}
+    }catch(error){fallback.hidden=false;say(typeof error?.publicMessage==='string'?error.publicMessage:copy.buildError);}
     finally{busy=false;sync();}
   }
   find('generate').addEventListener('click',()=>{void generate({focusErrors:true});});

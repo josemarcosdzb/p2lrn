@@ -16,6 +16,8 @@
     title:'Estadísticas de uso opcionales',text:'Ayuda a mejorar P2LRN con Google Analytics. Las estadísticas opcionales miden páginas públicas y algunas acciones. Sin publicidad. Rechazar no limita ninguna función.',
     accept:'Aceptar analítica',reject:'Rechazar analítica',more:'Privacidad y cookies',settings:'Preferencia de analítica',on:'Analítica aceptada.',off:'Analítica rechazada.',unset:'Analítica no activada.'
   };
+  const courseRoutes=new Set(['/cursos/ingenieria-software-con-ia/','/en/courses/ai-software-engineering/']);
+  const coursePackage='/examples/showcase/ingenieria-software-ia-autonomo.p2lrn';
   const disabled='ga-disable-'+ID;
   const consent=(granted)=>({analytics_storage:granted?'granted':'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
   const url=location.origin+route;
@@ -35,6 +37,7 @@
   // referrers which may include user-supplied values; never rewrite navigation.
   function safeToMeasure(){
     if(location.search||location.hash)return false;
+    if(location.pathname!==route&&location.pathname!==route+'index.html')return false;
     if(!document.referrer)return true;
     try{const u=new URL(document.referrer);
       if(u.search||u.hash||!['https:','http:'].includes(u.protocol))return false;
@@ -117,6 +120,10 @@
     const path=target.pathname.replace(/^\/en(?=\/)/,'');
     if(path==='/studio/')send('studio_open_click');
     if(path==='/demo/')send('viewer_open_click');
+    // Count only an explicit download of the authored, public course package.
+    // No target URL, filename, free-form fields or synthetic events are sent.
+    if(courseRoutes.has(route)&&link.hasAttribute('download')&&target.pathname===coursePackage&&!target.search&&!target.hash)
+      send('course_download_click');
   },{capture:true});
   for(const [event,name] of [['p2lrn:website-activity-generated','activity_generated'],['p2lrn:website-activity-download','activity_download_started']])
     window.addEventListener(event,()=>send(name));

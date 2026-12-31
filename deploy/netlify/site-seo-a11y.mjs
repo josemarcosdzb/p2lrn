@@ -287,6 +287,16 @@ export function updateHtml(html,route,origin=CANONICAL_ORIGIN){
           '@id':origin+'/#organization',name:'P2LRN',url:origin+'/',
           logo:origin+'/p2lrn-mark.png',sameAs:['https://github.com/josemarcosdzb/p2lrn']});
     }
+    // The verified standalone builders really generate, run and export native
+    // activities in this document. Do not mark the other tutorial pages as apps.
+    const activityApp=/^\/docs\/questionnaires\/(word-search|crossword|rosco|memory|standard)\/$/u.exec(contentRoute);
+    if(activityApp&&/data-p2lrn-(?:word-search|activity-editor=)/u.test(result)&&!hasJsonLdType(result,'WebApplication'))
+      result=addJsonLd(result,{'@context':'https://schema.org','@type':'WebApplication',
+        '@id':url+'#app',name:title.replace(/ \| P2LRN$/u,''),url,description,
+        applicationCategory:'EducationalApplication',operatingSystem:'Web',
+        inLanguage:language,isAccessibleForFree:true,
+        offers:{'@type':'Offer',price:0,priceCurrency:'EUR'},
+        publisher:{'@id':origin+'/#organization'}});
     if(contentRoute==='/studio/'&&!hasJsonLdType(result,'WebApplication'))
       result=addJsonLd(result,{'@context':'https://schema.org','@type':'WebApplication',
         '@id':url+'#app',name:'P2LRN Studio',url,

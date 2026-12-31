@@ -18,3 +18,8 @@
 *.woff binary
 *.woff2 binary
 *.ttf binary
+
+# Preserve the exact published alpha.19 browser bytes across checkout platforms.
+packages/toolkit/web/interactive-video-core.js text eol=crlf
+packages/toolkit/web/renderers/interactive-video.js text eol=crlf
+packages/toolkit/web/studio/interactive-video-editor.js text eol=crlf

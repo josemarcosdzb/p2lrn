@@ -2,7 +2,7 @@ import {englishRouteFor,spanishRouteFor} from './site-routes.mjs';
 
 // Track the public editorial website only. Never include contact forms, the
 // Studio, Player, learning analytics UI, downloadable runtimes or their assets.
-const PUBLIC_ROOTS=new Set(['/', '/crear-cursos-interactivos/', '/juegos-educativos-3d/', '/cursos-offline/', '/skills/', '/cookies/', '/privacidad/', '/terminos/', '/aviso-legal/', '/licencia/']);
+const PUBLIC_ROOTS=new Set(['/', '/crear-cursos-interactivos/', '/juegos-educativos-3d/', '/cursos-offline/', '/cursos/ingenieria-software-con-ia/', '/skills/', '/cookies/', '/privacidad/', '/terminos/', '/aviso-legal/', '/licencia/']);
 export const SITE_ANALYTICS_SCRIPT='/assets/site-analytics/consent.js';
 export const SITE_ANALYTICS_STYLE='/assets/site-analytics/consent.css';
 export function isAnalyticsRoute(route){

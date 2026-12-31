@@ -46,3 +46,12 @@
 @media (pointer:coarse){
   .p2lrn-builder .p2lrn-builder-touch-hint{display:block;font-size:.95rem;}
 }
+
+/* The native quiz controls retain their checkbox/radio semantics and touch target;
+   only the page authoring inputs should stretch to fill the column. */
+[data-p2lrn-activity-editor="standard"] .p2lrn-q-option{
+  display:flex;align-items:flex-start;gap:.65rem;min-block-size:44px;
+}
+[data-p2lrn-activity-editor="standard"] .p2lrn-q-option input:is([type=radio],[type=checkbox]){
+  inline-size:24px;block-size:24px;flex:none;padding:0;
+}

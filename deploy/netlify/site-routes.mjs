@@ -4,6 +4,7 @@ export const ENGLISH_ROUTES=Object.freeze({
   '/crear-cursos-interactivos/':'/en/create-interactive-courses/',
   '/juegos-educativos-3d/':'/en/3d-educational-games/',
   '/cursos-offline/':'/en/offline-courses/',
+  '/cursos/ingenieria-software-con-ia/':'/en/courses/ai-software-engineering/',
   '/contacto/':'/en/contact/',
   '/privacidad/':'/en/privacy/',
   '/terminos/':'/en/terms/',

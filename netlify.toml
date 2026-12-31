@@ -1,8 +1,8 @@
 [build]
-  # One-time alpha.17 releases. All unmarked pushes remain frozen.
+  # Individually authorized, exact one-time release markers. All unmarked pushes stay frozen.
   # Netlify interprets exit 0 as skip and exit 1 as build.
-  ignore = "git log -1 --format=%B | grep -Fxq -e P2LRN_NETLIFY_DEPLOY_ALPHA17_5890E1F -e P2LRN_NETLIFY_DEPLOY_ALPHA17_EDITORIAL_2212 -e P2LRN_NETLIFY_DEPLOY_ALPHA17_GA4_2812 && exit 1 || exit 0"
-  command = "if git log -1 --format=%B | grep -Fxq -e P2LRN_NETLIFY_DEPLOY_ALPHA17_5890E1F -e P2LRN_NETLIFY_DEPLOY_ALPHA17_EDITORIAL_2212 -e P2LRN_NETLIFY_DEPLOY_ALPHA17_GA4_2812; then bash deploy/netlify/build-alpha17-release.sh; else node deploy/netlify/build-site.mjs; fi"
+  ignore = "git log -1 --format=%B | grep -Fxq -e P2LRN_NETLIFY_DEPLOY_ALPHA17_5890E1F -e P2LRN_NETLIFY_DEPLOY_ALPHA17_EDITORIAL_2212 -e P2LRN_NETLIFY_DEPLOY_ALPHA17_GA4_2812 -e P2LRN_NETLIFY_DEPLOY_SEO_20261231_ALPHA19 && exit 1 || exit 0"
+  command = "if git log -1 --format=%B | grep -Fxq -e P2LRN_NETLIFY_DEPLOY_ALPHA17_5890E1F -e P2LRN_NETLIFY_DEPLOY_ALPHA17_EDITORIAL_2212 -e P2LRN_NETLIFY_DEPLOY_ALPHA17_GA4_2812; then bash deploy/netlify/build-alpha17-release.sh; elif git log -1 --format=%B | grep -Fxq P2LRN_NETLIFY_DEPLOY_SEO_20261231_ALPHA19; then env -u COMMIT_REF -u GITHUB_SHA -u P2LRN_SOURCE_REF node deploy/netlify/build-site.mjs && node deploy/netlify/retain-alpha19-seo-release.mjs; else node deploy/netlify/build-site.mjs; fi"
   publish = ".netlify-cdn"
 
 [build.environment]
@@ -195,4 +195,33 @@
 [[redirects]]
   from = "/toolkit/0.5.0-alpha.17/*"
   to = "https://6b3299317ae038e511495f3b--p2lrn.netlify.app/toolkit/0.5.0-alpha.17/:splat"
+  status = 200
+
+# Keep alpha.18 snapshots available at their prior verified immutable deploy.
+
+[[redirects]]
+  from = "/player/0.5.0-alpha.18/*"
+  to = "https://6b3633004a6eb1f68d65ec92--p2lrn.netlify.app/player/0.5.0-alpha.18/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/studio/0.5.0-alpha.18/*"
+  to = "https://6b3633004a6eb1f68d65ec92--p2lrn.netlify.app/studio/0.5.0-alpha.18/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/analytics/0.5.0-alpha.18/*"
+  to = "https://6b3633004a6eb1f68d65ec92--p2lrn.netlify.app/analytics/0.5.0-alpha.18/:splat"
+  status = 200
+
+[[redirects]]
+  from = "/toolkit/0.5.0-alpha.18/*"
+  to = "https://6b3633004a6eb1f68d65ec92--p2lrn.netlify.app/toolkit/0.5.0-alpha.18/:splat"
+  status = 200
+
+# Retain the former content-addressed editorial Analytics bundle.
+
+[[redirects]]
+  from = "/analytics/web-fb36313a2d5e5579/*"
+  to = "https://6b36388ff39423a6b27a50bd--p2lrn.netlify.app/analytics/web-fb36313a2d5e5579/:splat"
   status = 200
