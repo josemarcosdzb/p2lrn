@@ -31,6 +31,16 @@
       "sha256": "sha256:89925a72e1a190c2f4089701b29faf94a4b9fe930a56f34fb229745adf7020cf",
       "bytes": 1036956,
       "packageId": "urn:uuid:70295e9d-18e9-4e0b-8854-6190b3223bcc"
+    },
+    {
+      "file": "ingenieria-software-ia-autonomo.p2lrn",
+      "title": "Ingeniería de software con IA - edición interactiva",
+      "titleEn": "Software engineering with AI - interactive edition",
+      "descriptionEs": "Curso interactivo en español con 8 unidades, 128 lecciones y 88 cuestionarios sobre ingeniería de software con IA.",
+      "descriptionEn": "An interactive course in Spanish with 8 units, 128 lessons and 88 quizzes on software engineering with AI.",
+      "sha256": "sha256:4b2dd9555a27959669b783b257dd976f91d1e019dbbe65ac933032a7edc2ada6",
+      "bytes": 259989,
+      "packageId": "urn:uuid:e5e07815-e420-5c20-8ea4-2bfd8e6cd9e9"
     }
   ]
 }
